@@ -1,0 +1,20 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: impact-postgres
+    environment:
+      POSTGRES_DB: impact
+      POSTGRES_USER: impact
+      POSTGRES_PASSWORD: impact
+    ports:
+      - "5432:5432"
+    volumes:
+      - impact-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U impact -d impact"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  impact-pgdata:

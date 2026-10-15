@@ -1,0 +1,11 @@
+{
+  "name": "impact-ts-analyzer",
+  "version": "0.1.0",
+  "private": true,
+  "description": "React/TypeScript 프런트엔드에서 컴포넌트·화면·API 호출을 추출하는 사이드카 CLI",
+  "main": "index.js",
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "ts-morph": "^24.0.0"
+  }
+}

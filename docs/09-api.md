@@ -1,0 +1,218 @@
+# 09. REST API 설계
+
+기본 경로 `/api/v1`. 인증은 v1 에서 단일 사용자 가정으로 생략한다.
+모든 응답은 `application/json`, 오류는 RFC 7807 `application/problem+json`.
+
+## 9.1 엔드포인트 목록
+
+| Method | Path | 설명 | 화면 |
+|---|---|---|---|
+| GET | `/repositories` | 등록 저장소 목록 | Dashboard, Compare |
+| POST | `/repositories` | 저장소 등록 (URL, PAT) | Compare |
+| DELETE | `/repositories/{id}` | 저장소 삭제 | Compare |
+| GET | `/repositories/{id}/refs` | 브랜치·태그 목록 | Compare |
+| GET | `/repositories/{id}/commits?ref=&limit=` | 커밋 목록 | Compare |
+| POST | `/analyses` | 분석 실행 (비동기) | Compare |
+| GET | `/analyses?repositoryId=&page=` | 분석 이력 | History, Dashboard |
+| GET | `/analyses/{id}` | 상태 + 진행률 (폴링) | 전체 |
+| DELETE | `/analyses/{id}` | 분석 삭제 | History |
+| GET | `/analyses/{id}/changes` | 변경 파일·심볼·diff | Changes |
+| GET | `/analyses/{id}/impact` | 영향 노드 목록 (필터·정렬) | Impact Report |
+| GET | `/analyses/{id}/impact/{nodeId}/path` | 증거 경로 | Impact Report, Graph |
+| GET | `/analyses/{id}/graph` | 그래프 서브셋 | Graph |
+| GET | `/analyses/{id}/risk` | Risk 상세 | Impact Report |
+| POST | `/analyses/{id}/risk/recalculate` | 가중치만 바꿔 재계산 | Impact Report |
+| GET | `/analyses/{id}/tests` | 테스트 추천 + 공백 | Test Support |
+| GET | `/analyses/{id}/narration` | LLM 산출물 | Impact Report |
+| GET | `/dashboard/summary` | 통계 집계 | Dashboard |
+
+## 9.2 분석 실행
+
+```http
+POST /api/v1/analyses
+Content-Type: application/json
+
+{
+  "repositoryId": 1,
+  "baseRef": "develop",
+  "compareRef": "feature/member",
+  "config": {
+    "confidenceThreshold": 0.15,
+    "fanInThreshold": 30,
+    "dataCouplingFactor": 0.6,
+    "enableDataCoupling": true,
+    "enableLlm": true
+  }
+}
+```
+
+```http
+202 Accepted
+Location: /api/v1/analyses/42
+
+{ "id": 42, "status": "PENDING", "progress": 0 }
+```
+
+`config` 를 생략하면 서버 기본값을 사용한다.
+`enableDataCoupling` 을 `false` 로 주면 순수 코드 기반 CIA 로 동작하며,
+이것이 실험의 대조군 실행 경로다([12-evaluation.md](12-evaluation.md)).
+
+## 9.3 상태 폴링
+
+```http
+GET /api/v1/analyses/42
+
+{
+  "id": 42,
+  "repository": { "id": 1, "name": "sample-project" },
+  "baseRef": "develop",   "baseSha": "a1b2c3d",
+  "compareRef": "feature/member", "compareSha": "a73de42",
+  "status": "PROPAGATING",
+  "progress": 68,
+  "startedAt": "2026-03-04T09:12:00Z",
+  "summary": null
+}
+```
+
+`COMPLETED` 시 `summary` 가 채워진다.
+
+```json
+"summary": {
+  "changedFiles": 4, "changedSymbols": 7,
+  "impactedNodes": 17, "impactedScreens": 3, "impactedApis": 2,
+  "dataCoupledFeatures": 2,
+  "riskTotal": 78.4, "riskLevel": "HIGH",
+  "recommendedTests": 6, "coverageGaps": 4,
+  "unknownCount": 3, "truncated": false
+}
+```
+
+클라이언트는 TanStack Query 의 `refetchInterval` 을 2초로 두고
+터미널 상태(`COMPLETED`, `COMPLETED_WITHOUT_NARRATION`, `FAILED`)에서 중단한다.
+
+## 9.4 영향 노드 조회
+
+```http
+GET /api/v1/analyses/42/impact
+      ?kind=CODE_IMPACT,DATA_COUPLED
+      &type=API,SCREEN,METHOD
+      &minConfidence=0.3
+      &sort=confidence,desc
+      &page=0&size=50
+```
+
+```json
+{
+  "content": [
+    {
+      "nodeId": 9134,
+      "nodeKey": "screen:/member",
+      "type": "SCREEN",
+      "name": "/member",
+      "filePath": "src/router/routes.tsx",
+      "startLine": 31,
+      "kind": "CODE_IMPACT",
+      "confidence": 0.81,
+      "depth": 5,
+      "hasTest": false
+    }
+  ],
+  "page": { "number": 0, "size": 50, "totalElements": 17 },
+  "facets": {
+    "byKind": { "CHANGED": 7, "CODE_IMPACT": 12, "DATA_FOOTPRINT": 9, "DATA_COUPLED": 5 },
+    "byType": { "METHOD": 11, "API": 2, "SCREEN": 3, "SQL": 4, "TABLE": 2 }
+  }
+}
+```
+
+`facets` 를 함께 내려서 필터 UI 가 별도 요청 없이 개수를 표시할 수 있게 한다.
+
+## 9.5 증거 경로
+
+```http
+GET /api/v1/analyses/42/impact/9134/path
+```
+
+```json
+{
+  "nodeId": 9134,
+  "confidence": 0.81,
+  "steps": [
+    { "nodeId": 8801, "nodeKey": "method:...MemberServiceImpl#updateMember(...)",
+      "relation": "CHANGED",  "confidence": 1.00, "filePath": "...", "line": 44 },
+    { "nodeId": 8790, "nodeKey": "method:...MemberController#updateMember(...)",
+      "relation": "CALLS",    "confidence": 0.95, "filePath": "...", "line": 27 },
+    { "nodeId": 8712, "nodeKey": "api:POST /api/member/update",
+      "relation": "HANDLES",  "confidence": 0.95 },
+    { "nodeId": 9022, "nodeKey": "function:src/api/member.ts::updateMember",
+      "relation": "REQUESTS", "confidence": 0.90, "filePath": "...", "line": 12 },
+    { "nodeId": 9101, "nodeKey": "component:src/pages/MemberMng.tsx::MemberMng",
+      "relation": "CALLS",    "confidence": 0.86 },
+    { "nodeId": 9134, "nodeKey": "screen:/member",
+      "relation": "RENDERS",  "confidence": 0.81 }
+  ]
+}
+```
+
+## 9.6 그래프 조회
+
+전체 그래프(수천 노드)를 그대로 내리면 React Flow 가 멈춘다. 서브셋만 내린다.
+
+```http
+GET /api/v1/analyses/42/graph
+      ?focus=9134            (선택. 특정 노드 중심)
+      &hops=2
+      &minConfidence=0.3
+      &maxNodes=150
+```
+
+```json
+{
+  "nodes": [
+    { "id": 8801, "key": "method:...", "type": "METHOD", "label": "updateMember",
+      "sublabel": "MemberServiceImpl", "kind": "CHANGED",
+      "confidence": 1.0, "layer": "SERVICE", "fanIn": 3 }
+  ],
+  "edges": [
+    { "id": 51204, "source": 8790, "target": 8801,
+      "relation": "CALLS", "confidence": 0.95, "onImpactPath": true }
+  ],
+  "truncated": false,
+  "layers": ["SCREEN","COMPONENT","API","CONTROLLER","SERVICE","MAPPER","SQL","TABLE"]
+}
+```
+
+`layer` 는 프런트가 계층형 레이아웃을 잡는 데 쓴다.
+서버가 계층을 정해 주면 클라이언트가 노드 타입별 분기 로직을 갖지 않아도 된다.
+
+## 9.7 Risk 재계산
+
+```http
+POST /api/v1/analyses/42/risk/recalculate
+{ "weights": { "change": 0.15, "dependency": 0.30, "data": 0.25, "api": 0.15, "test": 0.15 } }
+```
+
+하위 점수는 이미 저장되어 있으므로 가중합만 다시 계산한다. 응답 시간 10ms 미만.
+가중치 합이 1이 아니면 400 을 반환한다.
+
+## 9.8 오류 응답
+
+```json
+{
+  "type": "https://impact.local/errors/repository-too-large",
+  "title": "저장소 크기 제한 초과",
+  "status": 422,
+  "detail": "소스 파일 7,412개 (제한 5,000개)",
+  "analysisId": 42
+}
+```
+
+| 상황 | status | type |
+|---|---|---|
+| 저장소 인증 실패 | 401 | `repository-auth-failed` |
+| ref 없음 | 404 | `ref-not-found` |
+| 크기 초과 | 422 | `repository-too-large` |
+| 분석 진행 중 중복 요청 | 409 | `analysis-in-progress` |
+| 파싱 전면 실패 | 500 | `parsing-failed` |
+
+PAT 값은 어떤 오류 응답과 로그에도 포함되지 않도록 마스킹 필터를 적용한다.

@@ -1,0 +1,2314 @@
+{
+  "meta" : {
+    "projectRoot" : "fixtures/sample-project",
+    "generatedAt" : "2026-10-14T05:33:55.615278900Z",
+    "engineVersion" : "0.1.0-w1"
+  },
+  "stats" : {
+    "filesSeen" : 8,
+    "filesParsed" : 8,
+    "filesFailed" : 0,
+    "classes" : 8,
+    "methods" : 19,
+    "syntheticMethods" : 0,
+    "totalCalls" : 17,
+    "externalCalls" : 6,
+    "resolvedBySolver" : 11,
+    "resolvedByHeuristic" : 0,
+    "resolvedButNoNode" : 0,
+    "ambiguousHeuristic" : 0,
+    "resolvedViaSuperclass" : 0,
+    "objectMethodCalls" : 0,
+    "unresolved" : 0,
+    "implementsEdges" : 1,
+    "extendsEdges" : 0,
+    "controllers" : 1,
+    "endpoints" : 2,
+    "duplicateEndpoints" : 0,
+    "handlesEdges" : 2,
+    "endpointUnresolvedPaths" : 0,
+    "ambiguousEndpoints" : 0,
+    "methodImplementsEdges" : 2,
+    "interfaceCallsRedistributed" : 2,
+    "ambiguousImplTargets" : 0,
+    "mapperXmlFiles" : 2,
+    "sqlStatements" : 4,
+    "annotationSqlStatements" : 0,
+    "executesEdges" : 4,
+    "orphanSqlStatements" : 0,
+    "mapperMethodsWithoutSql" : 0,
+    "includeResolved" : 1,
+    "includeUnresolved" : 0,
+    "sqlParsedByJSqlParser" : 4,
+    "sqlParsedByRegex" : 0,
+    "sqlParseFailed" : 0,
+    "tables" : 2,
+    "readsEdges" : 4,
+    "writesEdges" : 1,
+    "dynamicTableNames" : 0,
+    "feFiles" : 0,
+    "feComponents" : 0,
+    "feFunctions" : 0,
+    "feScreens" : 0,
+    "feRenderEdges" : 0,
+    "feCallEdges" : 0,
+    "feApiCalls" : 0,
+    "feUrlUnknown" : 0,
+    "feElapsedMs" : 4,
+    "feEndpointsConsidered" : 0,
+    "feEndpointsMatched" : 0,
+    "feEndpointsUnmatched" : 0,
+    "feEndpointsAmbiguous" : 0,
+    "feRequestEdges" : 0,
+    "feStaticCalls" : 0,
+    "feExternalCalls" : 0,
+    "changedRepositories" : 1,
+    "changedFiles" : 3,
+    "changedSourceFiles" : 3,
+    "changedSymbols" : 7,
+    "churn" : 3,
+    "testsEdges" : 3,
+    "endpointMatchRate" : 0.0,
+    "urlResolutionRate" : 0.0,
+    "mapperLinkRate" : 1.0,
+    "resolutionRate" : 1.0,
+    "sqlParseRate" : 1.0,
+    "solverShare" : 1.0
+  },
+  "nodes" : [ {
+    "key" : "file:src/main/java/com/sample/controller/MemberController.java",
+    "type" : "FILE",
+    "name" : "MemberController.java",
+    "qualifiedName" : "src/main/java/com/sample/controller/MemberController.java",
+    "filePath" : "src/main/java/com/sample/controller/MemberController.java",
+    "metadata" : {
+      "testSource" : false,
+      "fanIn" : 0,
+      "fanOut" : 0
+    }
+  }, {
+    "key" : "class:com.sample.controller.MemberController",
+    "type" : "CLASS",
+    "name" : "MemberController",
+    "qualifiedName" : "com.sample.controller.MemberController",
+    "filePath" : "src/main/java/com/sample/controller/MemberController.java",
+    "startLine" : 13,
+    "endLine" : 33,
+    "metadata" : {
+      "kind" : "class",
+      "stereotype" : "CONTROLLER",
+      "primary" : false,
+      "testSource" : false,
+      "fanIn" : 0,
+      "fanOut" : 0
+    }
+  }, {
+    "key" : "method:com.sample.controller.MemberController#updateMember/1",
+    "type" : "METHOD",
+    "name" : "updateMember",
+    "qualifiedName" : "com.sample.controller.MemberController#updateMember",
+    "filePath" : "src/main/java/com/sample/controller/MemberController.java",
+    "startLine" : 23,
+    "endLine" : 27,
+    "metadata" : {
+      "owner" : "com.sample.controller.MemberController",
+      "methodName" : "updateMember",
+      "arity" : 1,
+      "signature" : "updateMember(Member)",
+      "returnType" : "ResponseEntity<Void>",
+      "testSource" : false,
+      "test" : false,
+      "fanIn" : 1,
+      "fanOut" : 2
+    }
+  }, {
+    "key" : "method:com.sample.controller.MemberController#getMember/1",
+    "type" : "METHOD",
+    "name" : "getMember",
+    "qualifiedName" : "com.sample.controller.MemberController#getMember",
+    "filePath" : "src/main/java/com/sample/controller/MemberController.java",
+    "startLine" : 29,
+    "endLine" : 32,
+    "metadata" : {
+      "owner" : "com.sample.controller.MemberController",
+      "methodName" : "getMember",
+      "arity" : 1,
+      "signature" : "getMember(String)",
+      "returnType" : "ResponseEntity<Member>",
+      "testSource" : false,
+      "test" : false,
+      "fanIn" : 1,
+      "fanOut" : 2
+    }
+  }, {
+    "key" : "api:POST /api/member/update",
+    "type" : "API",
+    "name" : "POST /api/member/update",
+    "qualifiedName" : "POST /api/member/update",
+    "filePath" : "src/main/java/com/sample/controller/MemberController.java",
+    "startLine" : 23,
+    "metadata" : {
+      "httpMethod" : "POST",
+      "path" : "/api/member/update",
+      "fanIn" : 0,
+      "fanOut" : 1
+    }
+  }, {
+    "key" : "api:GET /api/member/{}",
+    "type" : "API",
+    "name" : "GET /api/member/{}",
+    "qualifiedName" : "GET /api/member/{}",
+    "filePath" : "src/main/java/com/sample/controller/MemberController.java",
+    "startLine" : 29,
+    "metadata" : {
+      "httpMethod" : "GET",
+      "path" : "/api/member/{}",
+      "fanIn" : 0,
+      "fanOut" : 1
+    }
+  }, {
+    "key" : "file:src/main/java/com/sample/dto/Member.java",
+    "type" : "FILE",
+    "name" : "Member.java",
+    "qualifiedName" : "src/main/java/com/sample/dto/Member.java",
+    "filePath" : "src/main/java/com/sample/dto/Member.java",
+    "metadata" : {
+      "testSource" : false,
+      "fanIn" : 0,
+      "fanOut" : 0
+    }
+  }, {
+    "key" : "class:com.sample.dto.Member",
+    "type" : "CLASS",
+    "name" : "Member",
+    "qualifiedName" : "com.sample.dto.Member",
+    "filePath" : "src/main/java/com/sample/dto/Member.java",
+    "startLine" : 3,
+    "endLine" : 15,
+    "metadata" : {
+      "kind" : "class",
+      "stereotype" : "PLAIN",
+      "primary" : false,
+      "testSource" : false,
+      "fanIn" : 0,
+      "fanOut" : 0
+    }
+  }, {
+    "key" : "method:com.sample.dto.Member#getMemberId/0",
+    "type" : "METHOD",
+    "name" : "getMemberId",
+    "qualifiedName" : "com.sample.dto.Member#getMemberId",
+    "filePath" : "src/main/java/com/sample/dto/Member.java",
+    "startLine" : 9,
+    "endLine" : 9,
+    "metadata" : {
+      "owner" : "com.sample.dto.Member",
+      "methodName" : "getMemberId",
+      "arity" : 0,
+      "signature" : "getMemberId()",
+      "returnType" : "String",
+      "testSource" : false,
+      "test" : false,
+      "fanIn" : 1,
+      "fanOut" : 0
+    }
+  }, {
+    "key" : "method:com.sample.dto.Member#setMemberId/1",
+    "type" : "METHOD",
+    "name" : "setMemberId",
+    "qualifiedName" : "com.sample.dto.Member#setMemberId",
+    "filePath" : "src/main/java/com/sample/dto/Member.java",
+    "startLine" : 10,
+    "endLine" : 10,
+    "metadata" : {
+      "owner" : "com.sample.dto.Member",
+      "methodName" : "setMemberId",
+      "arity" : 1,
+      "signature" : "setMemberId(String)",
+      "returnType" : "void",
+      "testSource" : false,
+      "test" : false,
+      "fanIn" : 1,
+      "fanOut" : 0
+    }
+  }, {
+    "key" : "method:com.sample.dto.Member#getMemberNm/0",
+    "type" : "METHOD",
+    "name" : "getMemberNm",
+    "qualifiedName" : "com.sample.dto.Member#getMemberNm",
+    "filePath" : "src/main/java/com/sample/dto/Member.java",
+    "startLine" : 11,
+    "endLine" : 11,
+    "metadata" : {
+      "owner" : "com.sample.dto.Member",
+      "methodName" : "getMemberNm",
+      "arity" : 0,
+      "signature" : "getMemberNm()",
+      "returnType" : "String",
+      "testSource" : false,
+      "test" : false,
+      "fanIn" : 1,
+      "fanOut" : 0
+    }
+  }, {
+    "key" : "method:com.sample.dto.Member#setMemberNm/1",
+    "type" : "METHOD",
+    "name" : "setMemberNm",
+    "qualifiedName" : "com.sample.dto.Member#setMemberNm",
+    "filePath" : "src/main/java/com/sample/dto/Member.java",
+    "startLine" : 12,
+    "endLine" : 12,
+    "metadata" : {
+      "owner" : "com.sample.dto.Member",
+      "methodName" : "setMemberNm",
+      "arity" : 1,
+      "signature" : "setMemberNm(String)",
+      "returnType" : "void",
+      "testSource" : false,
+      "test" : false,
+      "fanIn" : 1,
+      "fanOut" : 0
+    }
+  }, {
+    "key" : "method:com.sample.dto.Member#getRoleCd/0",
+    "type" : "METHOD",
+    "name" : "getRoleCd",
+    "qualifiedName" : "com.sample.dto.Member#getRoleCd",
+    "filePath" : "src/main/java/com/sample/dto/Member.java",
+    "startLine" : 13,
+    "endLine" : 13,
+    "metadata" : {
+      "owner" : "com.sample.dto.Member",
+      "methodName" : "getRoleCd",
+      "arity" : 0,
+      "signature" : "getRoleCd()",
+      "returnType" : "String",
+      "testSource" : false,
+      "test" : false,
+      "fanIn" : 0,
+      "fanOut" : 0
+    }
+  }, {
+    "key" : "method:com.sample.dto.Member#setRoleCd/1",
+    "type" : "METHOD",
+    "name" : "setRoleCd",
+    "qualifiedName" : "com.sample.dto.Member#setRoleCd",
+    "filePath" : "src/main/java/com/sample/dto/Member.java",
+    "startLine" : 14,
+    "endLine" : 14,
+    "metadata" : {
+      "owner" : "com.sample.dto.Member",
+      "methodName" : "setRoleCd",
+      "arity" : 1,
+      "signature" : "setRoleCd(String)",
+      "returnType" : "void",
+      "testSource" : false,
+      "test" : false,
+      "fanIn" : 0,
+      "fanOut" : 0
+    }
+  }, {
+    "key" : "file:src/main/java/com/sample/mapper/AuthMapper.java",
+    "type" : "FILE",
+    "name" : "AuthMapper.java",
+    "qualifiedName" : "src/main/java/com/sample/mapper/AuthMapper.java",
+    "filePath" : "src/main/java/com/sample/mapper/AuthMapper.java",
+    "metadata" : {
+      "testSource" : false,
+      "fanIn" : 0,
+      "fanOut" : 0
+    }
+  }, {
+    "key" : "class:com.sample.mapper.AuthMapper",
+    "type" : "CLASS",
+    "name" : "AuthMapper",
+    "qualifiedName" : "com.sample.mapper.AuthMapper",
+    "filePath" : "src/main/java/com/sample/mapper/AuthMapper.java",
+    "startLine" : 5,
+    "endLine" : 7,
+    "metadata" : {
+      "kind" : "interface",
+      "stereotype" : "MAPPER",
+      "primary" : false,
+      "testSource" : false,
+      "fanIn" : 0,
+      "fanOut" : 0
+    }
+  }, {
+    "key" : "method:com.sample.mapper.AuthMapper#findByLoginId/1",
+    "type" : "METHOD",
+    "name" : "findByLoginId",
+    "qualifiedName" : "com.sample.mapper.AuthMapper#findByLoginId",
+    "filePath" : "src/main/java/com/sample/mapper/AuthMapper.java",
+    "startLine" : 6,
+    "endLine" : 6,
+    "metadata" : {
+      "owner" : "com.sample.mapper.AuthMapper",
+      "methodName" : "findByLoginId",
+      "arity" : 1,
+      "signature" : "findByLoginId(String)",
+      "returnType" : "Member",
+      "testSource" : false,
+      "test" : false,
+      "fanIn" : 1,
+      "fanOut" : 1,
+      "hasSql" : true
+    }
+  }, {
+    "key" : "file:src/main/java/com/sample/mapper/MemberMapper.java",
+    "type" : "FILE",
+    "name" : "MemberMapper.java",
+    "qualifiedName" : "src/main/java/com/sample/mapper/MemberMapper.java",
+    "filePath" : "src/main/java/com/sample/mapper/MemberMapper.java",
+    "metadata" : {
+      "testSource" : false,
+      "fanIn" : 0,
+      "fanOut" : 0
+    }
+  }, {
+    "key" : "class:com.sample.mapper.MemberMapper",
+    "type" : "CLASS",
+    "name" : "MemberMapper",
+    "qualifiedName" : "com.sample.mapper.MemberMapper",
+    "filePath" : "src/main/java/com/sample/mapper/MemberMapper.java",
+    "startLine" : 6,
+    "endLine" : 10,
+    "metadata" : {
+      "kind" : "interface",
+      "stereotype" : "MAPPER",
+      "primary" : false,
+      "testSource" : false,
+      "fanIn" : 0,
+      "fanOut" : 0
+    }
+  }, {
+    "key" : "method:com.sample.mapper.MemberMapper#updateMember/1",
+    "type" : "METHOD",
+    "name" : "updateMember",
+    "qualifiedName" : "com.sample.mapper.MemberMapper#updateMember",
+    "filePath" : "src/main/java/com/sample/mapper/MemberMapper.java",
+    "startLine" : 7,
+    "endLine" : 7,
+    "metadata" : {
+      "owner" : "com.sample.mapper.MemberMapper",
+      "methodName" : "updateMember",
+      "arity" : 1,
+      "signature" : "updateMember(Member)",
+      "returnType" : "int",
+      "testSource" : false,
+      "test" : false,
+      "fanIn" : 1,
+      "fanOut" : 1,
+      "hasSql" : true
+    }
+  }, {
+    "key" : "method:com.sample.mapper.MemberMapper#selectMember/1",
+    "type" : "METHOD",
+    "name" : "selectMember",
+    "qualifiedName" : "com.sample.mapper.MemberMapper#selectMember",
+    "filePath" : "src/main/java/com/sample/mapper/MemberMapper.java",
+    "startLine" : 8,
+    "endLine" : 8,
+    "metadata" : {
+      "owner" : "com.sample.mapper.MemberMapper",
+      "methodName" : "selectMember",
+      "arity" : 1,
+      "signature" : "selectMember(String)",
+      "returnType" : "Member",
+      "testSource" : false,
+      "test" : false,
+      "fanIn" : 1,
+      "fanOut" : 1,
+      "hasSql" : true
+    }
+  }, {
+    "key" : "method:com.sample.mapper.MemberMapper#selectMemberList/0",
+    "type" : "METHOD",
+    "name" : "selectMemberList",
+    "qualifiedName" : "com.sample.mapper.MemberMapper#selectMemberList",
+    "filePath" : "src/main/java/com/sample/mapper/MemberMapper.java",
+    "startLine" : 9,
+    "endLine" : 9,
+    "metadata" : {
+      "owner" : "com.sample.mapper.MemberMapper",
+      "methodName" : "selectMemberList",
+      "arity" : 0,
+      "signature" : "selectMemberList()",
+      "returnType" : "List<Member>",
+      "testSource" : false,
+      "test" : false,
+      "fanIn" : 0,
+      "fanOut" : 1,
+      "hasSql" : true
+    }
+  }, {
+    "key" : "file:src/main/java/com/sample/service/AuthService.java",
+    "type" : "FILE",
+    "name" : "AuthService.java",
+    "qualifiedName" : "src/main/java/com/sample/service/AuthService.java",
+    "filePath" : "src/main/java/com/sample/service/AuthService.java",
+    "metadata" : {
+      "testSource" : false,
+      "fanIn" : 0,
+      "fanOut" : 0
+    }
+  }, {
+    "key" : "class:com.sample.service.AuthService",
+    "type" : "CLASS",
+    "name" : "AuthService",
+    "qualifiedName" : "com.sample.service.AuthService",
+    "filePath" : "src/main/java/com/sample/service/AuthService.java",
+    "startLine" : 7,
+    "endLine" : 16,
+    "metadata" : {
+      "kind" : "class",
+      "stereotype" : "SERVICE",
+      "primary" : false,
+      "testSource" : false,
+      "fanIn" : 0,
+      "fanOut" : 0
+    }
+  }, {
+    "key" : "method:com.sample.service.AuthService#login/1",
+    "type" : "METHOD",
+    "name" : "login",
+    "qualifiedName" : "com.sample.service.AuthService#login",
+    "filePath" : "src/main/java/com/sample/service/AuthService.java",
+    "startLine" : 12,
+    "endLine" : 15,
+    "metadata" : {
+      "owner" : "com.sample.service.AuthService",
+      "methodName" : "login",
+      "arity" : 1,
+      "signature" : "login(String)",
+      "returnType" : "boolean",
+      "testSource" : false,
+      "test" : false,
+      "fanIn" : 0,
+      "fanOut" : 1
+    }
+  }, {
+    "key" : "file:src/main/java/com/sample/service/impl/MemberServiceImpl.java",
+    "type" : "FILE",
+    "name" : "MemberServiceImpl.java",
+    "qualifiedName" : "src/main/java/com/sample/service/impl/MemberServiceImpl.java",
+    "filePath" : "src/main/java/com/sample/service/impl/MemberServiceImpl.java",
+    "metadata" : {
+      "testSource" : false,
+      "fanIn" : 0,
+      "fanOut" : 0
+    }
+  }, {
+    "key" : "class:com.sample.service.impl.MemberServiceImpl",
+    "type" : "CLASS",
+    "name" : "MemberServiceImpl",
+    "qualifiedName" : "com.sample.service.impl.MemberServiceImpl",
+    "filePath" : "src/main/java/com/sample/service/impl/MemberServiceImpl.java",
+    "startLine" : 8,
+    "endLine" : 38,
+    "metadata" : {
+      "kind" : "class",
+      "stereotype" : "SERVICE",
+      "primary" : false,
+      "testSource" : false,
+      "fanIn" : 0,
+      "fanOut" : 1
+    }
+  }, {
+    "key" : "method:com.sample.service.impl.MemberServiceImpl#updateMember/1",
+    "type" : "METHOD",
+    "name" : "updateMember",
+    "qualifiedName" : "com.sample.service.impl.MemberServiceImpl#updateMember",
+    "filePath" : "src/main/java/com/sample/service/impl/MemberServiceImpl.java",
+    "startLine" : 17,
+    "endLine" : 22,
+    "metadata" : {
+      "owner" : "com.sample.service.impl.MemberServiceImpl",
+      "methodName" : "updateMember",
+      "arity" : 1,
+      "signature" : "updateMember(Member)",
+      "returnType" : "void",
+      "testSource" : false,
+      "test" : false,
+      "fanIn" : 2,
+      "fanOut" : 3
+    }
+  }, {
+    "key" : "method:com.sample.service.impl.MemberServiceImpl#getMember/1",
+    "type" : "METHOD",
+    "name" : "getMember",
+    "qualifiedName" : "com.sample.service.impl.MemberServiceImpl#getMember",
+    "filePath" : "src/main/java/com/sample/service/impl/MemberServiceImpl.java",
+    "startLine" : 24,
+    "endLine" : 27,
+    "metadata" : {
+      "owner" : "com.sample.service.impl.MemberServiceImpl",
+      "methodName" : "getMember",
+      "arity" : 1,
+      "signature" : "getMember(String)",
+      "returnType" : "Member",
+      "testSource" : false,
+      "test" : false,
+      "fanIn" : 1,
+      "fanOut" : 2
+    }
+  }, {
+    "key" : "method:com.sample.service.impl.MemberServiceImpl#validate/1",
+    "type" : "METHOD",
+    "name" : "validate",
+    "qualifiedName" : "com.sample.service.impl.MemberServiceImpl#validate",
+    "filePath" : "src/main/java/com/sample/service/impl/MemberServiceImpl.java",
+    "startLine" : 29,
+    "endLine" : 37,
+    "metadata" : {
+      "owner" : "com.sample.service.impl.MemberServiceImpl",
+      "methodName" : "validate",
+      "arity" : 1,
+      "signature" : "validate(Member)",
+      "returnType" : "void",
+      "testSource" : false,
+      "test" : false,
+      "fanIn" : 1,
+      "fanOut" : 2
+    }
+  }, {
+    "key" : "file:src/main/java/com/sample/service/MemberService.java",
+    "type" : "FILE",
+    "name" : "MemberService.java",
+    "qualifiedName" : "src/main/java/com/sample/service/MemberService.java",
+    "filePath" : "src/main/java/com/sample/service/MemberService.java",
+    "metadata" : {
+      "testSource" : false,
+      "fanIn" : 0,
+      "fanOut" : 0
+    }
+  }, {
+    "key" : "class:com.sample.service.MemberService",
+    "type" : "CLASS",
+    "name" : "MemberService",
+    "qualifiedName" : "com.sample.service.MemberService",
+    "filePath" : "src/main/java/com/sample/service/MemberService.java",
+    "startLine" : 6,
+    "endLine" : 9,
+    "metadata" : {
+      "kind" : "interface",
+      "stereotype" : "PLAIN",
+      "primary" : false,
+      "testSource" : false,
+      "fanIn" : 1,
+      "fanOut" : 0
+    }
+  }, {
+    "key" : "method:com.sample.service.MemberService#updateMember/1",
+    "type" : "METHOD",
+    "name" : "updateMember",
+    "qualifiedName" : "com.sample.service.MemberService#updateMember",
+    "filePath" : "src/main/java/com/sample/service/MemberService.java",
+    "startLine" : 7,
+    "endLine" : 7,
+    "metadata" : {
+      "owner" : "com.sample.service.MemberService",
+      "methodName" : "updateMember",
+      "arity" : 1,
+      "signature" : "updateMember(Member)",
+      "returnType" : "void",
+      "testSource" : false,
+      "test" : false,
+      "fanIn" : 2,
+      "fanOut" : 0
+    }
+  }, {
+    "key" : "method:com.sample.service.MemberService#getMember/1",
+    "type" : "METHOD",
+    "name" : "getMember",
+    "qualifiedName" : "com.sample.service.MemberService#getMember",
+    "filePath" : "src/main/java/com/sample/service/MemberService.java",
+    "startLine" : 8,
+    "endLine" : 8,
+    "metadata" : {
+      "owner" : "com.sample.service.MemberService",
+      "methodName" : "getMember",
+      "arity" : 1,
+      "signature" : "getMember(String)",
+      "returnType" : "Member",
+      "testSource" : false,
+      "test" : false,
+      "fanIn" : 2,
+      "fanOut" : 0
+    }
+  }, {
+    "key" : "file:src/test/java/com/sample/service/MemberServiceTest.java",
+    "type" : "FILE",
+    "name" : "MemberServiceTest.java",
+    "qualifiedName" : "src/test/java/com/sample/service/MemberServiceTest.java",
+    "filePath" : "src/test/java/com/sample/service/MemberServiceTest.java",
+    "metadata" : {
+      "testSource" : true,
+      "fanIn" : 0,
+      "fanOut" : 0
+    }
+  }, {
+    "key" : "class:com.sample.service.MemberServiceTest",
+    "type" : "CLASS",
+    "name" : "MemberServiceTest",
+    "qualifiedName" : "com.sample.service.MemberServiceTest",
+    "filePath" : "src/test/java/com/sample/service/MemberServiceTest.java",
+    "startLine" : 8,
+    "endLine" : 20,
+    "metadata" : {
+      "kind" : "class",
+      "stereotype" : "TEST",
+      "primary" : false,
+      "testSource" : true,
+      "fanIn" : 0,
+      "fanOut" : 0
+    }
+  }, {
+    "key" : "method:com.sample.service.MemberServiceTest#updateMember_success/0",
+    "type" : "TEST",
+    "name" : "updateMember_success",
+    "qualifiedName" : "com.sample.service.MemberServiceTest#updateMember_success",
+    "filePath" : "src/test/java/com/sample/service/MemberServiceTest.java",
+    "startLine" : 12,
+    "endLine" : 19,
+    "metadata" : {
+      "owner" : "com.sample.service.MemberServiceTest",
+      "methodName" : "updateMember_success",
+      "arity" : 0,
+      "signature" : "updateMember_success()",
+      "returnType" : "void",
+      "testSource" : true,
+      "test" : true,
+      "fanIn" : 0,
+      "fanOut" : 3
+    }
+  }, {
+    "key" : "sql:com.sample.mapper.AuthMapper.findByLoginId",
+    "type" : "SQL",
+    "name" : "findByLoginId",
+    "qualifiedName" : "com.sample.mapper.AuthMapper.findByLoginId",
+    "filePath" : "src/main/resources/mapper/Auth_SQL.xml",
+    "metadata" : {
+      "namespace" : "com.sample.mapper.AuthMapper",
+      "statementType" : "SELECT",
+      "parseMethod" : "JSQLPARSER",
+      "parseError" : null,
+      "dynamicTableName" : false,
+      "orphan" : false,
+      "fanIn" : 1,
+      "fanOut" : 1
+    }
+  }, {
+    "key" : "table:PT_MEMBER",
+    "type" : "TABLE",
+    "name" : "PT_MEMBER",
+    "qualifiedName" : "PT_MEMBER",
+    "metadata" : {
+      "fanIn" : 4,
+      "fanOut" : 0
+    }
+  }, {
+    "key" : "sql:com.sample.mapper.MemberMapper.updateMember",
+    "type" : "SQL",
+    "name" : "updateMember",
+    "qualifiedName" : "com.sample.mapper.MemberMapper.updateMember",
+    "filePath" : "src/main/resources/mapper/Member_SQL.xml",
+    "metadata" : {
+      "namespace" : "com.sample.mapper.MemberMapper",
+      "statementType" : "UPDATE",
+      "parseMethod" : "JSQLPARSER",
+      "parseError" : null,
+      "dynamicTableName" : false,
+      "orphan" : false,
+      "fanIn" : 1,
+      "fanOut" : 1
+    }
+  }, {
+    "key" : "sql:com.sample.mapper.MemberMapper.selectMember",
+    "type" : "SQL",
+    "name" : "selectMember",
+    "qualifiedName" : "com.sample.mapper.MemberMapper.selectMember",
+    "filePath" : "src/main/resources/mapper/Member_SQL.xml",
+    "metadata" : {
+      "namespace" : "com.sample.mapper.MemberMapper",
+      "statementType" : "SELECT",
+      "parseMethod" : "JSQLPARSER",
+      "parseError" : null,
+      "dynamicTableName" : false,
+      "orphan" : false,
+      "fanIn" : 1,
+      "fanOut" : 1
+    }
+  }, {
+    "key" : "sql:com.sample.mapper.MemberMapper.selectMemberList",
+    "type" : "SQL",
+    "name" : "selectMemberList",
+    "qualifiedName" : "com.sample.mapper.MemberMapper.selectMemberList",
+    "filePath" : "src/main/resources/mapper/Member_SQL.xml",
+    "metadata" : {
+      "namespace" : "com.sample.mapper.MemberMapper",
+      "statementType" : "SELECT",
+      "parseMethod" : "JSQLPARSER",
+      "parseError" : null,
+      "dynamicTableName" : false,
+      "orphan" : false,
+      "fanIn" : 1,
+      "fanOut" : 2
+    }
+  }, {
+    "key" : "table:PT_MEMBER_ROLE",
+    "type" : "TABLE",
+    "name" : "PT_MEMBER_ROLE",
+    "qualifiedName" : "PT_MEMBER_ROLE",
+    "metadata" : {
+      "fanIn" : 1,
+      "fanOut" : 0
+    }
+  } ],
+  "edges" : [ {
+    "source" : "file:src/main/java/com/sample/controller/MemberController.java",
+    "target" : "class:com.sample.controller.MemberController",
+    "relation" : "CONTAINS",
+    "confidence" : 1.0,
+    "evidence" : { }
+  }, {
+    "source" : "class:com.sample.controller.MemberController",
+    "target" : "method:com.sample.controller.MemberController#updateMember/1",
+    "relation" : "CONTAINS",
+    "confidence" : 1.0,
+    "evidence" : { }
+  }, {
+    "source" : "class:com.sample.controller.MemberController",
+    "target" : "method:com.sample.controller.MemberController#getMember/1",
+    "relation" : "CONTAINS",
+    "confidence" : 1.0,
+    "evidence" : { }
+  }, {
+    "source" : "api:POST /api/member/update",
+    "target" : "method:com.sample.controller.MemberController#updateMember/1",
+    "relation" : "HANDLES",
+    "confidence" : 1.0,
+    "evidence" : {
+      "file" : "src/main/java/com/sample/controller/MemberController.java",
+      "line" : 23
+    }
+  }, {
+    "source" : "api:GET /api/member/{}",
+    "target" : "method:com.sample.controller.MemberController#getMember/1",
+    "relation" : "HANDLES",
+    "confidence" : 1.0,
+    "evidence" : {
+      "file" : "src/main/java/com/sample/controller/MemberController.java",
+      "line" : 29
+    }
+  }, {
+    "source" : "file:src/main/java/com/sample/dto/Member.java",
+    "target" : "class:com.sample.dto.Member",
+    "relation" : "CONTAINS",
+    "confidence" : 1.0,
+    "evidence" : { }
+  }, {
+    "source" : "class:com.sample.dto.Member",
+    "target" : "method:com.sample.dto.Member#getMemberId/0",
+    "relation" : "CONTAINS",
+    "confidence" : 1.0,
+    "evidence" : { }
+  }, {
+    "source" : "class:com.sample.dto.Member",
+    "target" : "method:com.sample.dto.Member#setMemberId/1",
+    "relation" : "CONTAINS",
+    "confidence" : 1.0,
+    "evidence" : { }
+  }, {
+    "source" : "class:com.sample.dto.Member",
+    "target" : "method:com.sample.dto.Member#getMemberNm/0",
+    "relation" : "CONTAINS",
+    "confidence" : 1.0,
+    "evidence" : { }
+  }, {
+    "source" : "class:com.sample.dto.Member",
+    "target" : "method:com.sample.dto.Member#setMemberNm/1",
+    "relation" : "CONTAINS",
+    "confidence" : 1.0,
+    "evidence" : { }
+  }, {
+    "source" : "class:com.sample.dto.Member",
+    "target" : "method:com.sample.dto.Member#getRoleCd/0",
+    "relation" : "CONTAINS",
+    "confidence" : 1.0,
+    "evidence" : { }
+  }, {
+    "source" : "class:com.sample.dto.Member",
+    "target" : "method:com.sample.dto.Member#setRoleCd/1",
+    "relation" : "CONTAINS",
+    "confidence" : 1.0,
+    "evidence" : { }
+  }, {
+    "source" : "file:src/main/java/com/sample/mapper/AuthMapper.java",
+    "target" : "class:com.sample.mapper.AuthMapper",
+    "relation" : "CONTAINS",
+    "confidence" : 1.0,
+    "evidence" : { }
+  }, {
+    "source" : "class:com.sample.mapper.AuthMapper",
+    "target" : "method:com.sample.mapper.AuthMapper#findByLoginId/1",
+    "relation" : "CONTAINS",
+    "confidence" : 1.0,
+    "evidence" : { }
+  }, {
+    "source" : "file:src/main/java/com/sample/mapper/MemberMapper.java",
+    "target" : "class:com.sample.mapper.MemberMapper",
+    "relation" : "CONTAINS",
+    "confidence" : 1.0,
+    "evidence" : { }
+  }, {
+    "source" : "class:com.sample.mapper.MemberMapper",
+    "target" : "method:com.sample.mapper.MemberMapper#updateMember/1",
+    "relation" : "CONTAINS",
+    "confidence" : 1.0,
+    "evidence" : { }
+  }, {
+    "source" : "class:com.sample.mapper.MemberMapper",
+    "target" : "method:com.sample.mapper.MemberMapper#selectMember/1",
+    "relation" : "CONTAINS",
+    "confidence" : 1.0,
+    "evidence" : { }
+  }, {
+    "source" : "class:com.sample.mapper.MemberMapper",
+    "target" : "method:com.sample.mapper.MemberMapper#selectMemberList/0",
+    "relation" : "CONTAINS",
+    "confidence" : 1.0,
+    "evidence" : { }
+  }, {
+    "source" : "file:src/main/java/com/sample/service/AuthService.java",
+    "target" : "class:com.sample.service.AuthService",
+    "relation" : "CONTAINS",
+    "confidence" : 1.0,
+    "evidence" : { }
+  }, {
+    "source" : "class:com.sample.service.AuthService",
+    "target" : "method:com.sample.service.AuthService#login/1",
+    "relation" : "CONTAINS",
+    "confidence" : 1.0,
+    "evidence" : { }
+  }, {
+    "source" : "file:src/main/java/com/sample/service/impl/MemberServiceImpl.java",
+    "target" : "class:com.sample.service.impl.MemberServiceImpl",
+    "relation" : "CONTAINS",
+    "confidence" : 1.0,
+    "evidence" : { }
+  }, {
+    "source" : "class:com.sample.service.impl.MemberServiceImpl",
+    "target" : "method:com.sample.service.impl.MemberServiceImpl#updateMember/1",
+    "relation" : "CONTAINS",
+    "confidence" : 1.0,
+    "evidence" : { }
+  }, {
+    "source" : "class:com.sample.service.impl.MemberServiceImpl",
+    "target" : "method:com.sample.service.impl.MemberServiceImpl#getMember/1",
+    "relation" : "CONTAINS",
+    "confidence" : 1.0,
+    "evidence" : { }
+  }, {
+    "source" : "class:com.sample.service.impl.MemberServiceImpl",
+    "target" : "method:com.sample.service.impl.MemberServiceImpl#validate/1",
+    "relation" : "CONTAINS",
+    "confidence" : 1.0,
+    "evidence" : { }
+  }, {
+    "source" : "file:src/main/java/com/sample/service/MemberService.java",
+    "target" : "class:com.sample.service.MemberService",
+    "relation" : "CONTAINS",
+    "confidence" : 1.0,
+    "evidence" : { }
+  }, {
+    "source" : "class:com.sample.service.MemberService",
+    "target" : "method:com.sample.service.MemberService#updateMember/1",
+    "relation" : "CONTAINS",
+    "confidence" : 1.0,
+    "evidence" : { }
+  }, {
+    "source" : "class:com.sample.service.MemberService",
+    "target" : "method:com.sample.service.MemberService#getMember/1",
+    "relation" : "CONTAINS",
+    "confidence" : 1.0,
+    "evidence" : { }
+  }, {
+    "source" : "file:src/test/java/com/sample/service/MemberServiceTest.java",
+    "target" : "class:com.sample.service.MemberServiceTest",
+    "relation" : "CONTAINS",
+    "confidence" : 1.0,
+    "evidence" : { }
+  }, {
+    "source" : "class:com.sample.service.MemberServiceTest",
+    "target" : "method:com.sample.service.MemberServiceTest#updateMember_success/0",
+    "relation" : "CONTAINS",
+    "confidence" : 1.0,
+    "evidence" : { }
+  }, {
+    "source" : "method:com.sample.controller.MemberController#updateMember/1",
+    "target" : "method:com.sample.service.MemberService#updateMember/1",
+    "relation" : "CALLS",
+    "confidence" : 0.95,
+    "evidence" : {
+      "file" : "src/main/java/com/sample/controller/MemberController.java",
+      "line" : 25,
+      "method" : "symbol-solver"
+    }
+  }, {
+    "source" : "method:com.sample.controller.MemberController#getMember/1",
+    "target" : "method:com.sample.service.MemberService#getMember/1",
+    "relation" : "CALLS",
+    "confidence" : 0.95,
+    "evidence" : {
+      "file" : "src/main/java/com/sample/controller/MemberController.java",
+      "line" : 31,
+      "method" : "symbol-solver"
+    }
+  }, {
+    "source" : "method:com.sample.service.AuthService#login/1",
+    "target" : "method:com.sample.mapper.AuthMapper#findByLoginId/1",
+    "relation" : "CALLS",
+    "confidence" : 0.95,
+    "evidence" : {
+      "file" : "src/main/java/com/sample/service/AuthService.java",
+      "line" : 13,
+      "method" : "symbol-solver"
+    }
+  }, {
+    "source" : "method:com.sample.service.impl.MemberServiceImpl#updateMember/1",
+    "target" : "method:com.sample.service.impl.MemberServiceImpl#validate/1",
+    "relation" : "CALLS",
+    "confidence" : 0.95,
+    "evidence" : {
+      "file" : "src/main/java/com/sample/service/impl/MemberServiceImpl.java",
+      "line" : 19,
+      "method" : "symbol-solver"
+    }
+  }, {
+    "source" : "method:com.sample.service.impl.MemberServiceImpl#updateMember/1",
+    "target" : "method:com.sample.mapper.MemberMapper#updateMember/1",
+    "relation" : "CALLS",
+    "confidence" : 0.95,
+    "evidence" : {
+      "file" : "src/main/java/com/sample/service/impl/MemberServiceImpl.java",
+      "line" : 20,
+      "method" : "symbol-solver"
+    }
+  }, {
+    "source" : "method:com.sample.service.impl.MemberServiceImpl#getMember/1",
+    "target" : "method:com.sample.mapper.MemberMapper#selectMember/1",
+    "relation" : "CALLS",
+    "confidence" : 0.95,
+    "evidence" : {
+      "file" : "src/main/java/com/sample/service/impl/MemberServiceImpl.java",
+      "line" : 26,
+      "method" : "symbol-solver"
+    }
+  }, {
+    "source" : "method:com.sample.service.impl.MemberServiceImpl#validate/1",
+    "target" : "method:com.sample.dto.Member#getMemberId/0",
+    "relation" : "CALLS",
+    "confidence" : 0.95,
+    "evidence" : {
+      "file" : "src/main/java/com/sample/service/impl/MemberServiceImpl.java",
+      "line" : 30,
+      "method" : "symbol-solver"
+    }
+  }, {
+    "source" : "method:com.sample.service.impl.MemberServiceImpl#validate/1",
+    "target" : "method:com.sample.dto.Member#getMemberNm/0",
+    "relation" : "CALLS",
+    "confidence" : 0.95,
+    "evidence" : {
+      "file" : "src/main/java/com/sample/service/impl/MemberServiceImpl.java",
+      "line" : 33,
+      "method" : "symbol-solver"
+    }
+  }, {
+    "source" : "method:com.sample.service.MemberServiceTest#updateMember_success/0",
+    "target" : "method:com.sample.dto.Member#setMemberId/1",
+    "relation" : "CALLS",
+    "confidence" : 0.95,
+    "evidence" : {
+      "file" : "src/test/java/com/sample/service/MemberServiceTest.java",
+      "line" : 16,
+      "method" : "symbol-solver"
+    }
+  }, {
+    "source" : "method:com.sample.service.MemberServiceTest#updateMember_success/0",
+    "target" : "method:com.sample.dto.Member#setMemberNm/1",
+    "relation" : "CALLS",
+    "confidence" : 0.95,
+    "evidence" : {
+      "file" : "src/test/java/com/sample/service/MemberServiceTest.java",
+      "line" : 17,
+      "method" : "symbol-solver"
+    }
+  }, {
+    "source" : "method:com.sample.service.MemberServiceTest#updateMember_success/0",
+    "target" : "method:com.sample.service.impl.MemberServiceImpl#updateMember/1",
+    "relation" : "CALLS",
+    "confidence" : 0.95,
+    "evidence" : {
+      "file" : "src/test/java/com/sample/service/MemberServiceTest.java",
+      "line" : 18,
+      "method" : "symbol-solver"
+    }
+  }, {
+    "source" : "class:com.sample.service.impl.MemberServiceImpl",
+    "target" : "class:com.sample.service.MemberService",
+    "relation" : "IMPLEMENTS",
+    "confidence" : 1.0,
+    "evidence" : {
+      "method" : "declaration"
+    }
+  }, {
+    "source" : "method:com.sample.service.impl.MemberServiceImpl#updateMember/1",
+    "target" : "method:com.sample.service.MemberService#updateMember/1",
+    "relation" : "IMPLEMENTS",
+    "confidence" : 1.0,
+    "evidence" : {
+      "method" : "interface-method"
+    }
+  }, {
+    "source" : "method:com.sample.service.impl.MemberServiceImpl#getMember/1",
+    "target" : "method:com.sample.service.MemberService#getMember/1",
+    "relation" : "IMPLEMENTS",
+    "confidence" : 1.0,
+    "evidence" : {
+      "method" : "interface-method"
+    }
+  }, {
+    "source" : "method:com.sample.controller.MemberController#updateMember/1",
+    "target" : "method:com.sample.service.impl.MemberServiceImpl#updateMember/1",
+    "relation" : "CALLS",
+    "confidence" : 0.95,
+    "evidence" : {
+      "file" : "src/main/java/com/sample/controller/MemberController.java",
+      "line" : 25,
+      "method" : "interface-impl"
+    }
+  }, {
+    "source" : "method:com.sample.controller.MemberController#getMember/1",
+    "target" : "method:com.sample.service.impl.MemberServiceImpl#getMember/1",
+    "relation" : "CALLS",
+    "confidence" : 0.95,
+    "evidence" : {
+      "file" : "src/main/java/com/sample/controller/MemberController.java",
+      "line" : 31,
+      "method" : "interface-impl"
+    }
+  }, {
+    "source" : "method:com.sample.service.MemberServiceTest#updateMember_success/0",
+    "target" : "method:com.sample.dto.Member#setMemberId/1",
+    "relation" : "TESTS",
+    "confidence" : 0.95,
+    "evidence" : {
+      "method" : "test-call"
+    }
+  }, {
+    "source" : "method:com.sample.service.MemberServiceTest#updateMember_success/0",
+    "target" : "method:com.sample.dto.Member#setMemberNm/1",
+    "relation" : "TESTS",
+    "confidence" : 0.95,
+    "evidence" : {
+      "method" : "test-call"
+    }
+  }, {
+    "source" : "method:com.sample.service.MemberServiceTest#updateMember_success/0",
+    "target" : "method:com.sample.service.impl.MemberServiceImpl#updateMember/1",
+    "relation" : "TESTS",
+    "confidence" : 0.95,
+    "evidence" : {
+      "method" : "test-call"
+    }
+  }, {
+    "source" : "method:com.sample.mapper.AuthMapper#findByLoginId/1",
+    "target" : "sql:com.sample.mapper.AuthMapper.findByLoginId",
+    "relation" : "EXECUTES",
+    "confidence" : 1.0,
+    "evidence" : {
+      "file" : "src/main/resources/mapper/Auth_SQL.xml",
+      "method" : "namespace-id"
+    }
+  }, {
+    "source" : "sql:com.sample.mapper.AuthMapper.findByLoginId",
+    "target" : "table:PT_MEMBER",
+    "relation" : "READS",
+    "confidence" : 1.0,
+    "evidence" : {
+      "file" : "src/main/resources/mapper/Auth_SQL.xml",
+      "method" : "jsqlparser"
+    }
+  }, {
+    "source" : "method:com.sample.mapper.MemberMapper#updateMember/1",
+    "target" : "sql:com.sample.mapper.MemberMapper.updateMember",
+    "relation" : "EXECUTES",
+    "confidence" : 1.0,
+    "evidence" : {
+      "file" : "src/main/resources/mapper/Member_SQL.xml",
+      "method" : "namespace-id"
+    }
+  }, {
+    "source" : "sql:com.sample.mapper.MemberMapper.updateMember",
+    "target" : "table:PT_MEMBER",
+    "relation" : "WRITES",
+    "confidence" : 1.0,
+    "evidence" : {
+      "file" : "src/main/resources/mapper/Member_SQL.xml",
+      "method" : "jsqlparser"
+    }
+  }, {
+    "source" : "method:com.sample.mapper.MemberMapper#selectMember/1",
+    "target" : "sql:com.sample.mapper.MemberMapper.selectMember",
+    "relation" : "EXECUTES",
+    "confidence" : 1.0,
+    "evidence" : {
+      "file" : "src/main/resources/mapper/Member_SQL.xml",
+      "method" : "namespace-id"
+    }
+  }, {
+    "source" : "sql:com.sample.mapper.MemberMapper.selectMember",
+    "target" : "table:PT_MEMBER",
+    "relation" : "READS",
+    "confidence" : 1.0,
+    "evidence" : {
+      "file" : "src/main/resources/mapper/Member_SQL.xml",
+      "method" : "jsqlparser"
+    }
+  }, {
+    "source" : "method:com.sample.mapper.MemberMapper#selectMemberList/0",
+    "target" : "sql:com.sample.mapper.MemberMapper.selectMemberList",
+    "relation" : "EXECUTES",
+    "confidence" : 1.0,
+    "evidence" : {
+      "file" : "src/main/resources/mapper/Member_SQL.xml",
+      "method" : "namespace-id"
+    }
+  }, {
+    "source" : "sql:com.sample.mapper.MemberMapper.selectMemberList",
+    "target" : "table:PT_MEMBER_ROLE",
+    "relation" : "READS",
+    "confidence" : 1.0,
+    "evidence" : {
+      "file" : "src/main/resources/mapper/Member_SQL.xml",
+      "method" : "jsqlparser"
+    }
+  }, {
+    "source" : "sql:com.sample.mapper.MemberMapper.selectMemberList",
+    "target" : "table:PT_MEMBER",
+    "relation" : "READS",
+    "confidence" : 1.0,
+    "evidence" : {
+      "file" : "src/main/resources/mapper/Member_SQL.xml",
+      "method" : "jsqlparser"
+    }
+  } ],
+  "warnings" : [ ],
+  "changes" : {
+    "repositories" : [ {
+      "name" : "sample-project",
+      "path" : "fixtures/sample-project",
+      "baseRef" : "HEAD~1",
+      "compareRef" : "(작업 트리)",
+      "baseSha" : "769d1f1d0e93ae97bc8a1cec25315de0cb7ef633",
+      "compareSha" : "e76cca3f4c73621c44ecc32446036ceb137445cf",
+      "changedFiles" : 3
+    } ],
+    "files" : [ {
+      "repository" : "sample-project",
+      "path" : "src/main/java/com/sample/dto/Member.java",
+      "oldPath" : "src/main/java/com/sample/dto/Member.java",
+      "changeType" : "MODIFY",
+      "addedLines" : [ 7 ],
+      "deletedLines" : [ ],
+      "source" : true
+    }, {
+      "repository" : "sample-project",
+      "path" : "src/main/java/com/sample/service/MemberService.java",
+      "oldPath" : "src/main/java/com/sample/service/MemberService.java",
+      "changeType" : "MODIFY",
+      "addedLines" : [ 4 ],
+      "deletedLines" : [ ],
+      "source" : true
+    }, {
+      "repository" : "sample-project",
+      "path" : "src/main/java/com/sample/service/impl/MemberServiceImpl.java",
+      "oldPath" : "src/main/java/com/sample/service/impl/MemberServiceImpl.java",
+      "changeType" : "MODIFY",
+      "addedLines" : [ 21 ],
+      "deletedLines" : [ ],
+      "source" : true
+    } ],
+    "symbols" : [ {
+      "nodeKey" : "method:com.sample.dto.Member#getMemberId/0",
+      "filePath" : "src/main/java/com/sample/dto/Member.java",
+      "name" : "getMemberId",
+      "nodeType" : "METHOD",
+      "reason" : "class-structure",
+      "changedLines" : 1
+    }, {
+      "nodeKey" : "method:com.sample.dto.Member#setMemberId/1",
+      "filePath" : "src/main/java/com/sample/dto/Member.java",
+      "name" : "setMemberId",
+      "nodeType" : "METHOD",
+      "reason" : "class-structure",
+      "changedLines" : 1
+    }, {
+      "nodeKey" : "method:com.sample.dto.Member#getMemberNm/0",
+      "filePath" : "src/main/java/com/sample/dto/Member.java",
+      "name" : "getMemberNm",
+      "nodeType" : "METHOD",
+      "reason" : "class-structure",
+      "changedLines" : 1
+    }, {
+      "nodeKey" : "method:com.sample.dto.Member#setMemberNm/1",
+      "filePath" : "src/main/java/com/sample/dto/Member.java",
+      "name" : "setMemberNm",
+      "nodeType" : "METHOD",
+      "reason" : "class-structure",
+      "changedLines" : 1
+    }, {
+      "nodeKey" : "method:com.sample.dto.Member#getRoleCd/0",
+      "filePath" : "src/main/java/com/sample/dto/Member.java",
+      "name" : "getRoleCd",
+      "nodeType" : "METHOD",
+      "reason" : "class-structure",
+      "changedLines" : 1
+    }, {
+      "nodeKey" : "method:com.sample.dto.Member#setRoleCd/1",
+      "filePath" : "src/main/java/com/sample/dto/Member.java",
+      "name" : "setRoleCd",
+      "nodeType" : "METHOD",
+      "reason" : "class-structure",
+      "changedLines" : 1
+    }, {
+      "nodeKey" : "method:com.sample.service.impl.MemberServiceImpl#updateMember/1",
+      "filePath" : "src/main/java/com/sample/service/impl/MemberServiceImpl.java",
+      "name" : "updateMember",
+      "nodeType" : "METHOD",
+      "reason" : "line-overlap",
+      "changedLines" : 1
+    } ],
+    "warnings" : [ ]
+  },
+  "impact" : {
+    "nodes" : [ {
+      "nodeKey" : "method:com.sample.dto.Member#getMemberId/0",
+      "name" : "getMemberId",
+      "nodeType" : "METHOD",
+      "filePath" : "src/main/java/com/sample/dto/Member.java",
+      "kind" : "CHANGED",
+      "confidence" : 1.0,
+      "depth" : 0,
+      "evidencePath" : [ {
+        "nodeKey" : "method:com.sample.dto.Member#getMemberId/0",
+        "nodeName" : "getMemberId",
+        "nodeType" : "METHOD",
+        "relation" : "CHANGED",
+        "confidence" : 1.0
+      } ]
+    }, {
+      "nodeKey" : "method:com.sample.dto.Member#setMemberId/1",
+      "name" : "setMemberId",
+      "nodeType" : "METHOD",
+      "filePath" : "src/main/java/com/sample/dto/Member.java",
+      "kind" : "CHANGED",
+      "confidence" : 1.0,
+      "depth" : 0,
+      "evidencePath" : [ {
+        "nodeKey" : "method:com.sample.dto.Member#setMemberId/1",
+        "nodeName" : "setMemberId",
+        "nodeType" : "METHOD",
+        "relation" : "CHANGED",
+        "confidence" : 1.0
+      } ]
+    }, {
+      "nodeKey" : "method:com.sample.dto.Member#getMemberNm/0",
+      "name" : "getMemberNm",
+      "nodeType" : "METHOD",
+      "filePath" : "src/main/java/com/sample/dto/Member.java",
+      "kind" : "CHANGED",
+      "confidence" : 1.0,
+      "depth" : 0,
+      "evidencePath" : [ {
+        "nodeKey" : "method:com.sample.dto.Member#getMemberNm/0",
+        "nodeName" : "getMemberNm",
+        "nodeType" : "METHOD",
+        "relation" : "CHANGED",
+        "confidence" : 1.0
+      } ]
+    }, {
+      "nodeKey" : "method:com.sample.dto.Member#setMemberNm/1",
+      "name" : "setMemberNm",
+      "nodeType" : "METHOD",
+      "filePath" : "src/main/java/com/sample/dto/Member.java",
+      "kind" : "CHANGED",
+      "confidence" : 1.0,
+      "depth" : 0,
+      "evidencePath" : [ {
+        "nodeKey" : "method:com.sample.dto.Member#setMemberNm/1",
+        "nodeName" : "setMemberNm",
+        "nodeType" : "METHOD",
+        "relation" : "CHANGED",
+        "confidence" : 1.0
+      } ]
+    }, {
+      "nodeKey" : "method:com.sample.dto.Member#getRoleCd/0",
+      "name" : "getRoleCd",
+      "nodeType" : "METHOD",
+      "filePath" : "src/main/java/com/sample/dto/Member.java",
+      "kind" : "CHANGED",
+      "confidence" : 1.0,
+      "depth" : 0,
+      "evidencePath" : [ {
+        "nodeKey" : "method:com.sample.dto.Member#getRoleCd/0",
+        "nodeName" : "getRoleCd",
+        "nodeType" : "METHOD",
+        "relation" : "CHANGED",
+        "confidence" : 1.0
+      } ]
+    }, {
+      "nodeKey" : "method:com.sample.dto.Member#setRoleCd/1",
+      "name" : "setRoleCd",
+      "nodeType" : "METHOD",
+      "filePath" : "src/main/java/com/sample/dto/Member.java",
+      "kind" : "CHANGED",
+      "confidence" : 1.0,
+      "depth" : 0,
+      "evidencePath" : [ {
+        "nodeKey" : "method:com.sample.dto.Member#setRoleCd/1",
+        "nodeName" : "setRoleCd",
+        "nodeType" : "METHOD",
+        "relation" : "CHANGED",
+        "confidence" : 1.0
+      } ]
+    }, {
+      "nodeKey" : "method:com.sample.service.impl.MemberServiceImpl#updateMember/1",
+      "name" : "updateMember",
+      "nodeType" : "METHOD",
+      "filePath" : "src/main/java/com/sample/service/impl/MemberServiceImpl.java",
+      "kind" : "CHANGED",
+      "confidence" : 1.0,
+      "depth" : 0,
+      "evidencePath" : [ {
+        "nodeKey" : "method:com.sample.service.impl.MemberServiceImpl#updateMember/1",
+        "nodeName" : "updateMember",
+        "nodeType" : "METHOD",
+        "relation" : "CHANGED",
+        "confidence" : 1.0
+      } ]
+    }, {
+      "nodeKey" : "method:com.sample.service.MemberServiceTest#updateMember_success/0",
+      "name" : "updateMember_success",
+      "nodeType" : "TEST",
+      "filePath" : "src/test/java/com/sample/service/MemberServiceTest.java",
+      "kind" : "CODE_IMPACT",
+      "confidence" : 0.999875,
+      "depth" : 1,
+      "evidencePath" : [ {
+        "nodeKey" : "method:com.sample.service.impl.MemberServiceImpl#updateMember/1",
+        "nodeName" : "updateMember",
+        "nodeType" : "METHOD",
+        "relation" : "CHANGED",
+        "confidence" : 1.0
+      }, {
+        "nodeKey" : "method:com.sample.service.MemberServiceTest#updateMember_success/0",
+        "nodeName" : "updateMember_success",
+        "nodeType" : "TEST",
+        "relation" : "CALLS",
+        "confidence" : 0.999875
+      } ]
+    }, {
+      "nodeKey" : "method:com.sample.service.impl.MemberServiceImpl#validate/1",
+      "name" : "validate",
+      "nodeType" : "METHOD",
+      "filePath" : "src/main/java/com/sample/service/impl/MemberServiceImpl.java",
+      "kind" : "CODE_IMPACT",
+      "confidence" : 0.9974999999999999,
+      "depth" : 1,
+      "evidencePath" : [ {
+        "nodeKey" : "method:com.sample.dto.Member#getMemberId/0",
+        "nodeName" : "getMemberId",
+        "nodeType" : "METHOD",
+        "relation" : "CHANGED",
+        "confidence" : 1.0
+      }, {
+        "nodeKey" : "method:com.sample.service.impl.MemberServiceImpl#validate/1",
+        "nodeName" : "validate",
+        "nodeType" : "METHOD",
+        "relation" : "CALLS",
+        "confidence" : 0.9974999999999999
+      } ]
+    }, {
+      "nodeKey" : "method:com.sample.controller.MemberController#updateMember/1",
+      "name" : "updateMember",
+      "nodeType" : "METHOD",
+      "filePath" : "src/main/java/com/sample/controller/MemberController.java",
+      "kind" : "CODE_IMPACT",
+      "confidence" : 0.95,
+      "depth" : 1,
+      "evidencePath" : [ {
+        "nodeKey" : "method:com.sample.service.impl.MemberServiceImpl#updateMember/1",
+        "nodeName" : "updateMember",
+        "nodeType" : "METHOD",
+        "relation" : "CHANGED",
+        "confidence" : 1.0
+      }, {
+        "nodeKey" : "method:com.sample.controller.MemberController#updateMember/1",
+        "nodeName" : "updateMember",
+        "nodeType" : "METHOD",
+        "relation" : "CALLS",
+        "confidence" : 0.95
+      } ]
+    }, {
+      "nodeKey" : "api:POST /api/member/update",
+      "name" : "POST /api/member/update",
+      "nodeType" : "API",
+      "filePath" : "src/main/java/com/sample/controller/MemberController.java",
+      "kind" : "CODE_IMPACT",
+      "confidence" : 0.95,
+      "depth" : 2,
+      "evidencePath" : [ {
+        "nodeKey" : "method:com.sample.service.impl.MemberServiceImpl#updateMember/1",
+        "nodeName" : "updateMember",
+        "nodeType" : "METHOD",
+        "relation" : "CHANGED",
+        "confidence" : 1.0
+      }, {
+        "nodeKey" : "method:com.sample.controller.MemberController#updateMember/1",
+        "nodeName" : "updateMember",
+        "nodeType" : "METHOD",
+        "relation" : "CALLS",
+        "confidence" : 0.95
+      }, {
+        "nodeKey" : "api:POST /api/member/update",
+        "nodeName" : "POST /api/member/update",
+        "nodeType" : "API",
+        "relation" : "HANDLES",
+        "confidence" : 0.95
+      } ]
+    }, {
+      "nodeKey" : "sql:com.sample.mapper.MemberMapper.updateMember",
+      "name" : "updateMember",
+      "nodeType" : "SQL",
+      "filePath" : "src/main/resources/mapper/Member_SQL.xml",
+      "kind" : "DATA_FOOTPRINT",
+      "confidence" : 0.95,
+      "depth" : 0,
+      "evidencePath" : [ {
+        "nodeKey" : "method:com.sample.service.impl.MemberServiceImpl#updateMember/1",
+        "nodeName" : "updateMember",
+        "nodeType" : "METHOD",
+        "relation" : "CHANGED",
+        "confidence" : 1.0
+      }, {
+        "nodeKey" : "method:com.sample.mapper.MemberMapper#updateMember/1",
+        "nodeName" : "updateMember",
+        "nodeType" : "METHOD",
+        "relation" : "CALLS",
+        "confidence" : 0.95
+      }, {
+        "nodeKey" : "sql:com.sample.mapper.MemberMapper.updateMember",
+        "nodeName" : "updateMember",
+        "nodeType" : "SQL",
+        "relation" : "EXECUTES",
+        "confidence" : 0.95
+      } ]
+    }, {
+      "nodeKey" : "table:PT_MEMBER",
+      "name" : "PT_MEMBER",
+      "nodeType" : "TABLE",
+      "filePath" : null,
+      "kind" : "DATA_FOOTPRINT",
+      "confidence" : 0.95,
+      "depth" : 0,
+      "evidencePath" : [ {
+        "nodeKey" : "method:com.sample.service.impl.MemberServiceImpl#updateMember/1",
+        "nodeName" : "updateMember",
+        "nodeType" : "METHOD",
+        "relation" : "CHANGED",
+        "confidence" : 1.0
+      }, {
+        "nodeKey" : "method:com.sample.mapper.MemberMapper#updateMember/1",
+        "nodeName" : "updateMember",
+        "nodeType" : "METHOD",
+        "relation" : "CALLS",
+        "confidence" : 0.95
+      }, {
+        "nodeKey" : "sql:com.sample.mapper.MemberMapper.updateMember",
+        "nodeName" : "updateMember",
+        "nodeType" : "SQL",
+        "relation" : "EXECUTES",
+        "confidence" : 0.95
+      }, {
+        "nodeKey" : "table:PT_MEMBER",
+        "nodeName" : "PT_MEMBER",
+        "nodeType" : "TABLE",
+        "relation" : "WRITES",
+        "confidence" : 0.95
+      } ]
+    }, {
+      "nodeKey" : "sql:com.sample.mapper.AuthMapper.findByLoginId",
+      "name" : "findByLoginId",
+      "nodeType" : "SQL",
+      "filePath" : "src/main/resources/mapper/Auth_SQL.xml",
+      "kind" : "DATA_COUPLED",
+      "confidence" : 0.57,
+      "depth" : 0,
+      "evidencePath" : [ {
+        "nodeKey" : "method:com.sample.service.impl.MemberServiceImpl#updateMember/1",
+        "nodeName" : "updateMember",
+        "nodeType" : "METHOD",
+        "relation" : "CHANGED",
+        "confidence" : 1.0
+      }, {
+        "nodeKey" : "method:com.sample.mapper.MemberMapper#updateMember/1",
+        "nodeName" : "updateMember",
+        "nodeType" : "METHOD",
+        "relation" : "CALLS",
+        "confidence" : 0.95
+      }, {
+        "nodeKey" : "sql:com.sample.mapper.MemberMapper.updateMember",
+        "nodeName" : "updateMember",
+        "nodeType" : "SQL",
+        "relation" : "EXECUTES",
+        "confidence" : 0.95
+      }, {
+        "nodeKey" : "table:PT_MEMBER",
+        "nodeName" : "PT_MEMBER",
+        "nodeType" : "TABLE",
+        "relation" : "WRITES",
+        "confidence" : 0.95
+      }, {
+        "nodeKey" : "table:PT_MEMBER",
+        "nodeName" : "PT_MEMBER",
+        "nodeType" : "TABLE",
+        "relation" : "DATA_COUPLING(READS)",
+        "confidence" : 0.6
+      }, {
+        "nodeKey" : "sql:com.sample.mapper.AuthMapper.findByLoginId",
+        "nodeName" : "findByLoginId",
+        "nodeType" : "SQL",
+        "relation" : "CHANGED",
+        "confidence" : 0.57
+      } ]
+    }, {
+      "nodeKey" : "method:com.sample.mapper.AuthMapper#findByLoginId/1",
+      "name" : "findByLoginId",
+      "nodeType" : "METHOD",
+      "filePath" : "src/main/java/com/sample/mapper/AuthMapper.java",
+      "kind" : "DATA_COUPLED",
+      "confidence" : 0.57,
+      "depth" : 1,
+      "evidencePath" : [ {
+        "nodeKey" : "method:com.sample.service.impl.MemberServiceImpl#updateMember/1",
+        "nodeName" : "updateMember",
+        "nodeType" : "METHOD",
+        "relation" : "CHANGED",
+        "confidence" : 1.0
+      }, {
+        "nodeKey" : "method:com.sample.mapper.MemberMapper#updateMember/1",
+        "nodeName" : "updateMember",
+        "nodeType" : "METHOD",
+        "relation" : "CALLS",
+        "confidence" : 0.95
+      }, {
+        "nodeKey" : "sql:com.sample.mapper.MemberMapper.updateMember",
+        "nodeName" : "updateMember",
+        "nodeType" : "SQL",
+        "relation" : "EXECUTES",
+        "confidence" : 0.95
+      }, {
+        "nodeKey" : "table:PT_MEMBER",
+        "nodeName" : "PT_MEMBER",
+        "nodeType" : "TABLE",
+        "relation" : "WRITES",
+        "confidence" : 0.95
+      }, {
+        "nodeKey" : "table:PT_MEMBER",
+        "nodeName" : "PT_MEMBER",
+        "nodeType" : "TABLE",
+        "relation" : "DATA_COUPLING(READS)",
+        "confidence" : 0.6
+      }, {
+        "nodeKey" : "sql:com.sample.mapper.AuthMapper.findByLoginId",
+        "nodeName" : "findByLoginId",
+        "nodeType" : "SQL",
+        "relation" : "CHANGED",
+        "confidence" : 0.57
+      }, {
+        "nodeKey" : "method:com.sample.mapper.AuthMapper#findByLoginId/1",
+        "nodeName" : "findByLoginId",
+        "nodeType" : "METHOD",
+        "relation" : "EXECUTES",
+        "confidence" : 0.57
+      } ]
+    }, {
+      "nodeKey" : "sql:com.sample.mapper.MemberMapper.selectMember",
+      "name" : "selectMember",
+      "nodeType" : "SQL",
+      "filePath" : "src/main/resources/mapper/Member_SQL.xml",
+      "kind" : "DATA_COUPLED",
+      "confidence" : 0.57,
+      "depth" : 0,
+      "evidencePath" : [ {
+        "nodeKey" : "method:com.sample.service.impl.MemberServiceImpl#updateMember/1",
+        "nodeName" : "updateMember",
+        "nodeType" : "METHOD",
+        "relation" : "CHANGED",
+        "confidence" : 1.0
+      }, {
+        "nodeKey" : "method:com.sample.mapper.MemberMapper#updateMember/1",
+        "nodeName" : "updateMember",
+        "nodeType" : "METHOD",
+        "relation" : "CALLS",
+        "confidence" : 0.95
+      }, {
+        "nodeKey" : "sql:com.sample.mapper.MemberMapper.updateMember",
+        "nodeName" : "updateMember",
+        "nodeType" : "SQL",
+        "relation" : "EXECUTES",
+        "confidence" : 0.95
+      }, {
+        "nodeKey" : "table:PT_MEMBER",
+        "nodeName" : "PT_MEMBER",
+        "nodeType" : "TABLE",
+        "relation" : "WRITES",
+        "confidence" : 0.95
+      }, {
+        "nodeKey" : "table:PT_MEMBER",
+        "nodeName" : "PT_MEMBER",
+        "nodeType" : "TABLE",
+        "relation" : "DATA_COUPLING(READS)",
+        "confidence" : 0.6
+      }, {
+        "nodeKey" : "sql:com.sample.mapper.MemberMapper.selectMember",
+        "nodeName" : "selectMember",
+        "nodeType" : "SQL",
+        "relation" : "CHANGED",
+        "confidence" : 0.57
+      } ]
+    }, {
+      "nodeKey" : "method:com.sample.mapper.MemberMapper#selectMember/1",
+      "name" : "selectMember",
+      "nodeType" : "METHOD",
+      "filePath" : "src/main/java/com/sample/mapper/MemberMapper.java",
+      "kind" : "DATA_COUPLED",
+      "confidence" : 0.57,
+      "depth" : 1,
+      "evidencePath" : [ {
+        "nodeKey" : "method:com.sample.service.impl.MemberServiceImpl#updateMember/1",
+        "nodeName" : "updateMember",
+        "nodeType" : "METHOD",
+        "relation" : "CHANGED",
+        "confidence" : 1.0
+      }, {
+        "nodeKey" : "method:com.sample.mapper.MemberMapper#updateMember/1",
+        "nodeName" : "updateMember",
+        "nodeType" : "METHOD",
+        "relation" : "CALLS",
+        "confidence" : 0.95
+      }, {
+        "nodeKey" : "sql:com.sample.mapper.MemberMapper.updateMember",
+        "nodeName" : "updateMember",
+        "nodeType" : "SQL",
+        "relation" : "EXECUTES",
+        "confidence" : 0.95
+      }, {
+        "nodeKey" : "table:PT_MEMBER",
+        "nodeName" : "PT_MEMBER",
+        "nodeType" : "TABLE",
+        "relation" : "WRITES",
+        "confidence" : 0.95
+      }, {
+        "nodeKey" : "table:PT_MEMBER",
+        "nodeName" : "PT_MEMBER",
+        "nodeType" : "TABLE",
+        "relation" : "DATA_COUPLING(READS)",
+        "confidence" : 0.6
+      }, {
+        "nodeKey" : "sql:com.sample.mapper.MemberMapper.selectMember",
+        "nodeName" : "selectMember",
+        "nodeType" : "SQL",
+        "relation" : "CHANGED",
+        "confidence" : 0.57
+      }, {
+        "nodeKey" : "method:com.sample.mapper.MemberMapper#selectMember/1",
+        "nodeName" : "selectMember",
+        "nodeType" : "METHOD",
+        "relation" : "EXECUTES",
+        "confidence" : 0.57
+      } ]
+    }, {
+      "nodeKey" : "sql:com.sample.mapper.MemberMapper.selectMemberList",
+      "name" : "selectMemberList",
+      "nodeType" : "SQL",
+      "filePath" : "src/main/resources/mapper/Member_SQL.xml",
+      "kind" : "DATA_COUPLED",
+      "confidence" : 0.57,
+      "depth" : 0,
+      "evidencePath" : [ {
+        "nodeKey" : "method:com.sample.service.impl.MemberServiceImpl#updateMember/1",
+        "nodeName" : "updateMember",
+        "nodeType" : "METHOD",
+        "relation" : "CHANGED",
+        "confidence" : 1.0
+      }, {
+        "nodeKey" : "method:com.sample.mapper.MemberMapper#updateMember/1",
+        "nodeName" : "updateMember",
+        "nodeType" : "METHOD",
+        "relation" : "CALLS",
+        "confidence" : 0.95
+      }, {
+        "nodeKey" : "sql:com.sample.mapper.MemberMapper.updateMember",
+        "nodeName" : "updateMember",
+        "nodeType" : "SQL",
+        "relation" : "EXECUTES",
+        "confidence" : 0.95
+      }, {
+        "nodeKey" : "table:PT_MEMBER",
+        "nodeName" : "PT_MEMBER",
+        "nodeType" : "TABLE",
+        "relation" : "WRITES",
+        "confidence" : 0.95
+      }, {
+        "nodeKey" : "table:PT_MEMBER",
+        "nodeName" : "PT_MEMBER",
+        "nodeType" : "TABLE",
+        "relation" : "DATA_COUPLING(READS)",
+        "confidence" : 0.6
+      }, {
+        "nodeKey" : "sql:com.sample.mapper.MemberMapper.selectMemberList",
+        "nodeName" : "selectMemberList",
+        "nodeType" : "SQL",
+        "relation" : "CHANGED",
+        "confidence" : 0.57
+      } ]
+    }, {
+      "nodeKey" : "method:com.sample.mapper.MemberMapper#selectMemberList/0",
+      "name" : "selectMemberList",
+      "nodeType" : "METHOD",
+      "filePath" : "src/main/java/com/sample/mapper/MemberMapper.java",
+      "kind" : "DATA_COUPLED",
+      "confidence" : 0.57,
+      "depth" : 1,
+      "evidencePath" : [ {
+        "nodeKey" : "method:com.sample.service.impl.MemberServiceImpl#updateMember/1",
+        "nodeName" : "updateMember",
+        "nodeType" : "METHOD",
+        "relation" : "CHANGED",
+        "confidence" : 1.0
+      }, {
+        "nodeKey" : "method:com.sample.mapper.MemberMapper#updateMember/1",
+        "nodeName" : "updateMember",
+        "nodeType" : "METHOD",
+        "relation" : "CALLS",
+        "confidence" : 0.95
+      }, {
+        "nodeKey" : "sql:com.sample.mapper.MemberMapper.updateMember",
+        "nodeName" : "updateMember",
+        "nodeType" : "SQL",
+        "relation" : "EXECUTES",
+        "confidence" : 0.95
+      }, {
+        "nodeKey" : "table:PT_MEMBER",
+        "nodeName" : "PT_MEMBER",
+        "nodeType" : "TABLE",
+        "relation" : "WRITES",
+        "confidence" : 0.95
+      }, {
+        "nodeKey" : "table:PT_MEMBER",
+        "nodeName" : "PT_MEMBER",
+        "nodeType" : "TABLE",
+        "relation" : "DATA_COUPLING(READS)",
+        "confidence" : 0.6
+      }, {
+        "nodeKey" : "sql:com.sample.mapper.MemberMapper.selectMemberList",
+        "nodeName" : "selectMemberList",
+        "nodeType" : "SQL",
+        "relation" : "CHANGED",
+        "confidence" : 0.57
+      }, {
+        "nodeKey" : "method:com.sample.mapper.MemberMapper#selectMemberList/0",
+        "nodeName" : "selectMemberList",
+        "nodeType" : "METHOD",
+        "relation" : "EXECUTES",
+        "confidence" : 0.57
+      } ]
+    }, {
+      "nodeKey" : "method:com.sample.service.AuthService#login/1",
+      "name" : "login",
+      "nodeType" : "METHOD",
+      "filePath" : "src/main/java/com/sample/service/AuthService.java",
+      "kind" : "DATA_COUPLED",
+      "confidence" : 0.5415,
+      "depth" : 2,
+      "evidencePath" : [ {
+        "nodeKey" : "method:com.sample.service.impl.MemberServiceImpl#updateMember/1",
+        "nodeName" : "updateMember",
+        "nodeType" : "METHOD",
+        "relation" : "CHANGED",
+        "confidence" : 1.0
+      }, {
+        "nodeKey" : "method:com.sample.mapper.MemberMapper#updateMember/1",
+        "nodeName" : "updateMember",
+        "nodeType" : "METHOD",
+        "relation" : "CALLS",
+        "confidence" : 0.95
+      }, {
+        "nodeKey" : "sql:com.sample.mapper.MemberMapper.updateMember",
+        "nodeName" : "updateMember",
+        "nodeType" : "SQL",
+        "relation" : "EXECUTES",
+        "confidence" : 0.95
+      }, {
+        "nodeKey" : "table:PT_MEMBER",
+        "nodeName" : "PT_MEMBER",
+        "nodeType" : "TABLE",
+        "relation" : "WRITES",
+        "confidence" : 0.95
+      }, {
+        "nodeKey" : "table:PT_MEMBER",
+        "nodeName" : "PT_MEMBER",
+        "nodeType" : "TABLE",
+        "relation" : "DATA_COUPLING(READS)",
+        "confidence" : 0.6
+      }, {
+        "nodeKey" : "sql:com.sample.mapper.AuthMapper.findByLoginId",
+        "nodeName" : "findByLoginId",
+        "nodeType" : "SQL",
+        "relation" : "CHANGED",
+        "confidence" : 0.57
+      }, {
+        "nodeKey" : "method:com.sample.mapper.AuthMapper#findByLoginId/1",
+        "nodeName" : "findByLoginId",
+        "nodeType" : "METHOD",
+        "relation" : "EXECUTES",
+        "confidence" : 0.57
+      }, {
+        "nodeKey" : "method:com.sample.service.AuthService#login/1",
+        "nodeName" : "login",
+        "nodeType" : "METHOD",
+        "relation" : "CALLS",
+        "confidence" : 0.5415
+      } ]
+    }, {
+      "nodeKey" : "method:com.sample.service.impl.MemberServiceImpl#getMember/1",
+      "name" : "getMember",
+      "nodeType" : "METHOD",
+      "filePath" : "src/main/java/com/sample/service/impl/MemberServiceImpl.java",
+      "kind" : "DATA_COUPLED",
+      "confidence" : 0.5415,
+      "depth" : 2,
+      "evidencePath" : [ {
+        "nodeKey" : "method:com.sample.service.impl.MemberServiceImpl#updateMember/1",
+        "nodeName" : "updateMember",
+        "nodeType" : "METHOD",
+        "relation" : "CHANGED",
+        "confidence" : 1.0
+      }, {
+        "nodeKey" : "method:com.sample.mapper.MemberMapper#updateMember/1",
+        "nodeName" : "updateMember",
+        "nodeType" : "METHOD",
+        "relation" : "CALLS",
+        "confidence" : 0.95
+      }, {
+        "nodeKey" : "sql:com.sample.mapper.MemberMapper.updateMember",
+        "nodeName" : "updateMember",
+        "nodeType" : "SQL",
+        "relation" : "EXECUTES",
+        "confidence" : 0.95
+      }, {
+        "nodeKey" : "table:PT_MEMBER",
+        "nodeName" : "PT_MEMBER",
+        "nodeType" : "TABLE",
+        "relation" : "WRITES",
+        "confidence" : 0.95
+      }, {
+        "nodeKey" : "table:PT_MEMBER",
+        "nodeName" : "PT_MEMBER",
+        "nodeType" : "TABLE",
+        "relation" : "DATA_COUPLING(READS)",
+        "confidence" : 0.6
+      }, {
+        "nodeKey" : "sql:com.sample.mapper.MemberMapper.selectMember",
+        "nodeName" : "selectMember",
+        "nodeType" : "SQL",
+        "relation" : "CHANGED",
+        "confidence" : 0.57
+      }, {
+        "nodeKey" : "method:com.sample.mapper.MemberMapper#selectMember/1",
+        "nodeName" : "selectMember",
+        "nodeType" : "METHOD",
+        "relation" : "EXECUTES",
+        "confidence" : 0.57
+      }, {
+        "nodeKey" : "method:com.sample.service.impl.MemberServiceImpl#getMember/1",
+        "nodeName" : "getMember",
+        "nodeType" : "METHOD",
+        "relation" : "CALLS",
+        "confidence" : 0.5415
+      } ]
+    }, {
+      "nodeKey" : "method:com.sample.controller.MemberController#getMember/1",
+      "name" : "getMember",
+      "nodeType" : "METHOD",
+      "filePath" : "src/main/java/com/sample/controller/MemberController.java",
+      "kind" : "DATA_COUPLED",
+      "confidence" : 0.5144249999999999,
+      "depth" : 3,
+      "evidencePath" : [ {
+        "nodeKey" : "method:com.sample.service.impl.MemberServiceImpl#updateMember/1",
+        "nodeName" : "updateMember",
+        "nodeType" : "METHOD",
+        "relation" : "CHANGED",
+        "confidence" : 1.0
+      }, {
+        "nodeKey" : "method:com.sample.mapper.MemberMapper#updateMember/1",
+        "nodeName" : "updateMember",
+        "nodeType" : "METHOD",
+        "relation" : "CALLS",
+        "confidence" : 0.95
+      }, {
+        "nodeKey" : "sql:com.sample.mapper.MemberMapper.updateMember",
+        "nodeName" : "updateMember",
+        "nodeType" : "SQL",
+        "relation" : "EXECUTES",
+        "confidence" : 0.95
+      }, {
+        "nodeKey" : "table:PT_MEMBER",
+        "nodeName" : "PT_MEMBER",
+        "nodeType" : "TABLE",
+        "relation" : "WRITES",
+        "confidence" : 0.95
+      }, {
+        "nodeKey" : "table:PT_MEMBER",
+        "nodeName" : "PT_MEMBER",
+        "nodeType" : "TABLE",
+        "relation" : "DATA_COUPLING(READS)",
+        "confidence" : 0.6
+      }, {
+        "nodeKey" : "sql:com.sample.mapper.MemberMapper.selectMember",
+        "nodeName" : "selectMember",
+        "nodeType" : "SQL",
+        "relation" : "CHANGED",
+        "confidence" : 0.57
+      }, {
+        "nodeKey" : "method:com.sample.mapper.MemberMapper#selectMember/1",
+        "nodeName" : "selectMember",
+        "nodeType" : "METHOD",
+        "relation" : "EXECUTES",
+        "confidence" : 0.57
+      }, {
+        "nodeKey" : "method:com.sample.service.impl.MemberServiceImpl#getMember/1",
+        "nodeName" : "getMember",
+        "nodeType" : "METHOD",
+        "relation" : "CALLS",
+        "confidence" : 0.5415
+      }, {
+        "nodeKey" : "method:com.sample.controller.MemberController#getMember/1",
+        "nodeName" : "getMember",
+        "nodeType" : "METHOD",
+        "relation" : "CALLS",
+        "confidence" : 0.5144249999999999
+      } ]
+    }, {
+      "nodeKey" : "api:GET /api/member/{}",
+      "name" : "GET /api/member/{}",
+      "nodeType" : "API",
+      "filePath" : "src/main/java/com/sample/controller/MemberController.java",
+      "kind" : "DATA_COUPLED",
+      "confidence" : 0.5144249999999999,
+      "depth" : 4,
+      "evidencePath" : [ {
+        "nodeKey" : "method:com.sample.service.impl.MemberServiceImpl#updateMember/1",
+        "nodeName" : "updateMember",
+        "nodeType" : "METHOD",
+        "relation" : "CHANGED",
+        "confidence" : 1.0
+      }, {
+        "nodeKey" : "method:com.sample.mapper.MemberMapper#updateMember/1",
+        "nodeName" : "updateMember",
+        "nodeType" : "METHOD",
+        "relation" : "CALLS",
+        "confidence" : 0.95
+      }, {
+        "nodeKey" : "sql:com.sample.mapper.MemberMapper.updateMember",
+        "nodeName" : "updateMember",
+        "nodeType" : "SQL",
+        "relation" : "EXECUTES",
+        "confidence" : 0.95
+      }, {
+        "nodeKey" : "table:PT_MEMBER",
+        "nodeName" : "PT_MEMBER",
+        "nodeType" : "TABLE",
+        "relation" : "WRITES",
+        "confidence" : 0.95
+      }, {
+        "nodeKey" : "table:PT_MEMBER",
+        "nodeName" : "PT_MEMBER",
+        "nodeType" : "TABLE",
+        "relation" : "DATA_COUPLING(READS)",
+        "confidence" : 0.6
+      }, {
+        "nodeKey" : "sql:com.sample.mapper.MemberMapper.selectMember",
+        "nodeName" : "selectMember",
+        "nodeType" : "SQL",
+        "relation" : "CHANGED",
+        "confidence" : 0.57
+      }, {
+        "nodeKey" : "method:com.sample.mapper.MemberMapper#selectMember/1",
+        "nodeName" : "selectMember",
+        "nodeType" : "METHOD",
+        "relation" : "EXECUTES",
+        "confidence" : 0.57
+      }, {
+        "nodeKey" : "method:com.sample.service.impl.MemberServiceImpl#getMember/1",
+        "nodeName" : "getMember",
+        "nodeType" : "METHOD",
+        "relation" : "CALLS",
+        "confidence" : 0.5415
+      }, {
+        "nodeKey" : "method:com.sample.controller.MemberController#getMember/1",
+        "nodeName" : "getMember",
+        "nodeType" : "METHOD",
+        "relation" : "CALLS",
+        "confidence" : 0.5144249999999999
+      }, {
+        "nodeKey" : "api:GET /api/member/{}",
+        "nodeName" : "GET /api/member/{}",
+        "nodeType" : "API",
+        "relation" : "HANDLES",
+        "confidence" : 0.5144249999999999
+      } ]
+    } ],
+    "stats" : {
+      "seeds" : 7,
+      "codeImpact" : 4,
+      "dataFootprint" : 2,
+      "dataCoupled" : 10,
+      "writtenTables" : 1,
+      "coupledSqlStatements" : 3,
+      "maxDepth" : 4,
+      "truncated" : false,
+      "elapsedMs" : 3,
+      "weightedCount" : {
+        "CHANGED" : 7.0,
+        "CODE_IMPACT" : 3.8973750000000003,
+        "DATA_FOOTPRINT" : 1.9,
+        "DATA_COUPLED" : 5.53185
+      }
+    }
+  },
+  "risk" : {
+    "total" : 36.6,
+    "level" : "MEDIUM",
+    "subScores" : [ {
+      "name" : "change",
+      "value" : 38.4,
+      "measurable" : true,
+      "note" : null
+    }, {
+      "name" : "dependency",
+      "value" : 36.8,
+      "measurable" : true,
+      "note" : null
+    }, {
+      "name" : "data",
+      "value" : 26.5,
+      "measurable" : true,
+      "note" : null
+    }, {
+      "name" : "api",
+      "value" : 13.7,
+      "measurable" : true,
+      "note" : "계약 변경 판정은 미지원"
+    }, {
+      "name" : "test",
+      "value" : 78.1,
+      "measurable" : true,
+      "note" : null
+    } ],
+    "contributors" : [ {
+      "factor" : "테스트 미커버 영향 코드",
+      "value" : "78%",
+      "impact" : 11.7
+    }, {
+      "factor" : "신뢰도 가중 영향 노드",
+      "value" : "3",
+      "impact" : 3.7
+    }, {
+      "factor" : "영향받는 endpoint",
+      "value" : "2",
+      "impact" : 2.7
+    } ],
+    "weights" : {
+      "api" : 0.2,
+      "test" : 0.15,
+      "data" : 0.2,
+      "dependency" : 0.25,
+      "change" : 0.2
+    }
+  },
+  "testSupport" : {
+    "existingTests" : [ {
+      "nodeKey" : "method:com.sample.service.MemberServiceTest#updateMember_success/0",
+      "name" : "updateMember_success",
+      "filePath" : "src/test/java/com/sample/service/MemberServiceTest.java",
+      "priority" : 4.5,
+      "coveredNodes" : 3,
+      "grade" : "필수"
+    } ],
+    "gaps" : [ {
+      "nodeKey" : "method:com.sample.dto.Member#getMemberId/0",
+      "name" : "getMemberId",
+      "nodeType" : "METHOD",
+      "filePath" : "src/main/java/com/sample/dto/Member.java",
+      "confidence" : 1.0,
+      "feature" : "Member.java"
+    }, {
+      "nodeKey" : "method:com.sample.dto.Member#getMemberNm/0",
+      "name" : "getMemberNm",
+      "nodeType" : "METHOD",
+      "filePath" : "src/main/java/com/sample/dto/Member.java",
+      "confidence" : 1.0,
+      "feature" : "Member.java"
+    }, {
+      "nodeKey" : "method:com.sample.dto.Member#getRoleCd/0",
+      "name" : "getRoleCd",
+      "nodeType" : "METHOD",
+      "filePath" : "src/main/java/com/sample/dto/Member.java",
+      "confidence" : 1.0,
+      "feature" : "Member.java"
+    }, {
+      "nodeKey" : "method:com.sample.dto.Member#setRoleCd/1",
+      "name" : "setRoleCd",
+      "nodeType" : "METHOD",
+      "filePath" : "src/main/java/com/sample/dto/Member.java",
+      "confidence" : 1.0,
+      "feature" : "Member.java"
+    }, {
+      "nodeKey" : "method:com.sample.service.impl.MemberServiceImpl#validate/1",
+      "name" : "validate",
+      "nodeType" : "METHOD",
+      "filePath" : "src/main/java/com/sample/service/impl/MemberServiceImpl.java",
+      "confidence" : 0.9974999999999999,
+      "feature" : "MemberServiceImpl.java"
+    }, {
+      "nodeKey" : "method:com.sample.controller.MemberController#updateMember/1",
+      "name" : "updateMember",
+      "nodeType" : "METHOD",
+      "filePath" : "src/main/java/com/sample/controller/MemberController.java",
+      "confidence" : 0.95,
+      "feature" : "MemberController.java"
+    }, {
+      "nodeKey" : "api:POST /api/member/update",
+      "name" : "POST /api/member/update",
+      "nodeType" : "API",
+      "filePath" : "src/main/java/com/sample/controller/MemberController.java",
+      "confidence" : 0.95,
+      "feature" : "POST /api/member/update"
+    }, {
+      "nodeKey" : "sql:com.sample.mapper.MemberMapper.updateMember",
+      "name" : "updateMember",
+      "nodeType" : "SQL",
+      "filePath" : "src/main/resources/mapper/Member_SQL.xml",
+      "confidence" : 0.95,
+      "feature" : "Member_SQL.xml"
+    }, {
+      "nodeKey" : "sql:com.sample.mapper.AuthMapper.findByLoginId",
+      "name" : "findByLoginId",
+      "nodeType" : "SQL",
+      "filePath" : "src/main/resources/mapper/Auth_SQL.xml",
+      "confidence" : 0.57,
+      "feature" : "Auth_SQL.xml"
+    }, {
+      "nodeKey" : "method:com.sample.mapper.AuthMapper#findByLoginId/1",
+      "name" : "findByLoginId",
+      "nodeType" : "METHOD",
+      "filePath" : "src/main/java/com/sample/mapper/AuthMapper.java",
+      "confidence" : 0.57,
+      "feature" : "AuthMapper.java"
+    }, {
+      "nodeKey" : "sql:com.sample.mapper.MemberMapper.selectMember",
+      "name" : "selectMember",
+      "nodeType" : "SQL",
+      "filePath" : "src/main/resources/mapper/Member_SQL.xml",
+      "confidence" : 0.57,
+      "feature" : "Member_SQL.xml"
+    }, {
+      "nodeKey" : "method:com.sample.mapper.MemberMapper#selectMember/1",
+      "name" : "selectMember",
+      "nodeType" : "METHOD",
+      "filePath" : "src/main/java/com/sample/mapper/MemberMapper.java",
+      "confidence" : 0.57,
+      "feature" : "MemberMapper.java"
+    }, {
+      "nodeKey" : "sql:com.sample.mapper.MemberMapper.selectMemberList",
+      "name" : "selectMemberList",
+      "nodeType" : "SQL",
+      "filePath" : "src/main/resources/mapper/Member_SQL.xml",
+      "confidence" : 0.57,
+      "feature" : "Member_SQL.xml"
+    }, {
+      "nodeKey" : "method:com.sample.mapper.MemberMapper#selectMemberList/0",
+      "name" : "selectMemberList",
+      "nodeType" : "METHOD",
+      "filePath" : "src/main/java/com/sample/mapper/MemberMapper.java",
+      "confidence" : 0.57,
+      "feature" : "MemberMapper.java"
+    }, {
+      "nodeKey" : "method:com.sample.service.AuthService#login/1",
+      "name" : "login",
+      "nodeType" : "METHOD",
+      "filePath" : "src/main/java/com/sample/service/AuthService.java",
+      "confidence" : 0.5415,
+      "feature" : "AuthService.java"
+    }, {
+      "nodeKey" : "method:com.sample.service.impl.MemberServiceImpl#getMember/1",
+      "name" : "getMember",
+      "nodeType" : "METHOD",
+      "filePath" : "src/main/java/com/sample/service/impl/MemberServiceImpl.java",
+      "confidence" : 0.5415,
+      "feature" : "MemberServiceImpl.java"
+    }, {
+      "nodeKey" : "method:com.sample.controller.MemberController#getMember/1",
+      "name" : "getMember",
+      "nodeType" : "METHOD",
+      "filePath" : "src/main/java/com/sample/controller/MemberController.java",
+      "confidence" : 0.5144249999999999,
+      "feature" : "MemberController.java"
+    }, {
+      "nodeKey" : "api:GET /api/member/{}",
+      "name" : "GET /api/member/{}",
+      "nodeType" : "API",
+      "filePath" : "src/main/java/com/sample/controller/MemberController.java",
+      "confidence" : 0.5144249999999999,
+      "feature" : "GET /api/member/{}"
+    } ],
+    "scenarios" : [ {
+      "title" : "정상 수정",
+      "rationale" : "UPDATE PT_MEMBER",
+      "evidence" : [ "updateMember", "PT_MEMBER" ],
+      "source" : "RULE"
+    }, {
+      "title" : "존재하지 않는 대상 수정 시 오류 처리",
+      "rationale" : "UPDATE PT_MEMBER",
+      "evidence" : [ "updateMember", "PT_MEMBER" ],
+      "source" : "RULE"
+    }, {
+      "title" : "수정 후 상세 조회로 반영 확인",
+      "rationale" : "UPDATE PT_MEMBER",
+      "evidence" : [ "updateMember", "PT_MEMBER" ],
+      "source" : "RULE"
+    }, {
+      "title" : "GET /api/member/{} 에서 데이터 정합성 확인",
+      "rationale" : "코드 연결은 없지만 같은 테이블을 공유한다",
+      "evidence" : [ "GET /api/member/{}" ],
+      "source" : "RULE"
+    } ],
+    "projectHasTests" : true
+  }
+}

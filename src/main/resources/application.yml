@@ -1,0 +1,35 @@
+spring:
+  application:
+    name: code-impact-analyzer
+
+  datasource:
+    # reWriteBatchedInserts : 대량 삽입 시 INSERT 를 다중 VALUES 로 묶어 전송한다.
+    #   노드 2만 건 / 엣지 5만 건 규모에서 왕복 횟수를 줄이는 것이 핵심이므로 기본값으로 켠다.
+    url: ${IMPACT_DB_URL:jdbc:postgresql://localhost:5432/impact?reWriteBatchedInserts=true}
+    username: ${IMPACT_DB_USER:impact}
+    password: ${IMPACT_DB_PASSWORD:impact}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      pool-name: impact-pool
+      maximum-pool-size: 10
+      connection-timeout: 5000
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    # 빈 DB 에서 시작하므로 baseline 은 쓰지 않는다. 기존 DB 에 붙일 일이 생기면 그때 켠다.
+    baseline-on-migrate: false
+    validate-on-migrate: true
+
+impact:
+  workspace: ./workspace
+  engine:
+    confidence-threshold: 0.15
+    fan-in-threshold: 30
+    data-coupling-factor: 0.6
+    max-impact-nodes: 2000
+    enable-data-coupling: true
+
+logging:
+  level:
+    com.gradproject.impact: INFO

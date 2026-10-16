@@ -90,19 +90,19 @@ RQ1 이 주 연구질문이다. 본 시스템의 고유한 기여가 Phase C 이
 
 | 저장소 | 변경 파일 | `TABLE_D` 참조 |
 |---|---|---|
-| 서비스 1 | `XDeptMapper.xml` | 26회 |
-| 서비스 1 | `XDeptService/Controller/Mapper` + VO 7개 | — |
-| 서비스 1 | `XUserPermService`, `XUserService` | — |
-| 서비스 2 | `YDeptCodeMapper.xml` | 2회 |
-| 서비스 2 | `YMessageMapper.xml` | 1회 |
-| 서비스 2 | `YDeptCodeMapper.java`, `YDeptCodeController` | — |
+| 서비스 1 | `S1DeptMapper.xml` | 26회 |
+| 서비스 1 | `S1DeptService/Controller/Mapper` + VO 7개 | — |
+| 서비스 1 | `S1UserPermService`, `S1UserService` | — |
+| 서비스 2 | `S2DeptCodeMapper.xml` | 2회 |
+| 서비스 2 | `S2MessageMapper.xml` | 1회 |
+| 서비스 2 | `S2DeptCodeMapper.java`, `S2DeptCodeController` | — |
 | frontend | 18개 파일 | — |
 
 개발자는 이 셋을 같은 제목으로 각각 커밋했다. 함께 바뀌어야 한다는 것을 알고 있었다는 뜻이다.
 
 ### 이것이 왜 결정적인가
 
-`서비스 1/XDeptService` 변경만 입력으로 주었을 때,
+`서비스 1/S1DeptService` 변경만 입력으로 주었을 때,
 
 | 방식 | 서비스 2 의 변경을 찾을 수 있는가 |
 |---|---|
@@ -110,7 +110,7 @@ RQ1 이 주 연구질문이다. 본 시스템의 고유한 기여가 Phase C 이
 | import 그래프 (B1) | ✗ — import 자체가 없다 |
 | 코드 호출 CIA (B2) | ✗ — 호출 관계가 없다 |
 | IDE Find Usages | ✗ |
-| **제안 방식 (Phase C)** | **`XDeptMapper.xml → TABLE_D → YDeptCodeMapper.xml → YDeptCodeController` 경로로 도달 가능** |
+| **제안 방식 (Phase C)** | **`S1DeptMapper.xml → TABLE_D → S2DeptCodeMapper.xml → S2DeptCodeController` 경로로 도달 가능** |
 
 가설을 인위적으로 만든 예제가 아니라 운영 코드에서 발견한 사례라는 점이 중요하다.
 발표와 논문의 대표 사례로 이 커밋을 사용한다.
@@ -132,21 +132,21 @@ TABLE_P   서비스 1  84 · 서비스 2  9
 
 | Mapper | 모듈 | `TABLE_D` 접근 |
 |---|---|---|
-| `XDeptMapper` | 서비스 1 | 18건 |
-| `YDeptCodeMapper` | 서비스 2 | 2건 |
-| `YMessageMapper` | 서비스 2 | 1건 |
+| `S1DeptMapper` | 서비스 1 | 18건 |
+| `S2DeptCodeMapper` | 서비스 2 | 2건 |
+| `S2MessageMapper` | 서비스 2 | 1건 |
 
 `TABLE_D` 전체로는 **서비스 1 이 12건 쓰기(WRITES), 서비스 2 가 17건 접근**한다.
 Phase C 의 전제 조건(쓰기 발생 테이블을 다른 모듈이 접근)이 충족된다.
 
-즉 `XDeptMapper.xml → TABLE_D → YDeptCodeMapper.xml` 경로가
+즉 `S1DeptMapper.xml → TABLE_D → S2DeptCodeMapper.xml` 경로가
 그래프에 **실제로 존재**한다. W6 의 Phase C 는 이 경로를 탐색하기만 하면 된다.
 
 ### W6 완료 후 검증해야 할 것
 
 이 커밋으로 실제 실행하여 다음을 확인한다.
 
-1. Phase C 가 `YDeptCodeMapper` 와 `YMessageMapper` 를 실제로 찾아내는가
+1. Phase C 가 `S2DeptCodeMapper` 와 `S2MessageMapper` 를 실제로 찾아내는가
 2. 그때 함께 딸려오는 오탐이 몇 건인가 (`TABLE_D` 를 읽는 다른 SQL 전부가 후보가 된다)
 3. `enableDataCoupling=false` 로 돌리면 정말 0건이 나오는가
 

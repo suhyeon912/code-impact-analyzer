@@ -469,11 +469,11 @@ MemberMng.tsx (COMPONENT)
 ### baseURL 이 변수인 경우 — 접미 매칭
 
 ```javascript
-axiosts.post(`${AppUrl.서비스 1}/${AppUrl.version}/usr/perm/XUserPerm/selectPermit`)
+axiosts.post(`${AppUrl.서비스 1}/${AppUrl.version}/usr/perm/S1UserPerm/selectPermit`)
 ```
 
-이런 호출은 `/{}/{}/usr/perm/XUserPerm/selectPermit` 이 되어
-백엔드의 `/v1/usr/perm/XUserPerm/selectPermit` 과 세그먼트 수가 달라 매칭되지 않는다.
+이런 호출은 `/{}/{}/usr/perm/S1UserPerm/selectPermit` 이 되어
+백엔드의 `/v1/usr/perm/S1UserPerm/selectPermit` 과 세그먼트 수가 달라 매칭되지 않는다.
 **실측: 저장소 B 의 FE 경로 881개 중 731개가 이 형태다.**
 
 > **규칙**: 선행 와일드카드 세그먼트를 모두 제거한 뒤, 백엔드 경로의

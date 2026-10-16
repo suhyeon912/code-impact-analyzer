@@ -15,6 +15,6 @@ W4,저장소 B,1874,1912,4479,13841,18800,8689,3371,6377,348,0.964,FE파일2020 
 W5,fixtures/sample-project,8,8,19,0,16,5,11,0,0,1.000,변경심볼 회귀테스트: 파일3 → 심볼7 (line-overlap 1 + class-structure 6, import 무시) 규칙 검증 통과
 W5,저장소 B,1874,1912,4479,13841,18800,8689,3371,6377,348,0.964,멀티저장소 diff 6개 repo 각자 base/compare SHA · 스냅샷 불일치 가드 동작 확인
 W6,fixtures/sample-project,,,,,,,,,,영향전파: seed7 코드영향4 발자국2 데이터결합10(AuthService.login 도달) · 대조군 스위치 검증
-W6,저장소 B,,,,,,,,,,사례12.1.2 검증: YDeptCode 4건 YMessage 5건 발견 · 코드영향34 vs 데이터결합781(서비스 2 92) · Precision 문제 확인 · tau<kappa 제약 발견
+W6,저장소 B,,,,,,,,,,사례12.1.2 검증: S2DeptCode 4건 S2Message 5건 발견 · 코드영향34 vs 데이터결합781(서비스 2 92) · Precision 문제 확인 · tau<kappa 제약 발견
 W7,fixtures/sample-project,,,,,,,,,,Risk 36.6 MEDIUM (change38.4/dep36.8/data26.5/api13.7/test78.1) · 재실행테스트1건(필수) · 공백18 · 시나리오4
 W7,저장소 B,,,,,,,,,,Risk 49.7 MEDIUM (test 측정불가) · 테스트코드 0개 발견 · 공백565 · 시나리오124 · TESTS엣지 기준 판정으로 9.4점 부풀림 수정

@@ -321,7 +321,7 @@ CALLS                METHOD  AuthService.login
 
 ### 저장소 B 사례 — 가설은 맞았지만 Precision 이 문제다
 
-`서비스 1/XDeptService` 를 seed 로 주었을 때 (문서 12.1.2 의 사례).
+`서비스 1/S1DeptService` 를 seed 로 주었을 때 (문서 12.1.2 의 사례).
 
 | 종류 | 건수 |
 |---|---|
@@ -332,8 +332,8 @@ CALLS                METHOD  AuthService.login
 
 | 대상 | 결과 |
 |---|---|
-| `YDeptCodeMapper` | ✓ 4건 (confidence 0.57) |
-| `YMessageMapper` | ✓ 5건 (0.57~0.43) |
+| `S2DeptCodeMapper` | ✓ 4건 (confidence 0.57) |
+| `S2MessageMapper` | ✓ 5건 (0.57~0.43) |
 
 코드 의존이 0 인 다른 마이크로서비스에서 92건을 찾았다. 가설 검증 성공이다.
 

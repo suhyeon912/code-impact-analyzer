@@ -123,7 +123,7 @@ Clone 결과는 `${workspace}/{repoId}` 에 캐시하고 재분석 시 `git fetc
 ## 2.6.1 하나의 애플리케이션이 여러 저장소로 쪼개져 있는 경우
 
 실측 결과 저장소 B 는 **1개 애플리케이션 = 6개 저장소** 구조였다
-(apigateway, 서비스 X, 서비스 Y, config, engine, frontend).
+(apigateway, 서비스 1, 서비스 2, config, engine, frontend).
 원래 설계는 "저장소 1개 = 분석 단위 1개" 를 가정했으므로 수정이 필요하다.
 
 이것은 예외 상황이 아니다. Frontend 와 Backend 를 분리하는 것은 흔한 구성이고,
@@ -148,7 +148,7 @@ Clone 결과는 `${workspace}/{repoId}` 에 캐시하고 재분석 시 `git fetc
 
 저장소가 나뉘면 하나의 기능 변경이 여러 커밋으로 흩어진다.
 저장소 B 에서는 **커밋 제목이 저장소 간에 일치**했다
-(`변경 단위 4 (기능 개선)` 이 서비스 X · 서비스 Y · frontend 에 각각 존재).
+(`변경 단위 4 (기능 개선)` 이 서비스 1 · 서비스 2 · frontend 에 각각 존재).
 
 따라서 `(같은 날짜 ± 1일) AND (제목 일치)` 로 커밋을 묶어 하나의 변경 단위로 제시한다.
 사용자가 UI 에서 묶음을 확인하고 수정할 수 있게 한다. 완전 자동화는 하지 않는다.
@@ -163,10 +163,10 @@ Clone 결과는 `${workspace}/{repoId}` 에 캐시하고 재분석 시 `git fetc
 
 | 모듈 | 최상위 패키지 |
 |---|---|
-| 서비스 X | `com.example.servicex` |
-| 서비스 Y | `com.example.servicey` |
+| 서비스 1 | `com.example.service1` |
+| 서비스 2 | `com.example.service2` |
 
-- 서비스 X 가 서비스 Y 패키지를 import 하는 횟수 : **0**
+- 서비스 1 이 서비스 2 패키지를 import 하는 횟수 : **0**
 - 각 모듈이 독립된 `application.yml` 과 Spring Boot 진입점을 가진다
 - 모듈 간 통신은 `WebClient` / `RestTemplate` 을 통한 HTTP 이며 apigateway 가 라우팅한다
 
@@ -175,7 +175,7 @@ Clone 결과는 `${workspace}/{repoId}` 에 캐시하고 재분석 시 `git fetc
 서비스 간 HTTP 호출을 따라가는 것은 이번 범위가 아니다.
 
 **그런데 두 서비스는 데이터베이스를 공유하고 있었다.**
-서비스 X 의 SQL 이 참조하는 테이블 151개, 서비스 Y 이 58개, 그중 **52개가 겹친다.**
+서비스 1 의 SQL 이 참조하는 테이블 151개, 서비스 2 가 58개, 그중 **52개가 겹친다.**
 
 코드 의존이 0인 두 서비스를 잇는 유일한 정적 연결이 테이블 공유라는 뜻이다.
 이 상황에서 Phase C(데이터 결합 재전파)는 부가 기능이 아니라

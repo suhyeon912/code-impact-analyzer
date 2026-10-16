@@ -236,7 +236,7 @@ public final class JavaAnalyzer {
     /**
      * 같은 경로를 여러 핸들러가 선언한 경우 HANDLES 신뢰도를 1/N 로 낮춘다.
      *
-     * <p>실측: 저장소 B 에서 서비스 X 와 서비스 Y 두 서비스가 {@code FileUtilController} 를
+     * <p>실측: 저장소 B 에서 서비스 1 과 서비스 2 두 서비스가 {@code FileUtilController} 를
      * 각각 복사해 두어 9개 경로가 겹쳤다. 어느 서비스가 실제로 처리하는지는
      * 게이트웨이 라우팅 설정에 달려 있어 소스만으로는 알 수 없다.
      * 확정할 수 없는 것을 확정으로 두면 W4 의 FE-BE 연결이 두 서비스 모두에 잘못 붙는다.

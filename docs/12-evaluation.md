@@ -21,8 +21,8 @@ RQ1 이 주 연구질문이다. 본 시스템의 고유한 기여가 Phase C 이
 ```text
 (사내 GitLab)/저장소 B/
 ├── apigateway   Java   커밋 1 (스냅샷만)
-├── 서비스 X         Java   커밋 8   ← 주 업무 모듈
-├── 서비스 Y         Java   커밋 3
+├── 서비스 1         Java   커밋 8   ← 주 업무 모듈
+├── 서비스 2         Java   커밋 3
 ├── config       Java   커밋 1 (스냅샷만)
 ├── engine       Java   커밋 1 (스냅샷만)
 └── frontend     React  커밋 15
@@ -39,18 +39,18 @@ RQ1 이 주 연구질문이다. 본 시스템의 고유한 기여가 Phase C 이
 
 | 날짜 | 제목 | 저장소별 변경 파일 | 합계 |
 |---|---|---|---|
-| 2026-08-13 | 변경 단위 1 (기능 수정) | 서비스 X 2 · frontend 2 | 4 |
-| 2026-08-19 | 변경 단위 2 (기능 추가) | 서비스 X 14 · 서비스 Y 3 · frontend 5 | 22 |
-| 2026-09-07 | 변경 단위 3 (기능 추가) | 서비스 X 4 · frontend 3 | 7 |
-| 2026-09-08 | 변경 단위 4 (기능 개선) | 서비스 X 14 · 서비스 Y 4 · frontend 18 | 36 |
+| 2026-08-13 | 변경 단위 1 (기능 수정) | 서비스 1 2 · frontend 2 | 4 |
+| 2026-08-19 | 변경 단위 2 (기능 추가) | 서비스 1 14 · 서비스 2 3 · frontend 5 | 22 |
+| 2026-09-07 | 변경 단위 3 (기능 추가) | 서비스 1 4 · frontend 3 | 7 |
+| 2026-09-08 | 변경 단위 4 (기능 개선) | 서비스 1 14 · 서비스 2 4 · frontend 18 | 36 |
 
 이 4건은 **Frontend → API → Service → Mapper → SQL 을 실제로 관통하는 변경**이며,
 사람이 "이것들은 같이 바뀌어야 한다" 고 판단해서 함께 커밋한 것이다.
 
 즉 본 연구의 핵심 가설을 정면으로 검증할 수 있는 정답 데이터다.
 
-> 서비스 X 의 Service 변경 하나만 입력했을 때,
-> 시스템이 서비스 Y 의 코드와 frontend 의 화면을 예측해 내는가?
+> 서비스 1 의 Service 변경 하나만 입력했을 때,
+> 시스템이 서비스 2 의 코드와 frontend 의 화면을 예측해 내는가?
 
 커밋 내 동시 변경(원래 계획)보다 **계층을 가로지르기 때문에 오히려 더 강한 검증**이다.
 코드 호출 관계만 쓰는 대조군(B2)은 저장소 경계를 넘지 못하므로 차이가 선명하게 드러난다.
@@ -82,29 +82,29 @@ RQ1 이 주 연구질문이다. 본 시스템의 고유한 기여가 Phase C 이
 
 ### 상황
 
-`서비스 X` 와 `서비스 Y` 은 서로를 import 하지 않는 별개의 마이크로서비스다
-(서비스 X → 서비스 Y import 횟수 0, 모듈 간 `CALLS` 엣지 0).
+`서비스 1` 과 `서비스 2` 는 서로를 import 하지 않는 별개의 마이크로서비스다
+(서비스 1 → 서비스 2 import 횟수 0, 모듈 간 `CALLS` 엣지 0).
 그러나 두 서비스는 데이터베이스 테이블 52개를 공유하며, 그중 하나가 `TABLE_D` 다.
 
 ### 변경 내용
 
 | 저장소 | 변경 파일 | `TABLE_D` 참조 |
 |---|---|---|
-| 서비스 X | `XDeptMapper.xml` | 26회 |
-| 서비스 X | `XDeptService/Controller/Mapper` + VO 7개 | — |
-| 서비스 X | `XUserPermService`, `XUserService` | — |
-| 서비스 Y | `YDeptCodeMapper.xml` | 2회 |
-| 서비스 Y | `YMessageMapper.xml` | 1회 |
-| 서비스 Y | `YDeptCodeMapper.java`, `YDeptCodeController` | — |
+| 서비스 1 | `XDeptMapper.xml` | 26회 |
+| 서비스 1 | `XDeptService/Controller/Mapper` + VO 7개 | — |
+| 서비스 1 | `XUserPermService`, `XUserService` | — |
+| 서비스 2 | `YDeptCodeMapper.xml` | 2회 |
+| 서비스 2 | `YMessageMapper.xml` | 1회 |
+| 서비스 2 | `YDeptCodeMapper.java`, `YDeptCodeController` | — |
 | frontend | 18개 파일 | — |
 
 개발자는 이 셋을 같은 제목으로 각각 커밋했다. 함께 바뀌어야 한다는 것을 알고 있었다는 뜻이다.
 
 ### 이것이 왜 결정적인가
 
-`서비스 X/XDeptService` 변경만 입력으로 주었을 때,
+`서비스 1/XDeptService` 변경만 입력으로 주었을 때,
 
-| 방식 | 서비스 Y 의 변경을 찾을 수 있는가 |
+| 방식 | 서비스 2 의 변경을 찾을 수 있는가 |
 |---|---|
 | 변경 파일만 (B0) | ✗ |
 | import 그래프 (B1) | ✗ — import 자체가 없다 |
@@ -122,21 +122,21 @@ MyBatis 분석까지 완료한 뒤 저장소 B 그래프를 확인했다.
 ```text
 테이블 노드 152개 중 여러 모듈이 공유하는 것 47개
 
-TABLE_U   서비스 X 279 · 서비스 Y 44 · engine 29
-TABLE_D   서비스 X 135 · 서비스 Y 17
-TABLE_C   서비스 X  89 · 서비스 Y 13
-TABLE_P   서비스 X  84 · 서비스 Y  9
+TABLE_U   서비스 1 279 · 서비스 2 44 · engine 29
+TABLE_D   서비스 1 135 · 서비스 2 17
+TABLE_C   서비스 1  89 · 서비스 2 13
+TABLE_P   서비스 1  84 · 서비스 2  9
 ```
 
 2026-09-08 커밋에 등장한 세 mapper 가 모두 같은 테이블 노드에 붙어 있다.
 
 | Mapper | 모듈 | `TABLE_D` 접근 |
 |---|---|---|
-| `XDeptMapper` | 서비스 X | 18건 |
-| `YDeptCodeMapper` | 서비스 Y | 2건 |
-| `YMessageMapper` | 서비스 Y | 1건 |
+| `XDeptMapper` | 서비스 1 | 18건 |
+| `YDeptCodeMapper` | 서비스 2 | 2건 |
+| `YMessageMapper` | 서비스 2 | 1건 |
 
-`TABLE_D` 전체로는 **서비스 X 가 12건 쓰기(WRITES), 서비스 Y 이 17건 접근**한다.
+`TABLE_D` 전체로는 **서비스 1 이 12건 쓰기(WRITES), 서비스 2 가 17건 접근**한다.
 Phase C 의 전제 조건(쓰기 발생 테이블을 다른 모듈이 접근)이 충족된다.
 
 즉 `XDeptMapper.xml → TABLE_D → YDeptCodeMapper.xml` 경로가
@@ -180,7 +180,7 @@ Phase C 의 전제 조건(쓰기 발생 테이블을 다른 모듈이 접근)이
 | 커밋 (no-merge) | backend 455 · frontend 816 | 실개발 17 |
 | **GT 유효 커밋** (소스 2~15개 변경) | **backend 175 · frontend 300** | 13 |
 | 타입 해석률 (W1 실측) | 95.4% | 96.4% |
-| 테이블 공유 | `TABLE_A1` 11개 mapper, `TABLE_A2` 8개 등 | **서비스 간** 52개 (서비스 X ∩ 서비스 Y) |
+| 테이블 공유 | `TABLE_A1` 11개 mapper, `TABLE_A2` 8개 등 | **서비스 간** 52개 (서비스 1 ∩ 서비스 2) |
 
 ### 역할 분담의 근거
 

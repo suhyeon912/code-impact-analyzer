@@ -202,8 +202,8 @@ Lombok 은 어노테이션 프로세서라서 **소스 AST 에 getter/setter/log
 
 ```text
 POST /v1/cmn/utl/uploadMultiFile
-   ├ [서비스 X] FileUtilController#uploadFile/6
-   └ [서비스 Y] FileUtilController#uploadFile/6
+   ├ [서비스 1] FileUtilController#uploadFile/6
+   └ [서비스 2] FileUtilController#uploadFile/6
 ```
 
 저장소 B 에서 실제로 발견됐다. 공통 유틸 컨트롤러를 두 마이크로서비스에 복사해 두어
@@ -309,7 +309,7 @@ WITH 절의 CTE 이름은 실제 테이블이 아니므로 결과에서 차집�
 **2. `<sql>` 조각은 프로젝트 단위로 색인한다.**
 파일 단위 조각 맵만 만들면 다른 파일의 공통 조각을 참조하는 `include` 가 전부 실패한다.
 
-> 실측: 저장소 A 는 공통 조각을 `_Common_SQL.xml`(namespace `서비스 Y`)에 모아 두고
+> 실측: 저장소 A 는 공통 조각을 `_Common_SQL.xml`(namespace `서비스 2`)에 모아 두고
 > 나머지 21개 파일에서 `<include refid="common.DELCHK"/>` 로 참조한다.
 > 파일 단위 색인일 때 **333건 전부 실패**했고, 조각이 빠진 SQL 이 깨져
 > 파싱 성공률이 55.9% 에 그쳤다. 전역 색인으로 바꾸자 include 실패 0건,
@@ -469,7 +469,7 @@ MemberMng.tsx (COMPONENT)
 ### baseURL 이 변수인 경우 — 접미 매칭
 
 ```javascript
-axiosts.post(`${AppUrl.서비스 X}/${AppUrl.version}/usr/perm/XUserPerm/selectPermit`)
+axiosts.post(`${AppUrl.서비스 1}/${AppUrl.version}/usr/perm/XUserPerm/selectPermit`)
 ```
 
 이런 호출은 `/{}/{}/usr/perm/XUserPerm/selectPermit` 이 되어

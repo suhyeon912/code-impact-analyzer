@@ -321,12 +321,12 @@ CALLS                METHOD  AuthService.login
 
 ### 저장소 B 사례 — 가설은 맞았지만 Precision 이 문제다
 
-`서비스 X/XDeptService` 를 seed 로 주었을 때 (문서 12.1.2 의 사례).
+`서비스 1/XDeptService` 를 seed 로 주었을 때 (문서 12.1.2 의 사례).
 
 | 종류 | 건수 |
 |---|---|
 | CODE_IMPACT | 34 |
-| **DATA_COUPLED** | **781** (서비스 X 525 · 서비스 Y 92 · frontend 164) |
+| **DATA_COUPLED** | **781** (서비스 1 525 · 서비스 2 92 · frontend 164) |
 
 케이스 스터디가 지목한 대상을 **정확히 찾아냈다**.
 

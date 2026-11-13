@@ -29,6 +29,24 @@ public class Json {
         }
     }
 
+    /** 구조를 미리 정하지 않고 읽는다 (Map / List / 값). API 응답에 그대로 실을 때 쓴다. */
+    public Object readTree(String json) {
+        if (json == null || json.isBlank()) return null;
+        try {
+            return mapper.readValue(json, Object.class);
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException("JSON 읽기 실패", e);
+        }
+    }
+
+    public <T> T read(String json, TypeReference<T> type) {
+        try {
+            return mapper.readValue(json, type);
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException("JSON 읽기 실패", e);
+        }
+    }
+
     public Map<String, Object> readMap(String json) {
         if (json == null || json.isBlank()) return new LinkedHashMap<>();
         try {

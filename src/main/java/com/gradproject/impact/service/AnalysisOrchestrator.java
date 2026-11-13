@@ -12,7 +12,11 @@ import com.gradproject.impact.repository.ResultStore;
 import org.eclipse.jgit.api.Git;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
+import org.springframework.core.task.TaskExecutor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -29,7 +33,7 @@ import java.util.List;
  *
  * <p>상태는 별도 트랜잭션으로 바로바로 기록한다. 화면이 진행률을 폴링하기 때문이다.
  * 결과 저장은 한 트랜잭션으로 묶어서, 중간에 실패하면 반쪽짜리 결과가 남지 않게 한다.
- * 비동기 실행(@Async)과 REST 진입점은 10주차에 이 클래스 앞에 붙인다.
+ * REST 진입점은 {@link #submitAsync} 로 분석 행만 만들고 실행은 전용 스레드 풀에 넘긴다.
  */
 @Service
 public class AnalysisOrchestrator {
@@ -64,10 +68,12 @@ public class AnalysisOrchestrator {
     private final ResultStore results;
     private final Json json;
     private final TransactionTemplate tx;
+    private final TaskExecutor executor;
     private final Path tsAnalyzer;
 
     public AnalysisOrchestrator(ProjectStore projects, AnalysisStore analyses, GraphStore graphs,
                                 ResultStore results, Json json, TransactionTemplate tx,
+                                @Qualifier(AsyncConfig.ANALYSIS_EXECUTOR) TaskExecutor executor,
                                 @Value("${impact.ts-analyzer:ts-analyzer/index.js}") String tsAnalyzer) {
         this.projects = projects;
         this.analyses = analyses;
@@ -75,7 +81,14 @@ public class AnalysisOrchestrator {
         this.results = results;
         this.json = json;
         this.tx = tx;
+        this.executor = executor;
         this.tsAnalyzer = Path.of(tsAnalyzer).toAbsolutePath().normalize();
+    }
+
+    @EventListener(ApplicationReadyEvent.class)
+    public void cleanUpInterrupted() {
+        int n = analyses.failInterrupted();
+        if (n > 0) log.warn("이전 실행에서 끝나지 않은 분석 {}건을 FAILED 로 정리했습니다.", n);
     }
 
     /** 분석 행을 만든다. 실행은 {@link #execute} 로 따로 해서, 나중에 비동기로 넘길 수 있게 한다. */
@@ -90,6 +103,37 @@ public class AnalysisOrchestrator {
         long id = submit(request);
         execute(id, request);
         return id;
+    }
+
+    /**
+     * REST 진입점(POST /analyses)용. 분석 행만 만들고 바로 돌려준 뒤 실행은 별도 스레드에서 한다.
+     * 같은 프로젝트에 진행 중인 분석이 있으면 거부한다 (문서 9.8 analysis-in-progress).
+     */
+    public long submitAsync(Request request) {
+        long id;
+        synchronized (this) {   // 확인과 생성 사이에 같은 프로젝트 요청이 끼어들지 않게 한다
+            Path root = request.projectRoot().toAbsolutePath().normalize();
+            analyses.findRunning(root.toString().replace('\\', '/')).ifPresent(running -> {
+                throw new AnalysisInProgressException(running);
+            });
+            id = submit(request);
+        }
+        executor.execute(() -> execute(id, request));
+        return id;
+    }
+
+    /** 같은 프로젝트 폴더에 끝나지 않은 분석이 있을 때. */
+    public static class AnalysisInProgressException extends RuntimeException {
+        private final long runningId;
+
+        public AnalysisInProgressException(long runningId) {
+            super("같은 프로젝트의 분석 " + runningId + " 이(가) 아직 진행 중입니다.");
+            this.runningId = runningId;
+        }
+
+        public long runningId() {
+            return runningId;
+        }
     }
 
     public void execute(long analysisId, Request request) {

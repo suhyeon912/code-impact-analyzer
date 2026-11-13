@@ -1,5 +1,6 @@
 package com.gradproject.impact.repository;
 
+import com.gradproject.impact.PostgresTestBase;
 import com.gradproject.impact.engine.graph.GraphModel;
 import com.gradproject.impact.engine.impact.GraphIndex;
 import com.gradproject.impact.engine.impact.ImpactPropagator;
@@ -10,16 +11,13 @@ import com.gradproject.impact.engine.vcs.ChangeSet;
 import com.gradproject.impact.repository.AnalysisStore.Status;
 import com.gradproject.impact.service.AnalysisOrchestrator;
 import com.gradproject.impact.service.AnalysisOrchestrator.Request;
-import org.eclipse.jgit.api.Git;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.testcontainers.containers.PostgreSQLContainer;
 
 import java.nio.file.Path;
 import java.util.Map;
@@ -34,16 +32,7 @@ import static org.assertj.core.api.Assertions.within;
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
-class PersistenceIntegrationTest {
-
-    // PER_CLASS 에서는 Spring 컨텍스트가 @Container 시작보다 먼저 만들어지므로 클래스 로딩 시점에 띄운다.
-    // 정리는 Testcontainers 의 Ryuk 컨테이너가 테스트 JVM 종료 후 맡는다.
-    @ServiceConnection
-    static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:16-alpine");
-
-    static {
-        postgres.start();
-    }
+class PersistenceIntegrationTest extends PostgresTestBase {
 
     @TempDir
     static Path workDir;
@@ -59,13 +48,7 @@ class PersistenceIntegrationTest {
 
     @BeforeAll
     void analyzeAndPersist() throws Exception {
-        project = workDir.resolve("sample-project");
-        try (Git ignored = Git.cloneRepository()
-                .setURI(Path.of("fixtures", "sample-project.bundle").toAbsolutePath().toString())
-                .setDirectory(project.toFile())
-                .call()) {
-            // 번들에서 작업 트리를 복원한다.
-        }
+        project = cloneFixture(workDir);
         analysisId = orchestrator.run(Request.of(project, "HEAD~1"));
         controlId = orchestrator.run(Request.of(project, "HEAD~1")
                 .withConfig(PropagationConfig.defaults().withoutDataCoupling()));

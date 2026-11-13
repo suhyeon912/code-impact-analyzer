@@ -49,9 +49,21 @@ public final class RiskScorer {
         subScores.add(apiRisk(impact, contributors));
         subScores.add(testCoverageRisk(impact, contributors));
 
-        // 측정 불가 항목은 가중합에서 빼고 나머지를 재정규화한다.
-        // 테스트가 아예 없는 프로젝트에서 Test Risk 를 100 으로 두면
-        // 모든 변경에 같은 상수가 더해져 정보량이 0 이 된다.
+        double total = combine(subScores, weights);
+
+        contributors.sort(Comparator.comparingDouble(RiskScore.Contributor::impact).reversed());
+        return new RiskScore(round(total), RiskScore.levelOf(total), subScores,
+                contributors.stream().limit(3).toList(), weights);
+    }
+
+    /**
+     * 하위 점수의 가중합. 가중치만 바꿔 재계산할 때(API 9.7)도 같은 식을 쓴다.
+     *
+     * <p>측정 불가 항목은 가중합에서 빼고 나머지를 재정규화한다.
+     * 테스트가 아예 없는 프로젝트에서 Test Risk 를 100 으로 두면
+     * 모든 변경에 같은 상수가 더해져 정보량이 0 이 된다.
+     */
+    public static double combine(List<RiskScore.SubScore> subScores, Map<String, Double> weights) {
         double weightSum = 0;
         double weighted = 0;
         for (RiskScore.SubScore sub : subScores) {
@@ -60,11 +72,7 @@ public final class RiskScorer {
             weightSum += w;
             weighted += w * sub.value();
         }
-        double total = weightSum == 0 ? 0 : weighted / weightSum;
-
-        contributors.sort(Comparator.comparingDouble(RiskScore.Contributor::impact).reversed());
-        return new RiskScore(round(total), RiskScore.levelOf(total), subScores,
-                contributors.stream().limit(3).toList(), weights);
+        return weightSum == 0 ? 0 : weighted / weightSum;
     }
 
     // ── 하위 점수 ─────────────────────────────────────────────────────

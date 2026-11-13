@@ -63,6 +63,25 @@ public class AnalysisStore {
                  WHERE id = ?""", message, id);
     }
 
+    /** 끝나지 않은 상태 (완료·실패가 아닌 것). */
+    private static final String RUNNING = "status NOT IN ('COMPLETED','COMPLETED_WITHOUT_NARRATION','FAILED')";
+
+    public Optional<Long> findRunning(String projectRoot) {
+        return jdbc.query("SELECT id FROM analysis WHERE project_root = ? AND " + RUNNING + " ORDER BY id LIMIT 1",
+                (rs, i) -> rs.getLong(1), projectRoot).stream().findFirst();
+    }
+
+    /** 서버가 분석 도중 내려가면 그 분석은 영영 끝나지 않으므로, 시작할 때 실패로 정리한다. */
+    public int failInterrupted() {
+        return jdbc.update("UPDATE analysis SET status = 'FAILED', finished_at = now(),"
+                + " error_message = '서버 재시작으로 분석이 중단되었습니다.' WHERE " + RUNNING);
+    }
+
+    /** 결과 행은 ON DELETE CASCADE 로 함께 지워진다. 그래프 스냅샷은 다른 분석이 재사용할 수 있어 남긴다. */
+    public boolean delete(long id) {
+        return jdbc.update("DELETE FROM analysis WHERE id = ?", id) > 0;
+    }
+
     public Optional<AnalysisRow> find(long id) {
         List<AnalysisRow> rows = jdbc.query("""
                 SELECT id, project_id, status::text AS status, progress, error_message, snapshot_id,

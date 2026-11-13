@@ -131,7 +131,10 @@ public class AnalysisController {
         return query.changes(id);
     }
 
-    /** 9.4 영향 노드. kind·type 은 쉼표로 여러 개, sort 는 {@code confidence,desc} 형식. */
+    /**
+     * 9.4 영향 노드. kind·type 은 쉼표로 여러 개, sort 는 {@code confidence,desc} 형식.
+     * includePath=true 면 증거 경로를 함께 준다 (화면이 노드마다 9.5 를 따로 부르지 않게).
+     */
     @GetMapping("/{id}/impact")
     public QueryStore.ImpactPage impact(@PathVariable long id,
                                         @RequestParam(required = false) String kind,
@@ -139,12 +142,13 @@ public class AnalysisController {
                                         @RequestParam(required = false) Double minConfidence,
                                         @RequestParam(defaultValue = "confidence,desc") String sort,
                                         @RequestParam(defaultValue = "0") int page,
-                                        @RequestParam(defaultValue = "50") int size) {
+                                        @RequestParam(defaultValue = "50") int size,
+                                        @RequestParam(defaultValue = "false") boolean includePath) {
         completed(id);
         String[] s = sort.split(",");
         boolean asc = s.length > 1 && s[1].trim().equalsIgnoreCase("asc");
         return query.impact(id, new ImpactFilter(csv(kind), csv(type), minConfidence, s[0].trim(), asc,
-                Math.max(page, 0), clamp(size, 1, 500)));
+                Math.max(page, 0), clamp(size, 1, 2000), includePath));
     }
 
     /** 9.5 증거 경로. 한 노드가 여러 종류로 잡혔으면 kind 로 고를 수 있다. */

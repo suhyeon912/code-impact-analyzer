@@ -181,8 +181,12 @@ public class AnalysisOrchestrator {
             results.saveTestSupport(analysisId, result.testSupport(), snapshot.nodeIds());
         }
 
+        // 영향 요약에 "프로젝트에 테스트 코드가 있는가" 를 함께 남긴다. 테스트 지원 화면의 안내 문구가 이 값으로 갈린다.
+        java.util.Map<String, Object> impactStats = result.impact() == null ? new java.util.LinkedHashMap<>()
+                : json.readMap(json.write(result.impact().stats()));
+        if (result.testSupport() != null) impactStats.put("projectHasTests", result.testSupport().projectHasTests());
         analyses.complete(analysisId, snapshot.id(), json.write(result.stats()), json.write(warnings),
-                result.impact() == null ? "{}" : json.write(result.impact().stats()));
+                json.write(impactStats));
     }
 
     /**

@@ -32,7 +32,7 @@ public class QueryStore {
     public record AnalysisView(long id, String projectName, String projectRoot, String status, int progress,
                                String errorMessage, OffsetDateTime createdAt, OffsetDateTime startedAt,
                                OffsetDateTime finishedAt, Object config, List<RepositoryRef> repositories,
-                               Summary summary) {
+                               Summary summary, Object impactStats) {
     }
 
     public record RepositoryRef(long id, String name, String path, String baseRef, String baseSha,
@@ -67,15 +67,17 @@ public class QueryStore {
     public record ChangesView(List<ChangedFileView> files, List<ChangedSymbolView> unmatchedSymbols) {
     }
 
+    @JsonInclude(JsonInclude.Include.NON_NULL)
     public record ImpactItem(long nodeId, String nodeKey, String type, String name, String filePath,
-                             Integer startLine, String kind, double confidence, int depth, boolean hasTest) {
+                             Integer startLine, String kind, double confidence, int depth, boolean hasTest,
+                             Object evidencePath) {
     }
 
     public record ImpactPage(List<ImpactItem> content, PageInfo page, Map<String, Map<String, Long>> facets) {
     }
 
     public record ImpactFilter(List<String> kinds, List<String> types, Double minConfidence,
-                               String sort, boolean ascending, int page, int size) {
+                               String sort, boolean ascending, int page, int size, boolean includePath) {
     }
 
     @JsonInclude(JsonInclude.Include.NON_NULL)
@@ -88,7 +90,8 @@ public class QueryStore {
 
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record GraphNodeView(long id, String key, String type, String label, String sublabel, String kind,
-                                Double confidence, String layer, int fanIn) {
+                                Double confidence, String layer, int fanIn, String owner, String filePath,
+                                Integer startLine) {
     }
 
     public record GraphEdgeView(long id, long source, long target, String relation, double confidence,
@@ -106,7 +109,8 @@ public class QueryStore {
                            String rationale, Object detail) {
     }
 
-    public record TestsView(List<TestItem> existingTests, List<TestItem> coverageGaps, List<TestItem> scenarios) {
+    public record TestsView(List<TestItem> existingTests, List<TestItem> coverageGaps, List<TestItem> scenarios,
+                            boolean projectHasTests) {
     }
 
     /** 그래프 화면의 계층 순서. 서버가 정해 주면 클라이언트는 노드 종류별 분기를 갖지 않아도 된다 (문서 9.6). */
@@ -143,7 +147,7 @@ public class QueryStore {
                     status, rs.getInt("progress"), rs.getString("error_message"),
                     rs.getObject("created_at", OffsetDateTime.class), rs.getObject("started_at", OffsetDateTime.class),
                     rs.getObject("finished_at", OffsetDateTime.class), json.readTree(rs.getString("config")),
-                    repositories(id), summary);
+                    repositories(id), summary, summary == null ? null : json.readTree(rs.getString("impact_stats")));
         });
         return rows.stream().findFirst();
     }
@@ -258,13 +262,15 @@ public class QueryStore {
         p.addValue("limit", f.size()).addValue("offset", (long) f.page() * f.size());
         List<ImpactItem> rows = jdbc.query("""
                 SELECT i.node_id, n.node_key, n.type, n.name, n.file_path, n.start_line, i.kind, i.confidence, i.depth,
+                       i.evidence_path::text AS evidence_path,
                        EXISTS (SELECT 1 FROM graph_edge e WHERE e.snapshot_id = n.snapshot_id
                                   AND e.target_node_id = n.id AND e.relation_type = 'TESTS') AS has_test
                 """ + from + where + " ORDER BY " + sortColumn + (f.ascending() ? " ASC" : " DESC")
                         + ", i.id LIMIT :limit OFFSET :offset", p,
                 (rs, i) -> new ImpactItem(rs.getLong("node_id"), rs.getString("node_key"), rs.getString("type"),
                         rs.getString("name"), rs.getString("file_path"), (Integer) rs.getObject("start_line"),
-                        rs.getString("kind"), rs.getDouble("confidence"), rs.getInt("depth"), rs.getBoolean("has_test")));
+                        rs.getString("kind"), rs.getDouble("confidence"), rs.getInt("depth"), rs.getBoolean("has_test"),
+                        f.includePath() ? json.readTree(rs.getString("evidence_path")) : null));
 
         // 필터 UI 가 별도 요청 없이 개수를 보여 주도록, 필터와 상관없이 분석 전체 기준으로 센다.
         var all = new MapSqlParameterSource("id", analysisId);
@@ -357,6 +363,17 @@ public class QueryStore {
                 }
                 picked.add(en.getKey());
             }
+            if (!truncated) {
+                Set<Long> onPath = pathNodeIds(analysisId, snapshotId, picked);
+                for (Long n : onPath) {
+                    if (picked.contains(n)) continue;
+                    if (picked.size() >= maxNodes) {
+                        truncated = true;
+                        break;
+                    }
+                    picked.add(n);
+                }
+            }
         } else {
             Deque<long[]> queue = new ArrayDeque<>();
             queue.add(new long[]{focus, 0});
@@ -386,10 +403,23 @@ public class QueryStore {
         return new GraphView(nodes, subEdges, truncated, LAYERS);
     }
 
+    /** 고른 영향 노드들의 증거 경로에 나오는 노드 id. */
+    private Set<Long> pathNodeIds(long analysisId, long snapshotId, Set<Long> impactNodes) {
+        if (impactNodes.isEmpty()) return Set.of();
+        List<String> keys = jdbc.queryForList("""
+                SELECT DISTINCT step->>'nodeKey'
+                  FROM impact_node i, jsonb_array_elements(i.evidence_path) AS step
+                 WHERE i.analysis_id = :id AND i.node_id IN (:ids)""",
+                new MapSqlParameterSource("id", analysisId).addValue("ids", impactNodes), String.class);
+        Set<Long> out = new LinkedHashSet<>();
+        nodesByKey(snapshotId, keys).values().forEach(m -> out.add(((Number) m.get("id")).longValue()));
+        return out;
+    }
+
     private List<GraphNodeView> nodeViews(long snapshotId, Set<Long> ids, Map<Long, Object[]> impact) {
         if (ids.isEmpty()) return List.of();
         List<Map<String, Object>> rows = jdbc.queryForList("""
-                SELECT id, node_key, type, name, qualified_name, fan_in,
+                SELECT id, node_key, type, name, qualified_name, fan_in, file_path, start_line,
                        metadata->>'stereotype' AS stereotype, metadata->>'owner' AS owner
                   FROM graph_node WHERE snapshot_id = :s AND id IN (:ids)""",
                 new MapSqlParameterSource("s", snapshotId).addValue("ids", ids));
@@ -418,7 +448,9 @@ public class QueryStore {
             byId.put(id, new GraphNodeView(id, (String) r.get("node_key"), type, (String) r.get("name"),
                     owner != null ? owner.substring(owner.lastIndexOf('.') + 1) : null,
                     im == null ? null : (String) im[0], im == null ? null : (Double) im[1],
-                    layerOf(type, stereotype), ((Number) r.get("fan_in")).intValue()));
+                    layerOf(type, stereotype), ((Number) r.get("fan_in")).intValue(), owner,
+                    (String) r.get("file_path"),
+                    r.get("start_line") == null ? null : ((Number) r.get("start_line")).intValue()));
         }
         // 요청한 순서(영향 신뢰도 순 또는 focus 에서 가까운 순)를 지킨다.
         List<GraphNodeView> out = new ArrayList<>();
@@ -471,10 +503,14 @@ public class QueryStore {
                 (rs, i) -> new TestItem(rs.getString("category"), (Long) rs.getObject("test_node_id"),
                         rs.getString("node_key"), rs.getString("title"), rs.getDouble("priority"),
                         rs.getString("rationale"), json.readTree(rs.getString("detail"))));
+        List<Boolean> hasTests = jdbc.queryForList(
+                "SELECT (impact_stats->>'projectHasTests')::boolean FROM analysis WHERE id = :id",
+                new MapSqlParameterSource("id", analysisId), Boolean.class);
         return new TestsView(
                 all.stream().filter(t -> t.category().equals("EXISTING_TEST")).toList(),
                 all.stream().filter(t -> t.category().equals("COVERAGE_GAP")).toList(),
-                all.stream().filter(t -> t.category().equals("SCENARIO")).toList());
+                all.stream().filter(t -> t.category().equals("SCENARIO")).toList(),
+                !hasTests.isEmpty() && Boolean.TRUE.equals(hasTests.get(0)));
     }
 
     // ── 도구 ──────────────────────────────────────────────────────────

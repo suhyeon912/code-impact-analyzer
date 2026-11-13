@@ -108,6 +108,11 @@ class AnalysisApiTest extends PostgresTestBase {
         assertThat(byKind.get("CHANGED").asLong()).isEqualTo(7);
         assertThat(byKind.get("CODE_IMPACT").asLong()).isEqualTo(4);
         assertThat(byKind.get("DATA_FOOTPRINT").asLong()).isEqualTo(2);
+        assertThat(page.get("content").get(0).has("evidencePath")).as("기본은 경로 없이").isFalse();
+
+        JsonNode withPath = read(mvc.perform(get("/api/v1/analyses/{id}/impact", id)
+                .param("kind", "DATA_COUPLED").param("includePath", "true")).andReturn());
+        withPath.get("content").forEach(n -> assertThat(n.get("evidencePath").size()).isPositive());
 
         // 신뢰도 내림차순 정렬
         List<Double> conf = new ArrayList<>();
@@ -140,13 +145,17 @@ class AnalysisApiTest extends PostgresTestBase {
     }
 
     @Test
-    void 그래프_서브셋은_영향_노드와_그_사이_엣지만_준다() throws Exception {
+    void 그래프_서브셋은_영향_노드와_증거_경로_위_노드만_준다() throws Exception {
         JsonNode g = read(mvc.perform(get("/api/v1/analyses/{id}/graph", id)).andExpect(status().isOk()).andReturn());
-        assertThat(g.get("nodes").size()).isEqualTo(23);   // 7 + 4 + 2 + 10
+        long impacted = 0;
+        for (JsonNode n : g.get("nodes")) {
+            if (n.hasNonNull("kind")) impacted++;
+            assertThat(n.get("layer").asText()).isNotBlank();
+        }
+        assertThat(impacted).isEqualTo(23);   // 7 + 4 + 2 + 10
+        assertThat(g.get("nodes").size()).isLessThan(43);   // 전체 그래프가 아니라 일부만
         assertThat(g.get("truncated").asBoolean()).isFalse();
         assertThat(g.get("layers").get(0).asText()).isEqualTo("SCREEN");
-        g.get("nodes").forEach(n -> assertThat(n.get("layer").asText()).isNotBlank());
-        g.get("edges").forEach(e -> assertThat(e.get("onImpactPath").asBoolean()).isTrue());
 
         JsonNode capped = read(mvc.perform(get("/api/v1/analyses/{id}/graph", id).param("maxNodes", "5")).andReturn());
         assertThat(capped.get("nodes").size()).isEqualTo(5);
@@ -186,6 +195,7 @@ class AnalysisApiTest extends PostgresTestBase {
                 .andExpect(jsonPath("$.files.length()").value(3));
         mvc.perform(get("/api/v1/analyses/{id}/tests", id))
                 .andExpect(status().isOk())
+                .andExpect(jsonPath("$.projectHasTests").value(true))
                 .andExpect(jsonPath("$.existingTests[0].title").value("updateMember_success"))
                 .andExpect(jsonPath("$.coverageGaps.length()").value(18))
                 .andExpect(jsonPath("$.scenarios.length()").value(4));

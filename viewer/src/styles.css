@@ -166,3 +166,38 @@ table.list tr.selected { background: var(--primary-tint); }
   .cards { grid-template-columns: repeat(2, 1fr); }
   .graph-body { grid-template-columns: 1fr; }
 }
+
+/* ── 서버 연동 : 새 분석 · 분석 이력 ───────────────────────────── */
+.btn-ghost { background: transparent; border-color: var(--steel); color: inherit; }
+.top .btn-ghost { background: transparent; border-color: var(--graphite); color: var(--paper); }
+.top .btn-ghost:hover { background: var(--ink-soft); }
+.btn-primary { background: var(--primary); border-color: var(--primary); color: var(--paper); }
+.btn-primary:hover { background: #296ef9; }
+.btn:disabled { opacity: 0.5; cursor: default; }
+.new-analysis h3 .close { margin-left: auto; height: 28px; }
+.form-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 16px; align-items: end; }
+.form-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 700; color: var(--charcoal); }
+.form-grid label.wide { grid-column: 1 / -1; }
+.form-grid label.check { flex-direction: row; align-items: center; gap: 8px; font-weight: 400; font-size: 13px; }
+.form-grid input[type='text'], .form-grid input:not([type]), .form-grid input[type='number'] {
+  height: 34px; padding: 0 10px; border: 1px solid var(--steel); border-radius: 4px; font: inherit; font-size: 13px; color: var(--ink); background: var(--paper);
+}
+.form-grid input:focus { outline: 2px solid var(--primary-soft); border-color: var(--primary); }
+.form-grid .actions { grid-column: 3; display: flex; justify-content: flex-end; }
+.progress-box { display: flex; align-items: center; gap: 12px; margin-top: 16px; }
+.progress { flex: 1; height: 8px; border-radius: 4px; background: var(--fog); overflow: hidden; }
+.progress .bar { height: 100%; background: var(--primary); transition: width 0.4s ease; }
+.status { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 10px; background: var(--fog); color: var(--charcoal); }
+.status-COMPLETED { background: var(--primary-tint); color: var(--primary); }
+.status-FAILED { background: var(--bloom-rose); color: var(--bloom-wine); }
+.risk-chip { font-weight: 700; font-size: 12px; }
+.risk-chip.risk-LOW { color: var(--storm-deep); }
+.risk-chip.risk-MEDIUM { color: var(--primary); }
+.risk-chip.risk-HIGH, .risk-chip.risk-CRITICAL { color: var(--bloom-deep); }
+table.list tr.sel td { background: var(--primary-tint); }
+.row-actions { display: flex; gap: 6px; justify-content: flex-end; }
+.row-actions .btn { height: 28px; padding: 0 10px; }
+@media (max-width: 760px) {
+  .form-grid { grid-template-columns: 1fr; }
+  .form-grid .actions { grid-column: 1; }
+}

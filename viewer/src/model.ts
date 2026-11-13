@@ -15,7 +15,7 @@ export const KIND_HINT: Record<Kind, string> = {
   DATA_COUPLED: '같은 테이블을 쓰는 다른 기능 · 코드 호출 연결 없음',
 };
 
-/** 계층형 배치의 행. 서버가 layer 를 내려주기 전까지 노드 유형과 스테레오타입으로 정한다 (docs/09-api.md 9.6). */
+/** 계층형 배치의 행. API 에서 온 노드는 서버가 정한 layer 를 쓰고, 엔진 JSON 은 노드 유형과 스테레오타입으로 정한다 (docs/09-api.md 9.6). */
 export const LAYERS = ['SCREEN', 'COMPONENT', 'API', 'CONTROLLER', 'SERVICE', 'MAPPER', 'SQL', 'TABLE', 'OTHER', 'TEST'] as const;
 export type Layer = (typeof LAYERS)[number];
 
@@ -29,6 +29,8 @@ export function indexNodes(out: AnalysisOutput): Map<string, GraphNode> {
 }
 
 export function layerOf(key: string, type: string, nodes: Map<string, GraphNode>): Layer {
+  const fromServer = nodes.get(key)?.metadata?.layer as Layer | undefined;
+  if (fromServer && (LAYERS as readonly string[]).includes(fromServer)) return fromServer;
   switch (type) {
     case 'SCREEN': return 'SCREEN';
     case 'COMPONENT': case 'FUNCTION': return 'COMPONENT';
@@ -75,4 +77,12 @@ export function shortSha(sha: string | undefined) {
 
 export function repoName(out: AnalysisOutput) {
   return out.changes?.repositories[0]?.name ?? out.meta.projectRoot.split('/').pop() ?? '';
+}
+
+/** 11.13 16:50 형식. 분석 목록·이력에 쓴다. */
+export function fmtTime(iso?: string) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${p(d.getMonth() + 1)}.${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
 }

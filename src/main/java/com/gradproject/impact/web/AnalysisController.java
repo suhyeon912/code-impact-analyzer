@@ -6,6 +6,7 @@ import com.gradproject.impact.engine.risk.RiskScore;
 import com.gradproject.impact.engine.risk.RiskScorer;
 import com.gradproject.impact.repository.AnalysisStore;
 import com.gradproject.impact.repository.Json;
+import com.gradproject.impact.repository.ProjectStore;
 import com.gradproject.impact.repository.QueryStore;
 import com.gradproject.impact.repository.QueryStore.ImpactFilter;
 import com.gradproject.impact.service.AnalysisOrchestrator;
@@ -38,9 +39,12 @@ import java.util.Map;
 @RequestMapping("/api/v1/analyses")
 public class AnalysisController {
 
-    /** POST /analyses 본문. config 를 생략하면 서버 기본값을 쓴다. */
-    public record AnalysisRequest(String projectPath, String projectName, String baseRef, String compareRef,
-                                  Config config) {
+    /**
+     * POST /analyses 본문. 등록한 프로젝트는 projectId, 등록하지 않은 폴더는 projectPath 로 지정한다
+     * (projectPath 로 분석하면 그 폴더도 자동으로 등록된다). config 를 생략하면 서버 기본값을 쓴다.
+     */
+    public record AnalysisRequest(Long projectId, String projectPath, String projectName, String baseRef,
+                                  String compareRef, Config config) {
     }
 
     public record Config(Double confidenceThreshold, Integer fanInThreshold, Double dataCouplingFactor,
@@ -67,12 +71,15 @@ public class AnalysisController {
     private final AnalysisOrchestrator orchestrator;
     private final AnalysisStore analyses;
     private final QueryStore query;
+    private final ProjectStore projects;
     private final Json json;
 
-    public AnalysisController(AnalysisOrchestrator orchestrator, AnalysisStore analyses, QueryStore query, Json json) {
+    public AnalysisController(AnalysisOrchestrator orchestrator, AnalysisStore analyses, QueryStore query,
+                              ProjectStore projects, Json json) {
         this.orchestrator = orchestrator;
         this.analyses = analyses;
         this.query = query;
+        this.projects = projects;
         this.json = json;
     }
 
@@ -80,10 +87,15 @@ public class AnalysisController {
 
     @PostMapping
     public ResponseEntity<Accepted> run(@RequestBody AnalysisRequest body) {
-        if (body.projectPath() == null || body.projectPath().isBlank()) {
-            throw new ApiException.BadRequest("invalid-request", "projectPath 는 필수입니다.");
+        String path = body.projectPath();
+        if (body.projectId() != null) {
+            path = projects.find(body.projectId()).map(ProjectStore.ProjectRow::rootPath).orElseThrow(() ->
+                    new ApiException.NotFound("project-not-found", "프로젝트 " + body.projectId() + " 이(가) 없습니다.", null));
         }
-        Path root = Path.of(body.projectPath()).toAbsolutePath().normalize();
+        if (path == null || path.isBlank()) {
+            throw new ApiException.BadRequest("invalid-request", "projectId 또는 projectPath 가 필요합니다.");
+        }
+        Path root = Path.of(path).toAbsolutePath().normalize();
         if (!Files.isDirectory(root)) {
             throw new ApiException.BadRequest("project-not-found", "프로젝트 폴더가 없습니다: " + root);
         }

@@ -195,6 +195,24 @@ POST /api/v1/analyses/42/risk/recalculate
 하위 점수는 이미 저장되어 있으므로 가중합만 다시 계산한다. 응답 시간 10ms 미만.
 가중치 합이 1이 아니면 400 을 반환한다.
 
+## 9.7.1 구현하면서 바꾼 점 (2026-11, 10~11주차)
+
+| 설계 | 구현 | 이유 |
+|---|---|---|
+| `/repositories` (원격 URL + PAT 등록) | `/projects` (프로젝트 폴더 등록) | 엔진은 폴더 아래의 저장소 N개를 한 그래프로 분석한다. 회사 저장소 인증 정보를 서버에 두지 않는다 |
+| `POST /analyses` 의 `repositoryId` | `projectId` 또는 `projectPath` | 등록하지 않은 폴더도 바로 분석할 수 있게 하고, 분석하면 자동 등록한다 |
+| `compareRef` 에 아무 브랜치 | 작업 트리(생략) 또는 `HEAD` | 그래프는 체크아웃된 소스로 만들어지므로 다른 커밋과 비교하면 줄 번호가 어긋난다. 과거 커밋끼리 비교는 12주차 |
+| `GET /impact` | `includePath=true` 추가 | 화면이 노드마다 9.5 를 따로 부르지 않게 한다 |
+| `POST /risk/recalculate` | 결과를 저장하지 않음 | 화면에서 가중치를 바꿔 보는 용도 |
+
+```http
+GET    /api/v1/projects                      등록 프로젝트 (최근 분석 요약 포함)
+POST   /api/v1/projects                      { "rootPath": "D:/workspace/app", "name": "app" } → 201
+DELETE /api/v1/projects/{id}                 분석 기록이 있으면 409
+GET    /api/v1/projects/{id}/refs            저장소별 브랜치·태그·작업 트리 상태, 공통 브랜치
+GET    /api/v1/projects/{id}/commits?ref=&limit=   최근 커밋 (저장소가 여럿이면 합쳐서 시간순)
+```
+
 ## 9.8 오류 응답
 
 ```json

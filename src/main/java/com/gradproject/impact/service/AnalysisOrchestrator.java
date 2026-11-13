@@ -95,8 +95,9 @@ public class AnalysisOrchestrator {
     public long submit(Request request) {
         Path root = request.projectRoot().toAbsolutePath().normalize();
         String name = request.projectName() != null ? request.projectName() : root.getFileName().toString();
-        long projectId = projects.findOrCreateProject(name);
-        return analyses.create(projectId, root.toString().replace('\\', '/'), json.write(request.config()));
+        String rootPath = root.toString().replace('\\', '/');
+        long projectId = projects.findOrCreateByRoot(rootPath, name);   // 등록하지 않은 폴더도 분석하면 등록된다
+        return analyses.create(projectId, rootPath, json.write(request.config()));
     }
 
     public long run(Request request) {

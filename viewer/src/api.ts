@@ -68,9 +68,33 @@ interface TestItem {
 }
 
 export interface NewAnalysis {
-  projectPath: string; baseRef: string; compareRef?: string; projectName?: string;
-  config?: { confidenceThreshold?: number; enableDataCoupling?: boolean };
+  projectId?: number; projectPath?: string; baseRef: string; compareRef?: string; projectName?: string;
+  config?: { confidenceThreshold?: number; fanInThreshold?: number; enableDataCoupling?: boolean };
 }
+
+export interface Project {
+  id: number; name: string; rootPath: string; createdAt: string; analysisCount: number;
+  lastAnalysisId?: number; lastStatus?: Status; lastRiskLevel?: string; lastRiskTotal?: number; lastAnalyzedAt?: string;
+}
+
+export interface RepositoryRefs {
+  name: string; path: string; currentBranch: string; headSha?: string; clean: boolean; branches: string[]; tags: string[];
+}
+
+export interface Commit { repository: string; sha: string; shortSha: string; title: string; author: string; time: string }
+
+export const listProjects = () => call<Project[]>('/projects');
+
+export const registerProject = (rootPath: string, name?: string) =>
+  call<Project>('/projects', { method: 'POST', body: JSON.stringify({ rootPath, name }) });
+
+export const deleteProject = (id: number) => call<void>(`/projects/${id}`, { method: 'DELETE' });
+
+export const projectRefs = (id: number) =>
+  call<{ repositories: RepositoryRefs[]; commonBranches: string[] }>(`/projects/${id}/refs`);
+
+export const projectCommits = (id: number, ref: string, limit = 20) =>
+  call<Commit[]>(`/projects/${id}/commits?ref=${encodeURIComponent(ref)}&limit=${limit}`);
 
 // ── 호출 ──────────────────────────────────────────────────────────
 

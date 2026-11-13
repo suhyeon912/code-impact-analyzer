@@ -1,5 +1,5 @@
 import type { AnalysisOutput } from '../types';
-import { shortSha } from '../model';
+import { refLabel, shortSha } from '../model';
 
 const REASON_LABEL: Record<string, string> = {
   'line-overlap': '선언 내부 변경',
@@ -17,7 +17,7 @@ export function ChangesView({ out }: { out: AnalysisOutput }) {
     <div>
       <section className="panel">
         {c.repositories.map((r) => (
-          <p key={r.name}><strong>{r.name}</strong> <span className="muted">{r.baseRef} ({shortSha(r.baseSha)}) → {r.compareRef} ({shortSha(r.compareSha)}) · 공통 조상 기준 비교</span></p>
+          <p key={r.name}><strong>{r.name}</strong> <span className="muted">{refLabel(r.baseRef)} ({shortSha(r.baseSha)}) → {refLabel(r.compareRef)} ({shortSha(r.compareSha)}) · 공통 조상 기준 비교</span></p>
         ))}
         <p>변경 파일 {c.files.length}건 · <span className="plus">+{added}</span> <span className="minus">−{deleted}</span> · 변경 심볼 {c.symbols.length}개</p>
       </section>

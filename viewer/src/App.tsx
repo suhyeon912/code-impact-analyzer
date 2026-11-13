@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { AnalysisOutput } from './types';
-import { fmtTime, indexNodes, repoName, shortSha } from './model';
+import { fmtTime, indexNodes, refLabel, repoName, shortSha } from './model';
 import { ApiError, listAnalyses, loadAnalysis, type AnalysisListItem } from './api';
 import { ImpactReport } from './components/ImpactReport';
 import { GraphView } from './components/GraphView';
 import { ChangesView } from './components/ChangesView';
 import { TestSupportView } from './components/TestSupportView';
-import { NewAnalysisPanel } from './components/NewAnalysisPanel';
+import { CompareView } from './components/CompareView';
 import { HistoryView } from './components/HistoryView';
 
 // 서버에 연결되지 않을 때 보여 주는 예제 데이터 (엔진 CLI 가 내보낸 JSON)
@@ -15,6 +15,7 @@ const SAMPLES = [
   { id: 'sample:control', label: '예제 · 대조군 (데이터 결합 끔)', file: 'data/sample-control.json' },
 ];
 const TABS = [
+  { id: 'compare', label: '저장소 · 비교' },
   { id: 'report', label: '영향 보고' },
   { id: 'graph', label: '의존 그래프' },
   { id: 'changes', label: '변경사항' },
@@ -35,7 +36,6 @@ export function App() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>('report');
-  const [showNew, setShowNew] = useState(false);
 
   // 분석 이력을 읽는다. 서버가 없으면 예제 데이터로 시작한다.
   const refresh = useCallback(async (select?: number) => {
@@ -80,9 +80,10 @@ export function App() {
     }
   };
 
-  const finished = (id: number, ok: boolean) => {
-    refresh(ok ? id : undefined);
-    if (ok) { setShowNew(false); setTab('report'); }
+  // 저장소·비교 화면에서 분석이 끝나면 그 결과를 연다
+  const finished = (id: number) => {
+    refresh(id);
+    setTab('report');
   };
 
   const completed = analyses.filter((a) => a.status.startsWith('COMPLETED'));
@@ -94,7 +95,7 @@ export function App() {
         {out && (
           <div className="context">
             <strong>{repoName(out)}</strong>
-            {repo && <span className="muted">{repo.baseRef} → {repo.compareRef} · {shortSha(repo.baseSha)}..{shortSha(repo.compareSha)}</span>}
+            {repo && <span className="muted">{refLabel(repo.baseRef)} → {refLabel(repo.compareRef)} · {shortSha(repo.baseSha)}..{shortSha(repo.compareSha)}</span>}
           </div>
         )}
         <div className="source">
@@ -113,7 +114,7 @@ export function App() {
             </optgroup>
             {uploaded && <option value="file">불러온 파일</option>}
           </select>
-          {serverUp && <button className="btn" onClick={() => setShowNew((v) => !v)}>새 분석</button>}
+          {serverUp && <button className="btn" onClick={() => setTab('compare')}>새 분석</button>}
           <label className="btn btn-ghost">결과 파일 열기
             <input type="file" accept=".json" hidden onChange={(e) => openFile(e.target.files?.[0])} />
           </label>
@@ -126,9 +127,10 @@ export function App() {
         {serverUp === false && (
           <div className="banner muted">분석 서버에 연결되지 않아 예제 데이터를 보여 줍니다. 서버를 켜면 새 분석과 분석 이력을 쓸 수 있습니다.</div>
         )}
-        {showNew && serverUp && <NewAnalysisPanel onFinished={finished} onClose={() => setShowNew(false)} />}
         {error && <div className="banner warn">{error}</div>}
-        {tab === 'history' ? (
+        {tab === 'compare' ? (
+          <CompareView serverUp={!!serverUp} onFinished={finished} />
+        ) : tab === 'history' ? (
           <HistoryView items={analyses} serverUp={!!serverUp} current={source}
                        onOpen={(id) => { setSource(`api:${id}`); setTab('report'); }} onChanged={() => refresh()} />
         ) : loading ? <p className="muted">불러오는 중…</p> : !out ? null : (

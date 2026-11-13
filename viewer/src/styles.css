@@ -174,7 +174,6 @@ table.list tr.selected { background: var(--primary-tint); }
 .btn-primary { background: var(--primary); border-color: var(--primary); color: var(--paper); }
 .btn-primary:hover { background: #296ef9; }
 .btn:disabled { opacity: 0.5; cursor: default; }
-.new-analysis h3 .close { margin-left: auto; height: 28px; }
 .form-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 16px; align-items: end; }
 .form-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 700; color: var(--charcoal); }
 .form-grid label.wide { grid-column: 1 / -1; }
@@ -201,3 +200,39 @@ table.list tr.sel td { background: var(--primary-tint); }
   .form-grid { grid-template-columns: 1fr; }
   .form-grid .actions { grid-column: 1; }
 }
+
+/* ── 저장소 · 비교 (docs/10-frontend.md 10.4) ───────────────────── */
+.compare .row { display: flex; gap: 8px; align-items: center; }
+.compare select, .compare input:not([type='radio']):not([type='checkbox']):not([type='range']) {
+  height: 34px; padding: 0 10px; border: 1px solid var(--steel); border-radius: 4px; font: inherit; font-size: 13px; color: var(--ink); background: var(--paper); min-width: 0;
+}
+.compare .grow { flex: 1; }
+.compare table.repos { margin-top: 16px; }
+.compare .mono { font-family: Consolas, monospace; font-size: 12px; }
+.register { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin-top: 16px; padding: 16px; background: var(--cloud); border-radius: 8px; }
+.register label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 700; }
+.register .full { flex-basis: 100%; margin: 0; }
+.compare-grid { display: grid; grid-template-columns: 80px 1fr; gap: 14px 12px; align-items: center; }
+.compare-grid .label { font-weight: 700; color: var(--ink); }
+.compare-grid .choice { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.compare-grid .choice label { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; }
+.compare .hint { display: block; margin-top: 12px; }
+.link { background: none; border: 0; padding: 0; margin-top: 16px; color: var(--primary); font: inherit; font-weight: 700; cursor: pointer; }
+.advanced { display: grid; gap: 16px; margin-top: 12px; padding: 16px; background: var(--cloud); border-radius: 8px; }
+.advanced label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.advanced label.check { flex-direction: row; align-items: center; flex-wrap: wrap; }
+.advanced input[type='range'] { width: 280px; max-width: 100%; accent-color: var(--primary); }
+.compare .actions { display: flex; justify-content: flex-end; margin-top: 16px; }
+.steps { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--fog); }
+.step { color: var(--steel); font-weight: 700; font-size: 13px; }
+.step.done { color: var(--primary); }
+.step.now { color: var(--ink); }
+.step.fail { color: var(--bloom-deep); }
+@media (max-width: 760px) {
+  .compare .row { flex-wrap: wrap; }
+  .compare-grid { grid-template-columns: 1fr; }
+}
+.top .source { flex-shrink: 0; }
+.top .btn, .top .brand { white-space: nowrap; }
+.top .context { min-width: 0; }
+.top .context .muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

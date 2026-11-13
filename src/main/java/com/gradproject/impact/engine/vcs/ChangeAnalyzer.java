@@ -41,15 +41,15 @@ public final class ChangeAnalyzer {
         List<ChangeSet.ChangedFile> files = new ArrayList<>();
         List<String> warnings = new ArrayList<>();
 
-        List<Path> repos = findRepositories();
+        List<Path> repos = findRepositories(projectRoot);
         if (repos.isEmpty()) {
             warnings.add("git 저장소를 찾지 못했습니다: " + projectRoot);
             return new ChangeSet.Result(repositories, files, List.of(), warnings);
         }
 
         for (Path repo : repos) {
-            String prefix = relativePrefix(repo);
-            String name = prefix.isEmpty() ? projectRoot.getFileName().toString() : prefix;
+            String prefix = relativePrefix(projectRoot, repo);
+            String name = repositoryName(projectRoot, repo);
             try {
                 DiffCollector.Output output = new DiffCollector(repo, prefix, name)
                         .collect(baseRef, compareRef);
@@ -65,14 +65,17 @@ public final class ChangeAnalyzer {
         return new ChangeSet.Result(repositories, files, symbols, warnings);
     }
 
-    /** 프로젝트 루트 자체가 저장소면 그것만, 아니면 하위에서 찾는다. */
-    private List<Path> findRepositories() throws IOException {
+    /**
+     * 프로젝트 루트 자체가 저장소면 그것만, 아니면 하위에서 찾는다.
+     * 저장소 등록 화면이 브랜치 목록을 보여 줄 때도 같은 규칙을 쓴다.
+     */
+    public static List<Path> findRepositories(Path projectRoot) throws IOException {
         if (DiffCollector.isRepository(projectRoot)) return List.of(projectRoot);
 
         List<Path> found = new ArrayList<>();
         try (Stream<Path> walk = Files.walk(projectRoot, MAX_SCAN_DEPTH)) {
             for (Path dir : walk.filter(Files::isDirectory).sorted().toList()) {
-                if (isExcluded(dir)) continue;
+                if (isExcluded(projectRoot, dir)) continue;
                 if (DiffCollector.isRepository(dir)) found.add(dir);
             }
         }
@@ -87,7 +90,7 @@ public final class ChangeAnalyzer {
         return result;
     }
 
-    private boolean isExcluded(Path dir) {
+    private static boolean isExcluded(Path projectRoot, Path dir) {
         Path relative = projectRoot.relativize(dir);
         for (Path segment : relative) {
             if (EXCLUDED_DIRS.contains(segment.toString())) return true;
@@ -95,8 +98,14 @@ public final class ChangeAnalyzer {
         return false;
     }
 
-    private String relativePrefix(Path repo) {
+    private static String relativePrefix(Path projectRoot, Path repo) {
         String prefix = projectRoot.relativize(repo).toString().replace('\\', '/');
-        return prefix.equals(".") ? "" : prefix;
+        return prefix.equals(".") || prefix.isEmpty() ? "" : prefix;
+    }
+
+    /** 저장소 표시 이름 : 루트 자체가 저장소면 폴더 이름, 아니면 루트 기준 상대 경로. */
+    public static String repositoryName(Path projectRoot, Path repo) {
+        String prefix = relativePrefix(projectRoot, repo);
+        return prefix.isEmpty() ? projectRoot.getFileName().toString() : prefix;
     }
 }

@@ -1,0 +1,258 @@
+import { useEffect, useMemo, useState } from 'react';
+import {
+  ApiError, deleteProject, getAnalysis, isFinished, listProjects, projectCommits, projectRefs, registerProject, startAnalysis,
+  type AnalysisView, type Commit, type Project, type RepositoryRefs,
+} from '../api';
+import { fmtTime, shortSha } from '../model';
+
+/** 진행 단계 표시 (docs/10-frontend.md 10.4). 서버 상태 값을 화면 단계로 묶는다. */
+const STEPS: { label: string; statuses: string[] }[] = [
+  { label: '분석 대기', statuses: ['PENDING'] },
+  { label: '소스 분석 · 변경 수집 · 영향 전파', statuses: ['FETCHING', 'DIFFING', 'PARSING', 'PROPAGATING'] },
+  { label: '그래프 · 결과 저장', statuses: ['BUILDING_GRAPH', 'SCORING', 'SELECTING_TESTS', 'NARRATING'] },
+  { label: '완료', statuses: ['COMPLETED', 'COMPLETED_WITHOUT_NARRATION'] },
+];
+
+type RefMode = 'branch' | 'commit';
+
+/**
+ * 저장소 · 비교 (M01 저장소 등록·선택, M02 비교 기준 선택). docs/10-frontend.md 10.4.
+ * 등록 단위는 Git 저장소들이 들어 있는 프로젝트 폴더다.
+ */
+export function CompareView({ serverUp, onFinished }: { serverUp: boolean; onFinished: (id: number) => void }) {
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [projectId, setProjectId] = useState<number | null>(null);
+  const [showRegister, setShowRegister] = useState(false);
+  const [refs, setRefs] = useState<{ repositories: RepositoryRefs[]; commonBranches: string[] } | null>(null);
+  const [commits, setCommits] = useState<Commit[]>([]);
+
+  const [baseMode, setBaseMode] = useState<RefMode>('branch');
+  const [baseBranch, setBaseBranch] = useState('');
+  const [baseCommit, setBaseCommit] = useState('');
+  const [compareHead, setCompareHead] = useState(false);   // false = 작업 트리, true = 현재 커밋(HEAD)
+
+  const [advanced, setAdvanced] = useState(false);
+  const [threshold, setThreshold] = useState(0.15);
+  const [fanIn, setFanIn] = useState(30);
+  const [coupling, setCoupling] = useState(true);
+
+  const [running, setRunning] = useState<AnalysisView | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const reload = async (select?: number) => {
+    try {
+      const list = await listProjects();
+      setProjects(list);
+      setProjectId((cur) => select ?? (cur && list.some((p) => p.id === cur) ? cur : list[0]?.id ?? null));
+    } catch (e) {
+      setError(msg(e));
+    }
+  };
+  useEffect(() => { if (serverUp) reload(); }, [serverUp]);
+
+  // 프로젝트를 고르면 브랜치와 최근 커밋을 읽는다
+  useEffect(() => {
+    setRefs(null);
+    setCommits([]);
+    if (projectId == null) return;
+    projectRefs(projectId).then((r) => {
+      setRefs(r);
+      const branches = r.commonBranches.length ? r.commonBranches : r.repositories[0]?.branches ?? [];
+      setBaseBranch(['develop', 'main', 'master'].find((b) => branches.includes(b)) ?? branches[0] ?? '');
+      return projectCommits(projectId, r.repositories[0]?.currentBranch ?? 'HEAD', 20);
+    }).then((c) => { if (c) { setCommits(c); setBaseCommit(c[1]?.sha ?? c[0]?.sha ?? ''); } })
+      .catch((e) => setError(msg(e)));
+  }, [projectId]);
+
+  // 진행률 폴링 (docs/09-api.md 9.3 : 2초)
+  useEffect(() => {
+    if (!running || isFinished(running.status)) return;
+    const t = setTimeout(async () => {
+      try {
+        const next = await getAnalysis(running.id);
+        setRunning(next);
+        if (next.status === 'FAILED') setError(next.errorMessage ?? '분석이 실패했습니다.');
+        if (isFinished(next.status)) {
+          reload(projectId ?? undefined);
+          if (next.status !== 'FAILED') onFinished(next.id);
+        }
+      } catch (e) {
+        setError(msg(e));
+      }
+    }, 2000);
+    return () => clearTimeout(t);
+  }, [running]);
+
+  const branches = useMemo(
+    () => (refs ? (refs.commonBranches.length ? refs.commonBranches : refs.repositories[0]?.branches ?? []) : []),
+    [refs]);
+  const project = projects.find((p) => p.id === projectId);
+  const dirty = refs?.repositories.filter((r) => !r.clean) ?? [];
+  const busy = !!running && !isFinished(running.status);
+  const baseRef = baseMode === 'branch' ? baseBranch : baseCommit;
+
+  const start = async () => {
+    if (projectId == null || !baseRef) return;
+    setError(null);
+    try {
+      const r = await startAnalysis({
+        projectId, baseRef, compareRef: compareHead ? 'HEAD' : undefined,
+        config: { confidenceThreshold: threshold, fanInThreshold: fanIn, enableDataCoupling: coupling },
+      });
+      setRunning(await getAnalysis(r.id));
+    } catch (e) {
+      setError(msg(e));
+    }
+  };
+
+  const remove = async () => {
+    if (!project || !confirm(`'${project.name}' 등록을 지웁니다. 폴더와 코드는 그대로 남습니다.`)) return;
+    try {
+      await deleteProject(project.id);
+      setProjectId(null);
+      reload();
+    } catch (e) {
+      setError(msg(e));
+    }
+  };
+
+  if (!serverUp) return <p className="muted">분석 서버에 연결되지 않아 저장소를 등록하거나 분석을 실행할 수 없습니다.</p>;
+
+  return (
+    <div className="compare">
+      {error && <div className="banner warn">{error}</div>}
+
+      <section className="panel">
+        <h3>저장소</h3>
+        <div className="row">
+          <select className="grow" value={projectId ?? ''} onChange={(e) => setProjectId(Number(e.target.value))} disabled={busy}>
+            {projects.length === 0 && <option value="">등록된 프로젝트가 없습니다</option>}
+            {projects.map((p) => <option key={p.id} value={p.id}>{p.name} — {p.rootPath}</option>)}
+          </select>
+          <button className="btn" onClick={() => setShowRegister((v) => !v)} disabled={busy}>+ 새 저장소</button>
+          {project && <button className="btn btn-ghost" onClick={remove} disabled={busy}>등록 해제</button>}
+        </div>
+        {showRegister && <RegisterForm onDone={(p) => { setShowRegister(false); reload(p.id); }} />}
+        {refs && (
+          <table className="list repos">
+            <thead><tr><th>Git 저장소</th><th>현재 브랜치</th><th>HEAD</th><th>작업 트리</th></tr></thead>
+            <tbody>
+              {refs.repositories.map((r) => (
+                <tr key={r.path}>
+                  <td className="name">{r.name}</td>
+                  <td>{r.currentBranch}</td>
+                  <td className="mono">{shortSha(r.headSha)}</td>
+                  <td>{r.clean ? <span className="muted">변경 없음</span> : <span className="status status-FAILED">수정 중</span>}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+        {project?.lastAnalysisId && (
+          <p className="muted">최근 분석 #{project.lastAnalysisId} · {fmtTime(project.lastAnalyzedAt)}
+            {project.lastRiskLevel && ` · ${project.lastRiskLevel} ${project.lastRiskTotal?.toFixed(1)}`} · 전체 {project.analysisCount}건</p>
+        )}
+      </section>
+
+      {refs && (
+        <section className="panel">
+          <h3>비교</h3>
+          <div className="compare-grid">
+            <span className="label">Base</span>
+            <div className="choice">
+              <label><input type="radio" checked={baseMode === 'branch'} onChange={() => setBaseMode('branch')} disabled={busy} /> 브랜치</label>
+              <select value={baseBranch} onChange={(e) => setBaseBranch(e.target.value)} disabled={busy || baseMode !== 'branch'}>
+                {branches.map((b) => <option key={b} value={b}>{b}</option>)}
+              </select>
+              <label><input type="radio" checked={baseMode === 'commit'} onChange={() => setBaseMode('commit')} disabled={busy} /> 커밋</label>
+              <select className="grow" value={baseCommit} onChange={(e) => setBaseCommit(e.target.value)} disabled={busy || baseMode !== 'commit'}>
+                {commits.map((c) => (
+                  <option key={c.repository + c.sha} value={c.sha}>
+                    {c.shortSha} {c.title}{refs.repositories.length > 1 ? ` [${c.repository}]` : ''} · {fmtTime(c.time)}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <span className="label">Compare</span>
+            <div className="choice">
+              <label><input type="radio" checked={!compareHead} onChange={() => setCompareHead(false)} disabled={busy} /> 작업 트리 (커밋 전 수정 포함)</label>
+              <label><input type="radio" checked={compareHead} onChange={() => setCompareHead(true)} disabled={busy} /> 현재 커밋 (HEAD)</label>
+            </div>
+          </div>
+          <p className="muted hint">
+            공통 조상부터의 변경만 분석합니다. 그래프는 지금 체크아웃된 소스로 만들기 때문에 비교 대상은 작업 트리나 현재 커밋만 고를 수 있습니다.
+            {refs.repositories.length > 1 && ' 저장소가 여럿이면 저장소마다 같은 이름의 브랜치를 찾습니다.'}
+          </p>
+          {compareHead && dirty.length > 0 && (
+            <div className="banner">수정 중인 파일이 있는 저장소({dirty.map((r) => r.name).join(', ')})는 HEAD 와 작업 트리가 달라 줄 번호가 어긋날 수 있습니다. 작업 트리 비교를 권장합니다.</div>
+          )}
+
+          <button className="link" onClick={() => setAdvanced((v) => !v)}>{advanced ? '▾' : '▸'} 고급 설정</button>
+          {advanced && (
+            <div className="advanced">
+              <label>신뢰도 기준값 τ <strong>{threshold.toFixed(2)}</strong>
+                <input type="range" min="0.05" max="0.55" step="0.05" value={threshold} onChange={(e) => setThreshold(Number(e.target.value))} disabled={busy} />
+                <span className="muted hint">이 값보다 신뢰도가 낮아지면 더 따라가지 않습니다. 결합 계수 κ(0.60)보다 작아야 데이터 결합이 동작합니다.</span>
+              </label>
+              <label>Fan-in 페널티 기준 <strong>{fanIn}</strong>
+                <input type="range" min="5" max="100" step="5" value={fanIn} onChange={(e) => setFanIn(Number(e.target.value))} disabled={busy} />
+                <span className="muted hint">이보다 많은 곳에서 부르는 공통 코드는 영향을 줄여서 계산합니다.</span>
+              </label>
+              <label className="check">
+                <input type="checkbox" checked={coupling} onChange={(e) => setCoupling(e.target.checked)} disabled={busy} />
+                데이터 결합 분석 <span className="muted hint">끄면 코드 호출만 쓰는 대조군으로 실행합니다.</span>
+              </label>
+            </div>
+          )}
+
+          <div className="actions">
+            <button className="btn btn-primary" onClick={start} disabled={busy || !baseRef}>{busy ? '분석 중…' : '분석 시작'}</button>
+          </div>
+
+          {running && (
+            <div className="steps">
+              {STEPS.map((s, i) => {
+                const cur = STEPS.findIndex((x) => x.statuses.includes(running.status));
+                const state = running.status === 'FAILED' ? (i === Math.max(cur, 1) ? 'fail' : i < Math.max(cur, 1) ? 'done' : '')
+                  : i < cur ? 'done' : i === cur ? (s.label === '완료' ? 'done' : 'now') : '';
+                return <span key={s.label} className={`step ${state}`}>{state === 'done' ? '✓' : state === 'now' ? '●' : state === 'fail' ? '✕' : '○'} {s.label}</span>;
+              })}
+              <span className="muted">#{running.id} · {running.progress}%</span>
+            </div>
+          )}
+        </section>
+      )}
+    </div>
+  );
+}
+
+function RegisterForm({ onDone }: { onDone: (p: Project) => void }) {
+  const [rootPath, setRootPath] = useState('');
+  const [name, setName] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    try {
+      onDone(await registerProject(rootPath.trim(), name.trim() || undefined));
+    } catch (err) {
+      setError(msg(err));
+    }
+  };
+  return (
+    <form className="register" onSubmit={submit}>
+      <label className="grow">프로젝트 폴더
+        <input value={rootPath} onChange={(e) => setRootPath(e.target.value)} placeholder="D:/workspace/my-project" required />
+        <span className="muted hint">폴더 아래(깊이 3 이내)의 Git 저장소를 모두 찾아 함께 분석합니다. 원격 저장소 주소는 받지 않습니다.</span>
+      </label>
+      <label>표시 이름
+        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="비우면 폴더 이름" />
+      </label>
+      <button className="btn btn-primary" type="submit">등록</button>
+      {error && <div className="banner warn full">{error}</div>}
+    </form>
+  );
+}
+
+const msg = (e: unknown) => (e instanceof ApiError || e instanceof Error ? e.message : String(e));

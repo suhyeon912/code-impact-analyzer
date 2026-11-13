@@ -30,7 +30,14 @@ dependencies {
     implementation("org.eclipse.jgit:org.eclipse.jgit:6.10.0.202406032230-r")
 
     testImplementation("org.springframework.boot:spring-boot-starter-test")
+
+    // 저장 계층 통합 테스트 — 실제 PostgreSQL 16 컨테이너를 띄워 검증한다 (Docker 필요)
+    testImplementation("org.springframework.boot:spring-boot-testcontainers")
+    testImplementation("org.testcontainers:postgresql")
 }
+
+// Docker Engine 29 부터 최소 API 버전이 1.44 로 올라가, 그 전 Testcontainers 는 접속하지 못한다.
+extra["testcontainers.version"] = "1.21.4"
 
 tasks.withType<Test> { useJUnitPlatform() }
 

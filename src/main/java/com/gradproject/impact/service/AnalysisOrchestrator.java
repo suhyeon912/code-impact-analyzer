@@ -1,0 +1,172 @@
+package com.gradproject.impact.service;
+
+import com.gradproject.impact.engine.ProjectAnalyzer;
+import com.gradproject.impact.engine.impact.PropagationConfig;
+import com.gradproject.impact.engine.vcs.ChangeSet;
+import com.gradproject.impact.repository.AnalysisStore;
+import com.gradproject.impact.repository.AnalysisStore.Status;
+import com.gradproject.impact.repository.GraphStore;
+import com.gradproject.impact.repository.Json;
+import com.gradproject.impact.repository.ProjectStore;
+import com.gradproject.impact.repository.ResultStore;
+import org.eclipse.jgit.api.Git;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.ArrayList;
+import java.util.HexFormat;
+import java.util.List;
+
+/**
+ * 분석 한 건을 실행하고 결과를 DB 에 남긴다. 문서 03-pipeline.md 의 전체 흐름.
+ *
+ * <p>상태는 별도 트랜잭션으로 바로바로 기록한다. 화면이 진행률을 폴링하기 때문이다.
+ * 결과 저장은 한 트랜잭션으로 묶어서, 중간에 실패하면 반쪽짜리 결과가 남지 않게 한다.
+ * 비동기 실행(@Async)과 REST 진입점은 10주차에 이 클래스 앞에 붙인다.
+ */
+@Service
+public class AnalysisOrchestrator {
+
+    private static final Logger log = LoggerFactory.getLogger(AnalysisOrchestrator.class);
+
+    /** 작업 트리 비교의 compare_ref 표기. */
+    public static final String WORKTREE = "WORKTREE";
+
+    /**
+     * @param projectRoot  분석할 프로젝트 폴더 (하위 Git 저장소를 모두 찾는다)
+     * @param projectName  null 이면 폴더 이름
+     * @param baseRef      비교 기준. null 이면 변경 분석 없이 그래프만 만든다
+     * @param compareRef   비교 대상. null 이면 작업 트리
+     * @param seedPattern  노드 키에 이 문자열이 들어간 선언을 변경으로 간주 (실험용, 보통 null)
+     */
+    public record Request(Path projectRoot, String projectName, String baseRef, String compareRef,
+                          PropagationConfig config, String seedPattern) {
+
+        public static Request of(Path projectRoot, String baseRef) {
+            return new Request(projectRoot, null, baseRef, null, PropagationConfig.defaults(), null);
+        }
+
+        public Request withConfig(PropagationConfig config) {
+            return new Request(projectRoot, projectName, baseRef, compareRef, config, seedPattern);
+        }
+    }
+
+    private final ProjectStore projects;
+    private final AnalysisStore analyses;
+    private final GraphStore graphs;
+    private final ResultStore results;
+    private final Json json;
+    private final TransactionTemplate tx;
+    private final Path tsAnalyzer;
+
+    public AnalysisOrchestrator(ProjectStore projects, AnalysisStore analyses, GraphStore graphs,
+                                ResultStore results, Json json, TransactionTemplate tx,
+                                @Value("${impact.ts-analyzer:ts-analyzer/index.js}") String tsAnalyzer) {
+        this.projects = projects;
+        this.analyses = analyses;
+        this.graphs = graphs;
+        this.results = results;
+        this.json = json;
+        this.tx = tx;
+        this.tsAnalyzer = Path.of(tsAnalyzer).toAbsolutePath().normalize();
+    }
+
+    /** 분석 행을 만든다. 실행은 {@link #execute} 로 따로 해서, 나중에 비동기로 넘길 수 있게 한다. */
+    public long submit(Request request) {
+        Path root = request.projectRoot().toAbsolutePath().normalize();
+        String name = request.projectName() != null ? request.projectName() : root.getFileName().toString();
+        long projectId = projects.findOrCreateProject(name);
+        return analyses.create(projectId, root.toString().replace('\\', '/'), json.write(request.config()));
+    }
+
+    public long run(Request request) {
+        long id = submit(request);
+        execute(id, request);
+        return id;
+    }
+
+    public void execute(long analysisId, Request request) {
+        Path root = request.projectRoot().toAbsolutePath().normalize();
+        long projectId = analyses.find(analysisId).orElseThrow().projectId();
+        try {
+            analyses.start(analysisId);
+            analyses.progress(analysisId, Status.PARSING, 10);
+            ProjectAnalyzer.Result result = ProjectAnalyzer.analyze(root, tsAnalyzer,
+                    request.baseRef(), request.compareRef(), request.config(), request.seedPattern());
+
+            analyses.progress(analysisId, Status.BUILDING_GRAPH, 70);
+            String sourceKey = sourceKey(result.changes());
+            tx.executeWithoutResult(status -> persist(analysisId, projectId, request, result, sourceKey));
+            log.info("분석 {} 완료 : 노드 {} / 엣지 {}", analysisId,
+                    result.graph().nodeCount(), result.graph().edgeCount());
+        } catch (Exception e) {
+            log.warn("분석 {} 실패", analysisId, e);
+            analyses.fail(analysisId, e.getClass().getSimpleName() + ": " + e.getMessage());
+        }
+    }
+
+    private void persist(long analysisId, long projectId, Request request,
+                         ProjectAnalyzer.Result result, String sourceKey) {
+        ChangeSet.Result changes = result.changes();
+        if (changes != null) {
+            for (ChangeSet.RepositoryDiff repo : changes.repositories()) {
+                long repoId = projects.upsertLocalRepository(projectId, repo.name(), repo.path());
+                analyses.addRepository(analysisId, repoId, repo.baseRef(),
+                        repo.compareRef() != null ? repo.compareRef() : WORKTREE,
+                        repo.baseSha(), repo.compareSha());
+            }
+        }
+
+        GraphStore.Snapshot snapshot = graphs.saveOrReuse(projectId, sourceKey, result.graph());
+        List<String> warnings = new ArrayList<>(result.warnings());
+        if (snapshot.skippedEdges() > 0) {
+            warnings.add("양 끝 노드가 없어 저장하지 않은 엣지 " + snapshot.skippedEdges() + "건");
+        }
+
+        if (changes != null) results.saveChanges(analysisId, changes, snapshot.nodeIds());
+        if (result.impact() != null) results.saveImpact(analysisId, result.impact(), snapshot.nodeIds());
+        if (result.risk() != null) results.saveRisk(analysisId, result.risk());
+        if (result.testSupport() != null) {
+            results.saveTestSupport(analysisId, result.testSupport(), snapshot.nodeIds());
+        }
+
+        analyses.complete(analysisId, snapshot.id(), json.write(result.stats()), json.write(warnings),
+                result.impact() == null ? "{}" : json.write(result.impact().stats()));
+    }
+
+    /**
+     * 그래프 재사용 키. 그래프는 작업 트리에서 만들어지므로, 모든 저장소의 작업 트리가 깨끗해서
+     * 내용이 커밋과 같다고 확인될 때만 키를 만든다. 수정 중인 파일이 있으면 null (재사용 안 함).
+     */
+    static String sourceKey(ChangeSet.Result changes) {
+        if (changes == null || changes.repositories().isEmpty()) return null;
+        List<String> parts = new ArrayList<>();
+        for (ChangeSet.RepositoryDiff repo : changes.repositories()) {
+            if (repo.compareSha() == null || !isClean(Path.of(repo.path()))) return null;
+            parts.add(repo.name() + ":" + repo.compareSha());
+        }
+        parts.sort(null);
+        try {
+            byte[] hash = MessageDigest.getInstance("SHA-256")
+                    .digest(String.join("\n", parts).getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(hash);
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static boolean isClean(Path repo) {
+        try (Git git = Git.open(repo.toFile())) {
+            return git.status().call().isClean();
+        } catch (Exception e) {
+            return false;
+        }
+    }
+}

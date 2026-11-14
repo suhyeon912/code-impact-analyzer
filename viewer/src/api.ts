@@ -35,9 +35,31 @@ export type Status =
 export const isFinished = (s: Status) => s === 'COMPLETED' || s === 'COMPLETED_WITHOUT_NARRATION' || s === 'FAILED';
 
 export interface AnalysisListItem {
-  id: number; projectName: string; status: Status; progress: number;
+  id: number; projectId: number; projectName: string; status: Status; progress: number;
   createdAt: string; finishedAt?: string; riskTotal?: number; riskLevel?: string;
+  baseRef?: string; compareRef?: string; repositories: number; changedFiles: number; impactedNodes: number;
+  dataCoupling: boolean;
 }
+
+export interface HistoryFilter { projectId?: number; level?: string; days?: number }
+
+export interface Dashboard {
+  days: number;
+  projects: Project[];
+  period: { analyses: number; completed: number; failed: number; avgRisk?: number; byLevel: Record<string, number> };
+  trend: AnalysisListItem[];
+  recent: AnalysisListItem[];
+}
+
+export const getDashboard = (days = 30) => call<Dashboard>(`/dashboard/summary?days=${days}`);
+
+export const searchAnalyses = (f: HistoryFilter, page = 0, size = 20) => {
+  const q = new URLSearchParams({ page: String(page), size: String(size) });
+  if (f.projectId) q.set('projectId', String(f.projectId));
+  if (f.level) q.set('level', f.level);
+  if (f.days) q.set('days', String(f.days));
+  return call<{ content: AnalysisListItem[]; page: { number: number; size: number; totalElements: number } }>(`/analyses?${q}`);
+};
 
 export interface AnalysisView {
   id: number; projectName: string; projectRoot: string; status: Status; progress: number;

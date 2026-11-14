@@ -99,6 +99,37 @@ class AnalysisApiTest extends PostgresTestBase {
     }
 
     @Test
+    void 분석_이력은_비교_기준과_변경_영향_건수를_주고_등급으로_거른다() throws Exception {
+        JsonNode medium = read(mvc.perform(get("/api/v1/analyses").param("level", "medium").param("days", "30"))
+                .andExpect(status().isOk()).andReturn());
+        JsonNode item = null;
+        for (JsonNode n : medium.get("content")) {
+            if (n.get("id").asLong() == id) item = n;
+        }
+        assertThat(item).as("MEDIUM 필터에 분석 %d", id).isNotNull();
+        assertThat(item.get("baseRef").asText()).isEqualTo("HEAD~1");
+        assertThat(item.get("changedFiles").asLong()).isEqualTo(3);
+        assertThat(item.get("impactedNodes").asLong()).isEqualTo(16);
+        assertThat(item.get("dataCoupling").asBoolean()).isTrue();
+
+        JsonNode critical = read(mvc.perform(get("/api/v1/analyses").param("level", "CRITICAL")).andReturn());
+        critical.get("content").forEach(n -> assertThat(n.get("id").asLong()).isNotEqualTo(id));
+    }
+
+    @Test
+    void 대시보드_요약을_한_번에_준다() throws Exception {
+        JsonNode d = read(mvc.perform(get("/api/v1/dashboard/summary")).andExpect(status().isOk()).andReturn());
+        assertThat(d.get("days").asInt()).isEqualTo(30);
+        assertThat(d.get("period").get("completed").asLong()).isPositive();
+        assertThat(d.get("period").get("byLevel").get("MEDIUM").asLong()).isPositive();
+        assertThat(d.get("projects").size()).isPositive();
+        List<Long> trend = new ArrayList<>();
+        d.get("trend").forEach(n -> trend.add(n.get("id").asLong()));
+        assertThat(trend).contains(id).isSorted();   // 오래된 것부터
+        assertThat(d.get("recent").size()).isBetween(1, 5);
+    }
+
+    @Test
     void 영향_노드를_종류로_거르고_facet_으로_전체_개수를_준다() throws Exception {
         JsonNode page = read(mvc.perform(get("/api/v1/analyses/{id}/impact", id).param("kind", "data_coupled"))
                 .andExpect(status().isOk()).andReturn());

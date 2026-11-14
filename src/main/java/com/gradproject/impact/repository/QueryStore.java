@@ -45,9 +45,28 @@ public class QueryStore {
                           boolean truncated, List<String> warnings) {
     }
 
-    public record AnalysisListItem(long id, String projectName, String status, int progress,
+    /** 분석 이력·대시보드 한 줄 (docs/10-frontend.md 10.8 : 저장소, 비교, Risk, 변경/영향, 일시). */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record AnalysisListItem(long id, long projectId, String projectName, String status, int progress,
                                    OffsetDateTime createdAt, OffsetDateTime finishedAt,
-                                   Double riskTotal, String riskLevel) {
+                                   Double riskTotal, String riskLevel, String baseRef, String compareRef,
+                                   int repositories, long changedFiles, long impactedNodes, boolean dataCoupling) {
+    }
+
+    /** 분석 이력 필터. 모두 선택 항목. */
+    public record HistoryFilter(Long projectId, String projectName, String level, Integer days) {
+    }
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record DashboardView(int days, List<ProjectStore.ProjectRow> projects, Period period,
+                                List<AnalysisListItem> trend, List<AnalysisListItem> recent) {
+    }
+
+    /**
+     * @param avgRisk 기간 안에 완료된 분석의 평균 위험도. 데이터 결합을 끈 대조군 실행은 평균에서 뺀다
+     *                (같은 변경을 두 번 세지 않도록)
+     */
+    public record Period(long analyses, long completed, long failed, Double avgRisk, Map<String, Long> byLevel) {
     }
 
     public record PageResult<T>(List<T> content, PageInfo page) {
@@ -189,23 +208,88 @@ public class QueryStore {
                 Boolean.TRUE.equals(stats.get("truncated")), warningList);
     }
 
-    public PageResult<AnalysisListItem> analyses(String projectName, int page, int size) {
-        var p = new MapSqlParameterSource().addValue("project", projectName)
-                .addValue("limit", size).addValue("offset", (long) page * size);
-        String where = projectName == null ? "" : " WHERE p.name = :project";
-        long total = jdbc.queryForObject("SELECT count(*) FROM analysis a JOIN project p ON p.id = a.project_id" + where,
-                p, Long.class);
-        List<AnalysisListItem> rows = jdbc.query("""
-                SELECT a.id, p.name AS project_name, a.status::text AS status, a.progress, a.created_at, a.finished_at,
-                       r.total, r.level
-                  FROM analysis a JOIN project p ON p.id = a.project_id
-                  LEFT JOIN risk_score r ON r.analysis_id = a.id
-                """ + where + " ORDER BY a.id DESC LIMIT :limit OFFSET :offset", p,
-                (rs, i) -> new AnalysisListItem(rs.getLong("id"), rs.getString("project_name"), rs.getString("status"),
-                        rs.getInt("progress"), rs.getObject("created_at", OffsetDateTime.class),
-                        rs.getObject("finished_at", OffsetDateTime.class),
-                        rs.getObject("total") == null ? null : round1(rs.getDouble("total")), rs.getString("level")));
+    private static final String LIST_SELECT = """
+            SELECT a.id, a.project_id, p.name AS project_name, a.status::text AS status, a.progress,
+                   a.created_at, a.finished_at, r.total, r.level,
+                   (a.config->>'enableDataCoupling')::boolean AS coupling,
+                   ar.base_ref, ar.compare_ref,
+                   (SELECT count(*) FROM analysis_repository x WHERE x.analysis_id = a.id) AS repos,
+                   (SELECT count(*) FROM changed_file f WHERE f.analysis_id = a.id) AS files,
+                   (SELECT count(*) FROM impact_node i WHERE i.analysis_id = a.id AND i.kind <> 'CHANGED') AS impacted
+              FROM analysis a JOIN project p ON p.id = a.project_id
+              LEFT JOIN risk_score r ON r.analysis_id = a.id
+              LEFT JOIN LATERAL (SELECT base_ref, compare_ref FROM analysis_repository
+                                  WHERE analysis_id = a.id ORDER BY id LIMIT 1) ar ON true
+            """;
+
+    public PageResult<AnalysisListItem> analyses(HistoryFilter f, int page, int size) {
+        var p = new MapSqlParameterSource().addValue("limit", size).addValue("offset", (long) page * size);
+        String where = historyWhere(f, p);
+        long total = jdbc.queryForObject("SELECT count(*) FROM analysis a JOIN project p ON p.id = a.project_id"
+                + " LEFT JOIN risk_score r ON r.analysis_id = a.id" + where, p, Long.class);
+        List<AnalysisListItem> rows = jdbc.query(LIST_SELECT + where + " ORDER BY a.id DESC LIMIT :limit OFFSET :offset",
+                p, (rs, i) -> listItem(rs));
         return new PageResult<>(rows, new PageInfo(page, size, total));
+    }
+
+    private static String historyWhere(HistoryFilter f, MapSqlParameterSource p) {
+        List<String> cond = new ArrayList<>();
+        if (f.projectId() != null) {
+            cond.add("a.project_id = :projectId");
+            p.addValue("projectId", f.projectId());
+        }
+        if (f.projectName() != null) {
+            cond.add("p.name = :project");
+            p.addValue("project", f.projectName());
+        }
+        if (f.level() != null) {
+            cond.add("r.level = :level");
+            p.addValue("level", f.level());
+        }
+        if (f.days() != null) {
+            cond.add("a.created_at >= now() - make_interval(days => :days)");
+            p.addValue("days", f.days());
+        }
+        return cond.isEmpty() ? "" : " WHERE " + String.join(" AND ", cond);
+    }
+
+    private static AnalysisListItem listItem(java.sql.ResultSet rs) throws java.sql.SQLException {
+        return new AnalysisListItem(rs.getLong("id"), rs.getLong("project_id"), rs.getString("project_name"),
+                rs.getString("status"), rs.getInt("progress"), rs.getObject("created_at", OffsetDateTime.class),
+                rs.getObject("finished_at", OffsetDateTime.class),
+                rs.getObject("total") == null ? null : round1(rs.getDouble("total")), rs.getString("level"),
+                rs.getString("base_ref"), rs.getString("compare_ref"), rs.getInt("repos"),
+                rs.getLong("files"), rs.getLong("impacted"), !Boolean.FALSE.equals(rs.getObject("coupling")));
+    }
+
+    // ── 대시보드 (docs/10-frontend.md 10.7) ──────────────────────────
+
+    public DashboardView dashboard(int days, List<ProjectStore.ProjectRow> projects) {
+        var p = new MapSqlParameterSource("days", days);
+        String inPeriod = " WHERE a.created_at >= now() - make_interval(days => :days)";
+        Map<String, Object> c = jdbc.queryForMap("""
+                SELECT count(*) AS total,
+                       count(*) FILTER (WHERE a.status::text LIKE 'COMPLETED%') AS completed,
+                       count(*) FILTER (WHERE a.status = 'FAILED') AS failed,
+                       avg(r.total) FILTER (WHERE coalesce((a.config->>'enableDataCoupling')::boolean, true)) AS avg_risk
+                  FROM analysis a LEFT JOIN risk_score r ON r.analysis_id = a.id""" + inPeriod, p);
+        Map<String, Long> byLevel = new LinkedHashMap<>();
+        for (String level : List.of("LOW", "MEDIUM", "HIGH", "CRITICAL")) byLevel.put(level, 0L);
+        jdbc.query("""
+                SELECT r.level AS k, count(*) AS c FROM analysis a JOIN risk_score r ON r.analysis_id = a.id"""
+                + inPeriod + " AND coalesce((a.config->>'enableDataCoupling')::boolean, true) GROUP BY r.level", p,
+                rs -> {
+                    byLevel.put(rs.getString("k"), rs.getLong("c"));
+                });
+        Period period = new Period(n(c, "total"), n(c, "completed"), n(c, "failed"),
+                c.get("avg_risk") == null ? null : round1(((Number) c.get("avg_risk")).doubleValue()), byLevel);
+
+        // 위험도 추이 : 완료된 분석 최근 20건, 오래된 것부터
+        List<AnalysisListItem> trend = new ArrayList<>(jdbc.query(LIST_SELECT
+                + " WHERE r.total IS NOT NULL ORDER BY a.id DESC LIMIT 20", p, (rs, i) -> listItem(rs)));
+        java.util.Collections.reverse(trend);
+        List<AnalysisListItem> recent = jdbc.query(LIST_SELECT + " ORDER BY a.id DESC LIMIT 5", p, (rs, i) -> listItem(rs));
+        return new DashboardView(days, projects, period, trend, recent);
     }
 
     // ── 변경사항 ──────────────────────────────────────────────────────

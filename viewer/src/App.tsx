@@ -8,6 +8,7 @@ import { ChangesView } from './components/ChangesView';
 import { TestSupportView } from './components/TestSupportView';
 import { CompareView } from './components/CompareView';
 import { HistoryView } from './components/HistoryView';
+import { DashboardView } from './components/DashboardView';
 
 // 서버에 연결되지 않을 때 보여 주는 예제 데이터 (엔진 CLI 가 내보낸 JSON)
 const SAMPLES = [
@@ -15,6 +16,7 @@ const SAMPLES = [
   { id: 'sample:control', label: '예제 · 대조군 (데이터 결합 끔)', file: 'data/sample-control.json' },
 ];
 const TABS = [
+  { id: 'dashboard', label: '대시보드' },
   { id: 'compare', label: '저장소 · 비교' },
   { id: 'report', label: '영향 보고' },
   { id: 'graph', label: '의존 그래프' },
@@ -35,7 +37,7 @@ export function App() {
   const [out, setOut] = useState<AnalysisOutput | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [tab, setTab] = useState<Tab>('report');
+  const [tab, setTab] = useState<Tab>('dashboard');   // 서버가 없으면 영향 보고(예제)로 시작
 
   // 분석 이력을 읽는다. 서버가 없으면 예제 데이터로 시작한다.
   const refresh = useCallback(async (select?: number) => {
@@ -47,6 +49,7 @@ export function App() {
       setSource((cur) => (select ? `api:${select}` : cur || (done[0] ? `api:${done[0].id}` : SAMPLES[0].id)));
     } catch {
       setServerUp(false);
+      setTab((t) => (t === 'dashboard' || t === 'compare' || t === 'history' ? 'report' : t));
       setSource((cur) => cur || SAMPLES[0].id);
     }
   }, []);
@@ -79,6 +82,9 @@ export function App() {
       setError('엔진이 출력한 JSON 파일이 아닙니다.');
     }
   };
+
+  // 대시보드·이력에서 고른 분석의 영향 보고를 연다
+  const open = (id: number) => { setSource(`api:${id}`); setTab('report'); };
 
   // 저장소·비교 화면에서 분석이 끝나면 그 결과를 연다
   const finished = (id: number) => {
@@ -128,11 +134,12 @@ export function App() {
           <div className="banner muted">분석 서버에 연결되지 않아 예제 데이터를 보여 줍니다. 서버를 켜면 새 분석과 분석 이력을 쓸 수 있습니다.</div>
         )}
         {error && <div className="banner warn">{error}</div>}
-        {tab === 'compare' ? (
+        {tab === 'dashboard' ? (
+          <DashboardView serverUp={!!serverUp} onOpen={open} onNew={() => setTab('compare')} />
+        ) : tab === 'compare' ? (
           <CompareView serverUp={!!serverUp} onFinished={finished} />
         ) : tab === 'history' ? (
-          <HistoryView items={analyses} serverUp={!!serverUp} current={source}
-                       onOpen={(id) => { setSource(`api:${id}`); setTab('report'); }} onChanged={() => refresh()} />
+          <HistoryView serverUp={!!serverUp} current={source} onOpen={open} onChanged={() => refresh()} />
         ) : loading ? <p className="muted">불러오는 중…</p> : !out ? null : (
           <>
             {tab === 'report' && <ImpactReport key={source} out={out} nodes={nodes} />}

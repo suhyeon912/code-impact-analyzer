@@ -111,11 +111,18 @@ public class AnalysisController {
                 .body(new Accepted(id, AnalysisStore.Status.PENDING.name(), 0));
     }
 
+    /** 분석 이력 (docs/10 10.8). 프로젝트·Risk 등급·기간으로 거른다. */
     @GetMapping
     public QueryStore.PageResult<QueryStore.AnalysisListItem> list(
+            @RequestParam(required = false) Long projectId,
             @RequestParam(required = false) String project,
+            @RequestParam(required = false) String level,
+            @RequestParam(required = false) Integer days,
             @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
-        return query.analyses(project, Math.max(page, 0), clamp(size, 1, 100));
+        var filter = new QueryStore.HistoryFilter(projectId, project,
+                level == null || level.isBlank() ? null : level.toUpperCase(Locale.ROOT),
+                days == null ? null : clamp(days, 1, 3650));
+        return query.analyses(filter, Math.max(page, 0), clamp(size, 1, 100));
     }
 
     // ── 9.3 상태 폴링 ─────────────────────────────────────────────────

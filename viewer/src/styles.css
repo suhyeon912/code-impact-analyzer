@@ -236,3 +236,29 @@ table.list tr.sel td { background: var(--primary-tint); }
 .top .btn, .top .brand { white-space: nowrap; }
 .top .context { min-width: 0; }
 .top .context .muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ── 대시보드 (docs/10-frontend.md 10.7) · 분석 이력 필터 (10.8) ──── */
+.dash-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+.dash-top .panel { margin-bottom: 16px; }
+table.list.compact td { padding: 6px 8px; }
+table.list td.num { text-align: right; white-space: nowrap; }
+.inline-select { height: 28px; padding: 0 6px; border: 1px solid var(--steel); border-radius: 4px; font: inherit; font-size: 14px; font-weight: 700; color: var(--ink); background: var(--paper); }
+.stat-row { display: flex; gap: 32px; margin-bottom: 16px; }
+.stat-row > div { display: flex; flex-direction: column; }
+.stat { font-size: 28px; font-weight: 700; color: var(--ink); line-height: 1.1; }
+.stat.warn { color: var(--bloom-deep); }
+.level-bar { display: flex; height: 10px; border-radius: 5px; overflow: hidden; background: var(--fog); }
+.level-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; font-size: 12px; color: var(--graphite); }
+.level-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+svg.trend { width: 100%; height: auto; display: block; }
+.trend-pt { cursor: pointer; }
+.trend-pt:hover circle { stroke-width: 3; }
+.empty-state { text-align: center; padding: 40px 24px; }
+.empty-state h3 { justify-content: center; }
+.history .filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+.history .filters select { height: 32px; padding: 0 8px; border: 1px solid var(--steel); border-radius: 4px; font: inherit; font-size: 13px; background: var(--paper); color: var(--ink); }
+.history .filters .count { margin-left: auto; }
+.pager { display: flex; justify-content: center; align-items: center; gap: 12px; margin-top: 12px; }
+@media (max-width: 760px) {
+  .dash-top { grid-template-columns: 1fr; }
+}

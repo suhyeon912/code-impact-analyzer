@@ -140,21 +140,48 @@ public class AnalysisOrchestrator {
     public void execute(long analysisId, Request request) {
         Path root = request.projectRoot().toAbsolutePath().normalize();
         long projectId = analyses.find(analysisId).orElseThrow().projectId();
+        CommitCheckout checkout = null;
         try {
             analyses.start(analysisId);
+            Path analyzeRoot = root;
+            // 비교 대상이 지금 체크아웃과 다른 과거 커밋이면, 그 커밋을 임시 폴더에 꺼내 그곳을 분석한다.
+            if (CommitCheckout.needed(root, request.compareRef())) {
+                analyses.progress(analysisId, Status.FETCHING, 5);
+                checkout = CommitCheckout.prepare(root, request.compareRef());
+                analyzeRoot = checkout.root();
+            }
             analyses.progress(analysisId, Status.PARSING, 10);
-            ProjectAnalyzer.Result result = ProjectAnalyzer.analyze(root, tsAnalyzer,
+            ProjectAnalyzer.Result analyzed = ProjectAnalyzer.analyze(analyzeRoot, tsAnalyzer,
                     request.baseRef(), request.compareRef(), request.config(), request.seedPattern());
 
             analyses.progress(analysisId, Status.BUILDING_GRAPH, 70);
-            String sourceKey = sourceKey(result.changes());
+            String sourceKey = sourceKey(analyzed.changes());   // 임시 폴더가 남아 있을 때 계산한다 (작업 트리 상태 확인)
+            ProjectAnalyzer.Result result = checkout == null ? analyzed : restorePaths(analyzed, checkout);
             tx.executeWithoutResult(status -> persist(analysisId, projectId, request, result, sourceKey));
             log.info("분석 {} 완료 : 노드 {} / 엣지 {}", analysisId,
                     result.graph().nodeCount(), result.graph().edgeCount());
         } catch (Exception e) {
             log.warn("분석 {} 실패", analysisId, e);
             analyses.fail(analysisId, e.getClass().getSimpleName() + ": " + e.getMessage());
+        } finally {
+            if (checkout != null) checkout.close();
         }
+    }
+
+    /** 임시 체크아웃에서 분석한 결과의 저장소 경로·경고 문구를 원래 프로젝트 경로로 되돌린다. */
+    private static ProjectAnalyzer.Result restorePaths(ProjectAnalyzer.Result r, CommitCheckout checkout) {
+        List<String> warnings = new ArrayList<>(checkout.warnings());
+        r.warnings().forEach(w -> warnings.add(checkout.restorePath(w)));
+        ChangeSet.Result changes = r.changes();
+        if (changes != null) {
+            List<ChangeSet.RepositoryDiff> repos = changes.repositories().stream()
+                    .map(d -> new ChangeSet.RepositoryDiff(d.name(), checkout.restorePath(d.path()), d.baseRef(),
+                            d.compareRef(), d.baseSha(), d.compareSha(), d.changedFiles()))
+                    .toList();
+            changes = new ChangeSet.Result(repos, changes.files(), changes.symbols(),
+                    changes.warnings().stream().map(checkout::restorePath).toList());
+        }
+        return new ProjectAnalyzer.Result(r.graph(), r.stats(), warnings, changes, r.impact(), r.risk(), r.testSupport());
     }
 
     private void persist(long analysisId, long projectId, Request request,

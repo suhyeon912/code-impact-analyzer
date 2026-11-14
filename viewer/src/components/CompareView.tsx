@@ -29,7 +29,9 @@ export function CompareView({ serverUp, onFinished }: { serverUp: boolean; onFin
   const [baseMode, setBaseMode] = useState<RefMode>('branch');
   const [baseBranch, setBaseBranch] = useState('');
   const [baseCommit, setBaseCommit] = useState('');
-  const [compareHead, setCompareHead] = useState(false);   // false = 작업 트리, true = 현재 커밋(HEAD)
+  // 작업 트리 / 현재 커밋(HEAD) / 과거 커밋. 과거 커밋은 서버가 임시 폴더에 꺼내 그 시점의 소스로 분석한다.
+  const [compareMode, setCompareMode] = useState<'worktree' | 'head' | 'commit'>('worktree');
+  const [compareCommit, setCompareCommit] = useState('');
 
   const [advanced, setAdvanced] = useState(false);
   const [threshold, setThreshold] = useState(0.15);
@@ -60,7 +62,7 @@ export function CompareView({ serverUp, onFinished }: { serverUp: boolean; onFin
       const branches = r.commonBranches.length ? r.commonBranches : r.repositories[0]?.branches ?? [];
       setBaseBranch(['develop', 'main', 'master'].find((b) => branches.includes(b)) ?? branches[0] ?? '');
       return projectCommits(projectId, r.repositories[0]?.currentBranch ?? 'HEAD', 20);
-    }).then((c) => { if (c) { setCommits(c); setBaseCommit(c[1]?.sha ?? c[0]?.sha ?? ''); } })
+    }).then((c) => { if (c) { setCommits(c); setBaseCommit(c[1]?.sha ?? c[0]?.sha ?? ''); setCompareCommit(c[0]?.sha ?? ''); } })
       .catch((e) => setError(msg(e)));
   }, [projectId]);
 
@@ -96,7 +98,8 @@ export function CompareView({ serverUp, onFinished }: { serverUp: boolean; onFin
     setError(null);
     try {
       const r = await startAnalysis({
-        projectId, baseRef, compareRef: compareHead ? 'HEAD' : undefined,
+        projectId, baseRef,
+        compareRef: compareMode === 'head' ? 'HEAD' : compareMode === 'commit' ? compareCommit : undefined,
         config: { confidenceThreshold: threshold, fanInThreshold: fanIn, enableDataCoupling: coupling },
       });
       setRunning(await getAnalysis(r.id));
@@ -176,15 +179,23 @@ export function CompareView({ serverUp, onFinished }: { serverUp: boolean; onFin
 
             <span className="label">Compare</span>
             <div className="choice">
-              <label><input type="radio" checked={!compareHead} onChange={() => setCompareHead(false)} disabled={busy} /> 작업 트리 (커밋 전 수정 포함)</label>
-              <label><input type="radio" checked={compareHead} onChange={() => setCompareHead(true)} disabled={busy} /> 현재 커밋 (HEAD)</label>
+              <label><input type="radio" checked={compareMode === 'worktree'} onChange={() => setCompareMode('worktree')} disabled={busy} /> 작업 트리 (커밋 전 수정 포함)</label>
+              <label><input type="radio" checked={compareMode === 'head'} onChange={() => setCompareMode('head')} disabled={busy} /> 현재 커밋 (HEAD)</label>
+              <label><input type="radio" checked={compareMode === 'commit'} onChange={() => setCompareMode('commit')} disabled={busy} /> 과거 커밋</label>
+              <select className="grow" value={compareCommit} onChange={(e) => setCompareCommit(e.target.value)} disabled={busy || compareMode !== 'commit'}>
+                {commits.map((c) => (
+                  <option key={c.repository + c.sha} value={c.sha}>
+                    {c.shortSha} {c.title}{refs.repositories.length > 1 ? ` [${c.repository}]` : ''} · {fmtTime(c.time)}
+                  </option>
+                ))}
+              </select>
             </div>
           </div>
           <p className="muted hint">
-            공통 조상부터의 변경만 분석합니다. 그래프는 지금 체크아웃된 소스로 만들기 때문에 비교 대상은 작업 트리나 현재 커밋만 고를 수 있습니다.
+            공통 조상부터의 변경만 분석합니다. 과거 커밋을 고르면 서버가 그 커밋을 임시 폴더에 꺼내 그 시점의 소스로 분석하며, 작업 폴더와 브랜치는 바뀌지 않습니다.
             {refs.repositories.length > 1 && ' 저장소가 여럿이면 저장소마다 같은 이름의 브랜치를 찾습니다.'}
           </p>
-          {compareHead && dirty.length > 0 && (
+          {compareMode === 'head' && dirty.length > 0 && (
             <div className="banner">수정 중인 파일이 있는 저장소({dirty.map((r) => r.name).join(', ')})는 HEAD 와 작업 트리가 달라 줄 번호가 어긋날 수 있습니다. 작업 트리 비교를 권장합니다.</div>
           )}
 

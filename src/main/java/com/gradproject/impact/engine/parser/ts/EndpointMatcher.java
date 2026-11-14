@@ -33,6 +33,12 @@ public final class EndpointMatcher {
     /** "POST /cmn/cde/X/selectList" 처럼 뒤쪽 일부만으로 찾기 위한 접미 색인 */
     private final Map<String, List<String>> bySuffix = new LinkedHashMap<>();
 
+    /** 모든 API (세그먼트 안 와일드카드 매칭과 실패 분류용). */
+    private final List<Api> apis = new ArrayList<>();
+
+    private record Api(String httpMethod, String path, String nodeKey) {
+    }
+
     /** 접미 매칭에 필요한 최소 세그먼트 수. 짧은 접미는 오탐이 많아 제외한다. */
     private static final int MIN_SUFFIX_SEGMENTS = 3;
 
@@ -52,6 +58,7 @@ public final class EndpointMatcher {
 
             exact.computeIfAbsent(httpMethod + " " + path, k -> new ArrayList<>()).add(api.key());
             byPath.computeIfAbsent(path, k -> new ArrayList<>()).add(api.key());
+            apis.add(new Api(httpMethod, path, api.key()));
             if (path.contains("{}")) {
                 patterns.add(new Pattern(httpMethod, path.split("/", -1), api.key()));
             }
@@ -84,6 +91,11 @@ public final class EndpointMatcher {
             Match match = resolve(httpMethod, path);
             if (match == null) {
                 stats.feEndpointsUnmatched++;
+                Failure failure = classifyFailure(path);
+                if (failure == Failure.NO_CONTROLLER) stats.feEndpointsNoController++;
+                else stats.feEndpointsNoMethod++;
+                stats.feUnmatchedCalls.add(failure + "\t" + httpMethod + " " + path + "\t" + call.path() + "\t"
+                        + call.resolution() + "\t" + call.filePath() + ":" + call.line());
                 continue;
             }
             stats.feEndpointsMatched++;
@@ -131,10 +143,66 @@ public final class EndpointMatcher {
         List<String> suffix = bySuffix.get(httpMethod + " " + path);
         if (suffix != null) return new Match(suffix, 0.8, "suffix");
 
+        // `selectChart${no}` 처럼 세그먼트 안에 변수가 들어간 호출 (12주차 보완).
+        // 백엔드에는 selectChart1 ~ 6 처럼 구체 이름만 있으므로, 이 세그먼트를 패턴으로 바꿔 뒤쪽부터 맞춘다.
+        // 후보가 여럿이면 모두 잇고 confidence 를 나눈다 (모호 매칭으로 집계).
+        List<String> partial = matchPartialSegments(httpMethod, stripped);
+        if (!partial.isEmpty()) return new Match(partial, 0.7, "partial-segment");
+
         hit = byPath.get(path);
         if (hit != null) return new Match(hit, 0.5, "path-only");
 
         return null;
+    }
+
+    /** 매칭 실패 유형 (12주차 TC-07 보완). */
+    enum Failure { NO_CONTROLLER, NO_METHOD }
+
+    /**
+     * 실패한 호출의 상위 경로(마지막 세그먼트를 뺀 부분, 보통 컨트롤러)가 어떤 API 경로에든 들어 있으면
+     * 컨트롤러는 있고 메서드만 없는 것이다. 없으면 그 계열의 백엔드가 저장소에 없다.
+     * 실측: 저장소 B 의 실패 157건 중 백엔드가 저장소 밖인 호출(별도 제품의 표준화 API, 백엔드가 없는 운영관리 모듈 등)이 대부분이었다.
+     */
+    Failure classifyFailure(String path) {
+        List<String> parts = new ArrayList<>();
+        for (String s : stripLeadingWildcards(path).split("/")) if (!s.isEmpty()) parts.add(s);
+        while (!parts.isEmpty() && parts.get(parts.size() - 1).equals("{}")) parts.remove(parts.size() - 1);
+        if (parts.size() < 2) return Failure.NO_CONTROLLER;
+        String parent = "/" + String.join("/", parts.subList(0, parts.size() - 1)) + "/";
+        for (Api api : apis) {
+            if ((api.path() + "/").contains(parent)) return Failure.NO_METHOD;
+        }
+        return Failure.NO_CONTROLLER;
+    }
+
+    /**
+     * 세그먼트 일부가 와일드카드인 경로({@code /report/X/selectChart{}})를 API 경로의 뒤쪽과 맞춘다.
+     * 세그먼트 전체가 {@code {}} 인 경우만 있으면 후보가 지나치게 넓어지므로 하지 않는다.
+     */
+    private List<String> matchPartialSegments(String httpMethod, String path) {
+        List<String> parts = new ArrayList<>();
+        for (String s : path.split("/")) if (!s.isEmpty()) parts.add(s);
+        boolean partial = parts.stream().anyMatch(s -> s.contains("{}") && !s.equals("{}"));
+        if (!partial || parts.size() < MIN_SUFFIX_SEGMENTS) return List.of();
+
+        List<java.util.regex.Pattern> regex = parts.stream()
+                .map(s -> java.util.regex.Pattern.compile(
+                        java.util.Arrays.stream(s.split("\\{}", -1))
+                                .map(java.util.regex.Pattern::quote)
+                                .collect(java.util.stream.Collectors.joining("[^/]+"))))
+                .toList();
+        List<String> hits = new ArrayList<>();
+        for (Api api : apis) {
+            if (!api.httpMethod().equals(httpMethod) && !api.httpMethod().equals("ANY")) continue;
+            String[] segs = api.path().split("/");
+            if (segs.length - 1 < parts.size()) continue;
+            boolean ok = true;
+            for (int i = 0; i < parts.size() && ok; i++) {
+                ok = regex.get(i).matcher(segs[segs.length - parts.size() + i]).matches();
+            }
+            if (ok) hits.add(api.nodeKey());
+        }
+        return hits;
     }
 
     /** 앞쪽 와일드카드 세그먼트를 전부 제거한다. {@code /{}/{}/cmn/x} → {@code /cmn/x} */

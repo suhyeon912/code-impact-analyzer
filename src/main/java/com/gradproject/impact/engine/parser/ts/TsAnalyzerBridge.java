@@ -129,6 +129,7 @@ public final class TsAnalyzerBridge {
         stats.feApiCalls = sidecarStats.path("apiCallsFound").asInt();
         stats.feStaticCalls = sidecarStats.path("apiCallsStatic").asInt();
         stats.feExternalCalls = sidecarStats.path("apiCallsExternal").asInt();
+        stats.feEmptyCalls = sidecarStats.path("apiCallsEmpty").asInt();
         stats.feUrlUnknown = sidecarStats.path("urlUnknown").asInt();
         stats.feElapsedMs = sidecarStats.path("elapsedMs").asLong();
 

@@ -62,6 +62,13 @@ public final class EngineCli {
 
         printSummary(System.out, project, result, elapsedMs);
 
+        if (opts.containsKey("unmatched")) {
+            Path out = Path.of(opts.get("unmatched")).toAbsolutePath().normalize();
+            Files.createDirectories(out.getParent());
+            Files.write(out, result.stats().feUnmatchedCalls);
+            System.out.println("매칭 실패 호출 " + result.stats().feUnmatchedCalls.size() + "건 저장: " + out);
+        }
+
         if (opts.containsKey("out")) {
             Path out = Path.of(opts.get("out")).toAbsolutePath().normalize();
             writeJson(out, project, result);
@@ -135,6 +142,9 @@ public final class EngineCli {
         out.printf ("  FE→BE 매칭 %d / %d  (모호 %d)   매칭률 %s   %s%n",
                 s.feEndpointsMatched, s.feEndpointsConsidered, s.feEndpointsAmbiguous,
                 pct(s.getEndpointMatchRate()), gate(s.getEndpointMatchRate(), 0.85));
+        out.printf ("  매칭 실패 %d  (백엔드에 컨트롤러 없음 %d / 메서드 없음 %d)   빈 URL 제외 %d%n",
+                s.feEndpointsUnmatched, s.feEndpointsNoController, s.feEndpointsNoMethod, s.feEmptyCalls);
+        out.printf ("  범위 안 매칭률 %s  (컨트롤러가 없는 호출 제외)%n", pct(s.getInScopeEndpointMatchRate()));
         out.printf ("  REQUESTS 엣지 %d   (%d ms)%n", s.feRequestEdges, s.feElapsedMs);
 
         if (result.changes() != null) {
@@ -350,6 +360,7 @@ public final class EngineCli {
                   --compare   비교 대상 ref (생략하면 작업 트리)
                   --threshold confidence 절단 임계값 (기본 0.15)
                   --data-coupling false 로 주면 Phase C 를 끈다 (대조군)
+                  --unmatched FE→BE 매칭에 실패한 호출 목록을 저장할 경로
                   --seed      노드 키에 이 문자열이 들어간 선언을 변경으로 간주
                   --help      이 도움말
                 """);

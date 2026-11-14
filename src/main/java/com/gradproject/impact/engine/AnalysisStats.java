@@ -1,5 +1,10 @@
 package com.gradproject.impact.engine;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * 분석 파이프라인 전체가 공유하는 지표.
  * 주차별 게이트 판정과 논문의 커버리지 표에 그대로 쓴다
@@ -71,9 +76,17 @@ public final class AnalysisStats {
     public int feEndpointsMatched;
     public int feEndpointsUnmatched;
     public int feEndpointsAmbiguous;
+    /** 매칭 실패 중 상위 경로(컨트롤러)부터 백엔드에 없는 호출. 백엔드가 분석 범위 밖이거나 삭제됨. */
+    public int feEndpointsNoController;
+    /** 매칭 실패 중 컨트롤러는 있으나 그 메서드가 없는 호출. 프런트가 없는 API 를 부른다. */
+    public int feEndpointsNoMethod;
+    /** 매칭 실패한 호출 "METHOD 정규화경로	원래경로	파일:줄" (실패 유형 분석용, 저장하지 않음). */
+    @JsonIgnore
+    public final List<String> feUnmatchedCalls = new ArrayList<>();
     public int feRequestEdges;
     public int feStaticCalls;
     public int feExternalCalls;
+    public int feEmptyCalls;
 
     // ── W5 : 변경 분석 ────────────────────────────────────────────────
     public int changedRepositories;
@@ -103,6 +116,15 @@ public final class AnalysisStats {
     /** FE 호출 중 백엔드 endpoint 에 연결된 비율. 문서 4.9 의 목표 85%. */
     public double getEndpointMatchRate() {
         return feEndpointsConsidered == 0 ? 0.0 : (double) feEndpointsMatched / feEndpointsConsidered;
+    }
+
+    /**
+     * 분석 범위 안 매칭률. 상위 경로부터 백엔드에 없는 호출(분석 대상 밖 서비스)을 분모에서 뺀다.
+     * 정적 파일·외부 URL 을 빼는 것과 같은 이유다. 원래 지표({@link #getEndpointMatchRate})와 함께 보고한다.
+     */
+    public double getInScopeEndpointMatchRate() {
+        int denom = feEndpointsConsidered - feEndpointsNoController;
+        return denom <= 0 ? 0.0 : (double) feEndpointsMatched / denom;
     }
 
     /** FE 호출 중 URL 문자열을 확정한 비율. 문서 4.9 의 목표 70%. */

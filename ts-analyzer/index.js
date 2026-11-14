@@ -60,6 +60,8 @@ const STATIC_EXTENSIONS = /\.(json|txt|csv|xml|html?|md|ya?ml|svg|png|jpe?g|gif|
  * 실측: 저장소 B 의 FE 호출 1,095건 중 223건이 정적 JSON, 9건이 외부 URL 이었다.
  */
 function classify(urlPath) {
+  // `axios.get('')` 같은 빈 URL. 화면 틀만 잡아 둔 더미 저장소에서 나온다 (저장소 B 7건). 백엔드 호출이 아니다.
+  if (urlPath.trim() === '') return 'EMPTY';
   if (/^https?:/i.test(urlPath) || urlPath.startsWith('//')) return 'EXTERNAL';
   if (STATIC_EXTENSIONS.test(urlPath.split('?')[0])) return 'STATIC';
   return 'API';
@@ -76,7 +78,7 @@ class FrontendAnalyzer {
     this.stats = {
       files: 0, functions: 0, components: 0, screens: 0,
       importEdges: 0, callEdges: 0, renderEdges: 0,
-      apiCallsFound: 0, apiCallsStatic: 0, apiCallsExternal: 0,
+      apiCallsFound: 0, apiCallsStatic: 0, apiCallsExternal: 0, apiCallsEmpty: 0,
       urlLiteral: 0, urlTemplate: 0, urlFolded: 0, urlIndexed: 0, urlUnknown: 0,
     };
     /** 파일별 import 색인: relPath -> Map(localName -> {module, imported}) */
@@ -543,6 +545,7 @@ class FrontendAnalyzer {
         this.apiCalls.push({ fromKey, ...api });
         if (api.kind === 'STATIC') this.stats.apiCallsStatic++;
         else if (api.kind === 'EXTERNAL') this.stats.apiCallsExternal++;
+        else if (api.kind === 'EMPTY') this.stats.apiCallsEmpty++;
         else this.stats.apiCallsFound++;
         continue;
       }

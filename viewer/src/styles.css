@@ -456,3 +456,26 @@ input[type='checkbox']:checked::after { opacity: 1; }
 input[type='checkbox']:checked:hover { background: #0b3a99; border-color: #0b3a99; }
 input[type='checkbox']:focus-visible { outline: 2px solid var(--primary-soft); outline-offset: 2px; }
 input[type='checkbox']:disabled { opacity: 0.45; cursor: default; }
+
+/* ── 라디오 : 18×18 원, 고르면 파랑으로 채우고 흰 점 (체크박스와 같은 규칙) ── */
+input[type='radio'] {
+  -webkit-appearance: none; appearance: none; width: 18px; height: 18px; margin: 0; flex-shrink: 0; box-sizing: border-box;
+  border: 1.5px solid var(--steel); border-radius: 50%; background: var(--paper);
+  display: inline-grid; place-content: center; cursor: pointer; vertical-align: middle;
+  transition: background 0.12s, border-color 0.12s;
+}
+input[type='radio']::after { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--paper); opacity: 0; }
+input[type='radio']:hover { border-color: var(--graphite); }
+input[type='radio']:checked { background: var(--primary); border-color: var(--primary); }
+input[type='radio']:checked::after { opacity: 1; }
+input[type='radio']:checked:hover { background: #0b3a99; border-color: #0b3a99; }
+input[type='radio']:focus-visible { outline: 2px solid var(--primary-soft); outline-offset: 2px; }
+input[type='radio']:disabled { opacity: 0.45; cursor: default; }
+
+/* ── 알약 : 내용(글자 · 아이콘)을 가로·세로 가운데, 안쪽 여백을 넉넉히 ── */
+.main-tabs button { padding: 9px 20px; line-height: 1; justify-content: center; gap: 6px; }
+.sub-tabs button { padding: 8px 18px; line-height: 1; justify-content: center; gap: 6px; }
+.main-tabs button .icon, .sub-tabs button .icon { margin-right: 0; vertical-align: 0; }
+.kind-tag { display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 4px 12px; line-height: 1.2; }
+.kind-tag .icon { margin-right: 0; vertical-align: 0; }
+.grade, .status { display: inline-flex; align-items: center; justify-content: center; padding: 4px 12px; line-height: 1.2; border-radius: 9999px; }

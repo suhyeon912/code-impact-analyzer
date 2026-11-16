@@ -446,10 +446,12 @@ input[type='checkbox'] {
   display: inline-grid; place-content: center; cursor: pointer; vertical-align: middle;
   transition: background 0.12s, border-color 0.12s;
 }
-/* 체크 표시 : 다른 아이콘과 같은 Material Symbols Rounded 의 check (끝이 둥근 선), 상자보다 작게 14px */
+/* 체크 표시 : 끝이 둥근 체크(check.svg)를 마스크로 그린다. 글꼴 기준선에 따라 위아래로 밀리지 않고
+   상자 정가운데(12px, 상자 18px)에 놓인다. 모양은 Material Symbols Rounded 의 check 와 같은 계열 */
 input[type='checkbox']::after {
-  content: 'check'; font-family: 'Material Symbols Rounded'; font-size: 14px; line-height: 1; color: var(--paper);
-  font-feature-settings: 'liga'; font-variation-settings: 'FILL' 0, 'wght' 700, 'GRAD' 0, 'opsz' 20; opacity: 0;
+  content: ''; width: 12px; height: 12px; background: var(--paper);
+  -webkit-mask: url('./check.svg') center / contain no-repeat; mask: url('./check.svg') center / contain no-repeat;
+  opacity: 0;
 }
 input[type='checkbox']:hover { border-color: var(--graphite); }
 input[type='checkbox']:checked { background: var(--primary); border-color: var(--primary); }

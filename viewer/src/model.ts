@@ -92,3 +92,46 @@ export function refLabel(ref: string | undefined) {
   if (!ref || ref === 'WORKTREE') return '작업 트리';
   return /^[0-9a-f]{40}$/.test(ref) ? ref.substring(0, 7) : ref;
 }
+
+/**
+ * 데이터 결합 노드가 어느 공유 SQL 에서 재전파를 시작했는지 (경로에서 두 번째 CHANGED 단계).
+ * 같은 SQL 에서 시작한 노드는 함께 보이거나 함께 숨겨진다.
+ */
+export function coupledSqlOf(n: Impacted): string | undefined {
+  return n.evidencePath.find((s, i) => i > 0 && s.relation === 'CHANGED')?.nodeKey;
+}
+
+/**
+ * 데이터 결합 대상을 공유 SQL 상위 N 개로 줄인다. 엔진의 maxCoupledSql 과 같은 기준(시작 신뢰도 순).
+ * 14주차 민감도 분석에서 Precision·Recall 을 실제로 조절하는 손잡이가 이 값이었다 (docs/12 12.5.2).
+ * topN 이 0 이면 전체.
+ */
+export function limitCoupled(coupled: Impacted[], topN: number): Impacted[] {
+  if (!topN) return coupled;
+  const start = new Map<string, number>();
+  for (const n of coupled) {
+    const sql = coupledSqlOf(n);
+    if (!sql) continue;
+    const conf = n.evidencePath.find((s) => s.nodeKey === sql)?.confidence ?? n.confidence;
+    start.set(sql, Math.max(start.get(sql) ?? 0, conf));
+  }
+  const keep = new Set([...start.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, topN).map(([k]) => k));
+  return coupled.filter((n) => keep.has(coupledSqlOf(n) ?? ''));
+}
+
+/** 서버 RiskScorer.combine 과 같은 식 : 측정 가능한 하위 점수만 가중 평균. */
+export function combineRisk(subScores: { name: string; value: number; measurable: boolean }[], weights: Record<string, number>) {
+  let sum = 0, weighted = 0;
+  for (const s of subScores) {
+    if (!s.measurable) continue;
+    const w = weights[s.name] ?? 0;
+    sum += w;
+    weighted += w * s.value;
+  }
+  return sum === 0 ? 0 : Math.round((weighted / sum) * 10) / 10;
+}
+
+/** 서버 RiskScore.levelOf 와 같은 경계. */
+export function riskLevel(total: number) {
+  return total <= 30 ? 'LOW' : total <= 60 ? 'MEDIUM' : total <= 80 ? 'HIGH' : 'CRITICAL';
+}

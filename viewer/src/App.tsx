@@ -9,63 +9,84 @@ import { TestSupportView } from './components/TestSupportView';
 import { CompareView } from './components/CompareView';
 import { HistoryView } from './components/HistoryView';
 import { DashboardView } from './components/DashboardView';
+import { type AnalysisTab, type Route, formatRoute, parseRoute } from './route';
 
 // 서버에 연결되지 않을 때 보여 주는 예제 데이터 (엔진 CLI 가 내보낸 JSON)
 const SAMPLES = [
   { id: 'sample:default', label: '예제 · 기본 분석', file: 'data/sample-default.json' },
   { id: 'sample:control', label: '예제 · 대조군 (데이터 결합 끔)', file: 'data/sample-control.json' },
 ];
-const TABS = [
-  { id: 'dashboard', label: '대시보드' },
-  { id: 'compare', label: '저장소 · 비교' },
-  { id: 'report', label: '영향 보고' },
-  { id: 'graph', label: '의존 그래프' },
-  { id: 'changes', label: '변경사항' },
-  { id: 'tests', label: '테스트 지원' },
-  { id: 'history', label: '분석 이력' },
-] as const;
-type Tab = (typeof TABS)[number]['id'];
 
-/** 선택한 데이터 출처. api:<id> = 서버의 분석 결과, sample:* = 예제 JSON, file = 불러온 파일 */
-type Source = string;
+/** 위 단 : 전체 메뉴. 분석 결과를 고르면 아래 단에 그 분석의 화면 4개가 열린다 (2차 UI 개선). */
+const MAIN_TABS = [
+  { view: 'dashboard', label: '대시보드' },
+  { view: 'compare', label: '새 분석' },
+  { view: 'history', label: '분석 이력' },
+  { view: 'analysis', label: '분석 결과' },
+] as const;
+const ANALYSIS_TABS: { tab: AnalysisTab; label: string }[] = [
+  { tab: 'report', label: '영향 보고' },
+  { tab: 'graph', label: '의존 그래프' },
+  { tab: 'changes', label: '변경사항' },
+  { tab: 'tests', label: '테스트 지원' },
+];
 
 export function App() {
   const [analyses, setAnalyses] = useState<AnalysisListItem[]>([]);
   const [serverUp, setServerUp] = useState<boolean | null>(null);
-  const [source, setSource] = useState<Source>('');
+  const [route, setRoute] = useState<Route>(() => parseRoute(window.location.hash));
+  const [lastSource, setLastSource] = useState<string>('');   // "분석 결과" 탭을 눌렀을 때 열 분석
   const [uploaded, setUploaded] = useState<AnalysisOutput | null>(null);
   const [out, setOut] = useState<AnalysisOutput | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [tab, setTab] = useState<Tab>('dashboard');   // 서버가 없으면 영향 보고(예제)로 시작
 
-  // 분석 이력을 읽는다. 서버가 없으면 예제 데이터로 시작한다.
+  // 주소(#/...)와 화면 상태를 맞춘다. 새로고침·뒤로 가기·링크 공유가 되게 하기 위함이다.
+  const go = useCallback((next: Route) => {
+    const hash = formatRoute(next);
+    if (window.location.hash !== hash) window.location.hash = hash;
+    setRoute(next);
+  }, []);
+  useEffect(() => {
+    const onHash = () => setRoute(parseRoute(window.location.hash));
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+
+  // 분석 목록을 읽는다. 서버가 없으면 예제 데이터로 시작한다.
   const refresh = useCallback(async (select?: number) => {
     try {
       const list = await listAnalyses();
       setAnalyses(list);
       setServerUp(true);
-      const done = list.filter((a) => a.status.startsWith('COMPLETED'));
-      setSource((cur) => (select ? `api:${select}` : cur || (done[0] ? `api:${done[0].id}` : SAMPLES[0].id)));
+      const done = list.find((a) => a.status.startsWith('COMPLETED'));
+      setLastSource((cur) => (select ? `api:${select}` : cur || (done ? `api:${done.id}` : SAMPLES[0].id)));
     } catch {
       setServerUp(false);
-      setTab((t) => (t === 'dashboard' || t === 'compare' || t === 'history' ? 'report' : t));
-      setSource((cur) => cur || SAMPLES[0].id);
+      setLastSource((cur) => cur || SAMPLES[0].id);
+      setRoute((r) => (r.view === 'analysis' ? r : { view: 'analysis', source: SAMPLES[0].id, tab: 'report' }));
     }
   }, []);
   useEffect(() => { refresh(); }, [refresh]);
+
+  const source = route.view === 'analysis' ? route.source || lastSource : '';
+  const tab: AnalysisTab = route.view === 'analysis' ? route.tab : 'report';
+  useEffect(() => { if (source) setLastSource(source); }, [source]);
 
   useEffect(() => {
     if (!source) return;
     if (source === 'file') { setOut(uploaded); return; }
     setLoading(true);
     setError(null);
+    const sample = SAMPLES.find((s) => s.id === source);
     const load: Promise<AnalysisOutput> = source.startsWith('api:')
       ? loadAnalysis(Number(source.slice(4)))
-      : fetch(SAMPLES.find((s) => s.id === source)!.file).then((r) => {
-          if (!r.ok) throw new Error(`예제 데이터를 읽지 못했습니다 (${r.status})`);
-          return r.json();
-        });
+      : sample
+        ? fetch(sample.file).then((r) => {
+            if (!r.ok) throw new Error(`예제 데이터를 읽지 못했습니다 (${r.status})`);
+            return r.json();
+          })
+        : Promise.reject(new Error('주소의 분석을 찾을 수 없습니다.'));
     load.then(setOut)
       .catch((e) => { setOut(null); setError(e instanceof ApiError || e instanceof Error ? e.message : String(e)); })
       .finally(() => setLoading(false));
@@ -77,35 +98,37 @@ export function App() {
     if (!file) return;
     try {
       setUploaded(JSON.parse(await file.text()));
-      setSource('file');
+      go({ view: 'analysis', source: 'file', tab: 'report' });
     } catch {
       setError('엔진이 출력한 JSON 파일이 아닙니다.');
     }
   };
 
-  // 대시보드·이력에서 고른 분석의 영향 보고를 연다
-  const open = (id: number) => { setSource(`api:${id}`); setTab('report'); };
-
-  // 저장소·비교 화면에서 분석이 끝나면 그 결과를 연다
-  const finished = (id: number) => {
-    refresh(id);
-    setTab('report');
-  };
+  const openAnalysis = (id: number, t: AnalysisTab = 'report') => go({ view: 'analysis', source: `api:${id}`, tab: t });
+  const finished = (id: number) => { refresh(id); openAnalysis(id); };
 
   const completed = analyses.filter((a) => a.status.startsWith('COMPLETED'));
   const repo = out?.changes?.repositories[0];
   return (
     <div className="app">
       <header className="top">
-        <div className="brand">Code Impact Analyzer</div>
-        {out && (
-          <div className="context" title={repo ? `${repoName(out)} · ${refLabel(repo.baseRef)} → ${refLabel(repo.compareRef)}` : repoName(out)}>
-            <strong>{repoName(out)}</strong>
-            {repo && <span className="muted">{refLabel(repo.baseRef)} → {refLabel(repo.compareRef)} · {shortSha(repo.baseSha)}..{shortSha(repo.compareSha)}</span>}
-          </div>
-        )}
-        <div className="source">
-          <select value={source} onChange={(e) => setSource(e.target.value)}>
+        <a className="brand" href="#/dashboard">Code Impact Analyzer</a>
+        <nav className="main-tabs">
+          {MAIN_TABS.map((t) => (
+            <button key={t.view} className={route.view === t.view ? 'active' : ''}
+                    disabled={t.view !== 'analysis' && !serverUp}
+                    onClick={() => go(t.view === 'analysis'
+                      ? { view: 'analysis', source: lastSource, tab: 'report' }
+                      : { view: t.view })}>
+              {t.label}
+            </button>
+          ))}
+        </nav>
+      </header>
+
+      {route.view === 'analysis' && (
+        <div className="sub-bar">
+          <select value={source} onChange={(e) => go({ view: 'analysis', source: e.target.value, tab })} aria-label="분석 선택">
             {completed.length > 0 && (
               <optgroup label="분석 결과 (서버)">
                 {completed.map((a) => (
@@ -120,29 +143,41 @@ export function App() {
             </optgroup>
             {uploaded && <option value="file">불러온 파일</option>}
           </select>
-          {serverUp && <button className="btn" onClick={() => setTab('compare')}>새 분석</button>}
-          <label className="btn btn-ghost">결과 파일 열기
+          {out && (
+            <div className="context" title={repo ? `${repoName(out)} · ${refLabel(repo.baseRef)} → ${refLabel(repo.compareRef)}` : repoName(out)}>
+              <strong>{repoName(out)}</strong>
+              {repo && <span className="muted">{refLabel(repo.baseRef)} → {refLabel(repo.compareRef)} · {shortSha(repo.baseSha)}..{shortSha(repo.compareSha)}</span>}
+            </div>
+          )}
+          <nav className="tabs sub-tabs">
+            {ANALYSIS_TABS.map((t) => (
+              <button key={t.tab} className={tab === t.tab ? 'active' : ''} onClick={() => go({ view: 'analysis', source, tab: t.tab })}>{t.label}</button>
+            ))}
+          </nav>
+          <label className="btn btn-ghost file-open" title="엔진 CLI 가 내보낸 결과 JSON 을 엽니다">파일 열기
             <input type="file" accept=".json" hidden onChange={(e) => openFile(e.target.files?.[0])} />
           </label>
         </div>
-      </header>
-      <nav className="tabs">
-        {TABS.map((t) => <button key={t.id} className={tab === t.id ? 'active' : ''} onClick={() => setTab(t.id)}>{t.label}</button>)}
-      </nav>
+      )}
+
       <main>
         {serverUp === false && (
           <div className="banner muted">분석 서버에 연결되지 않아 예제 데이터를 보여 줍니다. 서버를 켜면 새 분석과 분석 이력을 쓸 수 있습니다.</div>
         )}
-        {error && <div className="banner warn">{error}</div>}
-        {tab === 'dashboard' ? (
-          <DashboardView serverUp={!!serverUp} onOpen={open} onNew={() => setTab('compare')} />
-        ) : tab === 'compare' ? (
+        {error && route.view === 'analysis' && <div className="banner warn">{error}</div>}
+        {route.view === 'dashboard' ? (
+          <DashboardView serverUp={!!serverUp} onOpen={openAnalysis} onNew={() => go({ view: 'compare' })} />
+        ) : route.view === 'compare' ? (
           <CompareView serverUp={!!serverUp} onFinished={finished} />
-        ) : tab === 'history' ? (
-          <HistoryView serverUp={!!serverUp} current={source} onOpen={open} onChanged={() => refresh()} />
+        ) : route.view === 'history' ? (
+          <HistoryView serverUp={!!serverUp} current={lastSource} onOpen={openAnalysis} onChanged={() => refresh()} />
         ) : loading ? <p className="muted">불러오는 중…</p> : !out ? null : (
           <>
-            {tab === 'report' && <ImpactReport key={source} out={out} nodes={nodes} onNavigate={setTab} />}
+            {tab === 'report' && (
+              <ImpactReport key={source} out={out} nodes={nodes}
+                            analysisId={source.startsWith('api:') ? Number(source.slice(4)) : undefined}
+                            onNavigate={(t) => go({ view: 'analysis', source, tab: t })} />
+            )}
             {tab === 'graph' && <GraphView key={source} out={out} nodes={nodes} />}
             {tab === 'changes' && <ChangesView out={out} />}
             {tab === 'tests' && <TestSupportView key={source} out={out} nodes={nodes} />}

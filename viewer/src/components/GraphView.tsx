@@ -2,17 +2,21 @@ import { useMemo, useState } from 'react';
 import { Background, Controls, MarkerType, ReactFlow, type Edge, type Node, type NodeProps, Handle, Position } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import type { AnalysisOutput, GraphNode, Impacted, Kind } from '../types';
-import { KIND_LABEL, LAYERS, LAYER_LABEL, displayName, isCouplingRelation, layerOf, location, type Layer } from '../model';
+import { KIND_LABEL, LAYERS, LAYER_LABEL, displayName, isCouplingRelation, layerOf, limitCoupled, location, type Layer } from '../model';
 import { EvidencePath } from './EvidencePath';
 
 const KIND_ORDER: Kind[] = ['CHANGED', 'CODE_IMPACT', 'DATA_COUPLED', 'DATA_FOOTPRINT'];
 const COL_W = 250, ROW_H = 110, LANE_X = -190;
+/** 이보다 많으면 읽을 수 없으므로 필터를 권한다 (docs/10 10.3 maxNodes=150). */
+const MAX_READABLE = 150;
+/** 노드 글자를 읽을 수 있는 최소 배율. */
+const READABLE_ZOOM = 0.7;
 
-type ImpactNodeData = { label: string; type: string; kind?: Kind; conf?: number; layer: Layer };
+type ImpactNodeData = { label: string; type: string; kind?: Kind; conf?: number; layer: Layer; focused?: boolean };
 
 function ImpactNode({ data }: NodeProps<Node<ImpactNodeData>>) {
   return (
-    <div className={`fnode ${data.kind ? `fk-${data.kind}` : 'fk-PATH'}`}>
+    <div className={`fnode ${data.kind ? `fk-${data.kind}` : 'fk-PATH'} ${data.focused ? 'focused' : ''}`}>
       <Handle type="target" position={Position.Top} />
       <div className="fnode-name">{data.kind === 'CHANGED' && '★ '}{data.label}</div>
       <div className="fnode-meta">
@@ -33,10 +37,16 @@ const nodeTypes = { impact: ImpactNode, lane: LaneNode };
 /**
  * 계층형 의존 그래프. 영향 노드와 그 증거 경로만 그린다 (전체 그래프를 그리면 화면이 멈춘다 — docs/10 10.3).
  * 실선 = 코드 경로, 점선 = 데이터 결합.
+ *
+ * 2차 UI 개선 : 읽을 수 있는 최소 배율, 계층 필터, 데이터 결합 상위 N, 더블클릭 포커스(그 노드를 지나는 경로만),
+ * 노드 수 상한 안내, 위 계층 이웃의 평균 위치로 열 순서를 정해 선 교차를 줄인다.
  */
 export function GraphView({ out, nodes }: { out: AnalysisOutput; nodes: Map<string, GraphNode> }) {
   const [minConf, setMinConf] = useState(0.15);
+  const [topN, setTopN] = useState(0);
   const [kinds, setKinds] = useState<Record<Kind, boolean>>({ CHANGED: true, CODE_IMPACT: true, DATA_COUPLED: true, DATA_FOOTPRINT: true });
+  const [hiddenLayers, setHiddenLayers] = useState<Set<Layer>>(new Set());
+  const [focus, setFocus] = useState<string | null>(null);
   const [selected, setSelected] = useState<Impacted | undefined>();
   const [showIsolated, setShowIsolated] = useState(false);
 
@@ -49,8 +59,16 @@ export function GraphView({ out, nodes }: { out: AnalysisOutput; nodes: Map<stri
     return best;
   }, [out]);
 
-  const { flowNodes, flowEdges, counts } = useMemo(() => {
-    const visible = [...impacted.values()].filter((n) => kinds[n.kind] && (n.kind === 'CHANGED' || n.confidence >= minConf));
+  const layerKey = (key: string) => layerOf(key, impacted.get(key)?.nodeType ?? nodes.get(key)?.type ?? 'UNKNOWN', nodes);
+
+  const { flowNodes, flowEdges, counts, presentLayers } = useMemo(() => {
+    const all = [...impacted.values()];
+    const keepCoupled = new Set(limitCoupled(all.filter((n) => n.kind === 'DATA_COUPLED'), topN).map((n) => n.nodeKey));
+    let visible = all.filter((n) => kinds[n.kind] && (n.kind === 'CHANGED' || n.confidence >= minConf)
+      && (n.kind !== 'DATA_COUPLED' || keepCoupled.has(n.nodeKey)));
+    // 포커스 : 그 노드를 경로에 포함하는 대상(과 그 노드 자신의 경로)만 남긴다
+    if (focus) visible = visible.filter((n) => n.nodeKey === focus || n.evidencePath.some((s) => s.nodeKey === focus));
+
     const keys = new Set<string>();
     const edgeMap = new Map<string, Edge>();
     for (const n of visible) {
@@ -68,53 +86,82 @@ export function GraphView({ out, nodes }: { out: AnalysisOutput; nodes: Map<stri
         edgeMap.set(id, {
           id, source: from, target: s.nodeKey,
           label: labeled ? (coupling ? '데이터 결합' : '테이블 쓰기') : undefined,
-          labelStyle: { fontSize: 11, fill: coupling ? '#b3262b' : '#3d3d3d', fontWeight: 700 },
+          labelStyle: { fontSize: 12, fill: coupling ? '#b3262b' : '#3d3d3d', fontWeight: 700 },
           labelBgStyle: { fill: '#fff' },
           style: { stroke: coupling ? '#b3262b' : '#636363', strokeWidth: 1 + s.confidence * 1.5, strokeDasharray: coupling ? '6 4' : undefined },
           markerEnd: { type: MarkerType.ArrowClosed, color: coupling ? '#b3262b' : '#636363' },
         });
       });
     }
+    const presentLayers = new Set([...keys].map(layerKey));
     // 이어진 선이 없는 변경 노드(예: 필드 추가로 승격된 accessor)는 기본으로 숨긴다.
     const linked = new Set([...edgeMap.values()].flatMap((e) => [e.source, e.target]));
-    const shown = [...keys].filter((k) => showIsolated || linked.has(k));
+    const shown = [...keys].filter((k) => (showIsolated || linked.has(k)) && !hiddenLayers.has(layerKey(k)));
+    const shownSet = new Set(shown);
 
     // 왼쪽 = 변경 코드의 체인(코드 영향·데이터 발자국), 오른쪽 = 데이터 결합으로 도달한 체인.
     // 두 체인이 공유 테이블에서 만나는 구조가 한눈에 보이도록 열을 나눈다 (docs/10 10.3).
     const left = new Map<Layer, string[]>(), right = new Map<Layer, string[]>();
     for (const key of shown) {
-      const type = impacted.get(key)?.nodeType ?? nodes.get(key)?.type ?? 'UNKNOWN';
-      const layer = layerOf(key, type, nodes);
       const side = impacted.get(key)?.kind === 'DATA_COUPLED' ? right : left;
+      const layer = layerKey(key);
       side.set(layer, [...(side.get(layer) ?? []), key]);
     }
+
+    // 열 순서 : 이미 배치한 이웃(위 계층)의 평균 열 위치 순. 이름순보다 선이 덜 엇갈린다.
+    const neighbors = new Map<string, string[]>();
+    for (const e of edgeMap.values()) {
+      if (!shownSet.has(e.source) || !shownSet.has(e.target)) continue;
+      neighbors.set(e.source, [...(neighbors.get(e.source) ?? []), e.target]);
+      neighbors.set(e.target, [...(neighbors.get(e.target) ?? []), e.source]);
+    }
+    const column = new Map<string, number>();
+    const order = (list: string[] | undefined) => {
+      if (!list) return [];
+      const score = (k: string) => {
+        const placed = (neighbors.get(k) ?? []).map((n) => column.get(n)).filter((c): c is number => c !== undefined);
+        return placed.length ? placed.reduce((a, b) => a + b, 0) / placed.length : Number.MAX_SAFE_INTEGER;
+      };
+      return [...list].sort((a, b) => score(a) - score(b) || a.localeCompare(b));
+    };
+
     const leftWidth = Math.max(1, ...[...left.values()].map((l) => l.length));
     const rightX = leftWidth * COL_W + 140;
-    const place = (list: string[] | undefined, x0: number, y: number, layer: Layer, out: Node[]) => {
-      [...(list ?? [])].sort().forEach((key, col) => {
+    const flowNodes: Node[] = [];
+    const place = (list: string[], x0: number, y: number, layer: Layer) => {
+      list.forEach((key, col) => {
+        column.set(key, x0 / COL_W + col);
         const imp = impacted.get(key);
         const g = nodes.get(key);
-        out.push({
+        flowNodes.push({
           id: key, type: 'impact', position: { x: x0 + col * COL_W, y },
-          data: { label: displayName(key, imp?.name ?? g?.name ?? key, nodes), type: imp?.nodeType ?? g?.type ?? '', kind: imp?.kind, conf: imp?.confidence, layer },
+          data: { label: displayName(key, imp?.name ?? g?.name ?? key, nodes), type: imp?.nodeType ?? g?.type ?? '', kind: imp?.kind, conf: imp?.confidence, layer, focused: key === focus },
         });
       });
     };
-    const flowNodes: Node[] = [];
     let row = 0;
     for (const layer of LAYERS) {
       if (!left.has(layer) && !right.has(layer)) continue;
       const y = row * ROW_H;
       flowNodes.push({ id: `lane-${layer}`, type: 'lane', position: { x: LANE_X, y: y + 8 }, data: { label: LAYER_LABEL[layer] }, draggable: false, selectable: false });
-      place(left.get(layer), 0, y, layer, flowNodes);
-      place(right.get(layer), rightX, y, layer, flowNodes);
+      place(order(left.get(layer)), 0, y, layer);
+      place(order(right.get(layer)), rightX, y, layer);
       row++;
     }
-    const counts = { nodes: shown.length, hidden: keys.size - shown.length, coupled: visible.filter((n) => n.kind === 'DATA_COUPLED').length };
-    return { flowNodes, flowEdges: [...edgeMap.values()], counts };
-  }, [impacted, nodes, minConf, kinds, showIsolated]);
+    const counts = { nodes: shown.length, hidden: [...keys].filter((k) => !linked.has(k)).length, coupled: visible.filter((n) => n.kind === 'DATA_COUPLED').length };
+    const flowEdges = [...edgeMap.values()].filter((e) => shownSet.has(e.source) && shownSet.has(e.target));
+    return { flowNodes, flowEdges, counts, presentLayers };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [impacted, nodes, minConf, topN, kinds, hiddenLayers, focus, showIsolated]);
 
   if (!out.impact) return <p className="muted">영향 분석 결과가 없습니다.</p>;
+
+  const toggleLayer = (l: Layer) => {
+    const next = new Set(hiddenLayers);
+    if (next.has(l)) next.delete(l); else next.add(l);
+    setHiddenLayers(next);
+  };
+  const focusNode = focus ? impacted.get(focus) ?? undefined : undefined;
 
   return (
     <div className="graph-wrap">
@@ -129,19 +176,51 @@ export function GraphView({ out, nodes }: { out: AnalysisOutput; nodes: Map<stri
             <span className={`kind-tag kind-${k}`}>{KIND_LABEL[k]}</span>
           </label>
         ))}
+        <label>
+          <select value={topN} onChange={(e) => setTopN(Number(e.target.value))} aria-label="데이터 결합 범위">
+            <option value={0}>데이터 결합 전체</option>
+            {[1, 3, 5, 10].map((n) => <option key={n} value={n}>공유 SQL 상위 {n}개</option>)}
+          </select>
+        </label>
         <label className="check">
           <input type="checkbox" checked={showIsolated} onChange={(e) => setShowIsolated(e.target.checked)} />
           연결 없는 노드 {counts.hidden > 0 && !showIsolated ? `(${counts.hidden})` : ''}
         </label>
         <span className="muted">노드 {counts.nodes} · 데이터 결합 {counts.coupled}</span>
         <span className="legend"><b>★</b> 변경 <i className="solid" /> 코드 경로 <i className="dashed" /> 데이터 결합</span>
+        <div className="layer-filter">
+          <span className="muted">계층</span>
+          {LAYERS.filter((l) => presentLayers.has(l)).map((l) => (
+            <label key={l} className="check">
+              <input type="checkbox" checked={!hiddenLayers.has(l)} onChange={() => toggleLayer(l)} />{LAYER_LABEL[l]}
+            </label>
+          ))}
+        </div>
       </div>
+      {counts.nodes > MAX_READABLE && (
+        <div className="banner">노드가 {counts.nodes}개라 한 화면에서 읽기 어렵습니다. 최소 신뢰도를 올리거나 데이터 결합 범위·계층을 줄이고, 노드를 더블클릭해 한 경로만 보십시오.</div>
+      )}
+      {focus && (
+        <div className="banner focus-banner">
+          <span><b>{focusNode ? displayName(focus, focusNode.name, nodes) : focus}</b> 을(를) 지나는 경로만 보는 중</span>
+          <button className="btn" onClick={() => setFocus(null)}>전체 보기</button>
+        </div>
+      )}
       <div className="graph-body">
         <div className="graph-canvas">
           <ReactFlow
-            nodes={flowNodes} edges={flowEdges} nodeTypes={nodeTypes} fitView minZoom={0.2}
-            nodesConnectable={false} proOptions={{ hideAttribution: true }}
+            key={`${focus ?? ''}|${counts.nodes}`}
+            nodes={flowNodes} edges={flowEdges} nodeTypes={nodeTypes}
+            minZoom={0.2}
+            onInit={(rf) => setTimeout(() => {
+              // 한 화면에 다 넣으면 글자를 읽을 수 없을 때는 읽을 수 있는 배율로 왼쪽 위(계층 이름·변경 지점)부터 보여 준다
+              Promise.resolve(rf.fitView({ padding: 0.12, maxZoom: 1.1 })).then(() => {
+                if (rf.getZoom() < READABLE_ZOOM) rf.setViewport({ x: -LANE_X * READABLE_ZOOM + 16, y: 24, zoom: READABLE_ZOOM });
+              });
+            }, 50)}
+            nodesConnectable={false} proOptions={{ hideAttribution: true }} zoomOnDoubleClick={false}
             onNodeClick={(_, node) => setSelected(impacted.get(node.id))}
+            onNodeDoubleClick={(_, node) => { if (!node.id.startsWith('lane-')) setFocus(node.id); }}
           >
             <Background gap={24} color="#e8e8e8" />
             <Controls showInteractive={false} />
@@ -153,8 +232,9 @@ export function GraphView({ out, nodes }: { out: AnalysisOutput; nodes: Map<stri
             <>
               <p className="muted">{location(selected.nodeKey, nodes)} · 깊이 {selected.depth}</p>
               <EvidencePath target={selected} nodes={nodes} />
+              <button className="link" onClick={() => setFocus(selected.nodeKey)}>이 노드를 지나는 경로만 보기</button>
             </>
-          ) : <p className="muted empty">노드를 누르면 영향 경로를 보여줍니다.</p>}
+          ) : <p className="muted empty">노드를 누르면 영향 경로를, 더블클릭하면 그 노드를 지나는 경로만 보여줍니다.</p>}
         </aside>
       </div>
     </div>

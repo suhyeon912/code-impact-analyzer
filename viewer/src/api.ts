@@ -216,3 +216,8 @@ interface ApiChangedFile {
 }
 
 const isSource = (p: string) => /\.(java|xml|ts|tsx|js|jsx)$/.test(p);
+
+/** 가중치만 바꿔 총점을 다시 계산한다 (docs/09-api.md 9.7). 저장하지 않는다. 가중치 합은 1 이어야 한다. */
+export const recalculateRisk = (id: number, weights: Record<string, number>) =>
+  call<{ total: number; level: string; weights: Record<string, number> }>(`/analyses/${id}/risk/recalculate`,
+    { method: 'POST', body: JSON.stringify({ weights }) });

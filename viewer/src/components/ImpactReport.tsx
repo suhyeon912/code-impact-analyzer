@@ -1,6 +1,8 @@
 import { Fragment, useMemo, useState } from 'react';
 import type { AnalysisOutput, GraphNode, Impacted, Kind } from '../types';
-import { KIND_HINT, KIND_LABEL, byKind, displayName, location } from '../model';
+import { KIND_HINT, KIND_LABEL, byKind, combineRisk, displayName, limitCoupled, location, riskLevel } from '../model';
+import { ApiError, recalculateRisk } from '../api';
+import type { RiskScore } from '../types';
 import { EvidencePath } from './EvidencePath';
 
 const SUB_LABEL: Record<string, string> = {
@@ -35,9 +37,8 @@ interface Feature {
   gaps: number;           // 경로 위 노드 중 테스트가 커버하지 않는 것
 }
 
-function useFeatures(out: AnalysisOutput, nodes: Map<string, GraphNode>) {
+function useFeatures(out: AnalysisOutput, nodes: Map<string, GraphNode>, impacted: Impacted[]) {
   return useMemo(() => {
-    const impacted = (out.impact?.nodes ?? []).filter((n) => n.kind === 'CODE_IMPACT' || n.kind === 'DATA_COUPLED');
     const screens = impacted.filter((n) => n.nodeType === 'SCREEN');
     const unit: 'SCREEN' | 'API' = screens.length > 0 ? 'SCREEN' : 'API';
     const entries = unit === 'SCREEN' ? screens : impacted.filter((n) => n.nodeType === 'API');
@@ -59,7 +60,7 @@ function useFeatures(out: AnalysisOutput, nodes: Map<string, GraphNode>) {
     const onPath = new Set(features.flatMap((f) => f.node.evidencePath.map((s) => s.nodeKey)));
     const unattached = impacted.filter((n) => !onPath.has(n.nodeKey) && n.nodeType !== unit);
     return { unit, features, unattached };
-  }, [out, nodes]);
+  }, [out, nodes, impacted]);
 }
 
 function FeatureList({ unit, features, unattached, selected, onSelect, nodes }: {
@@ -153,13 +154,20 @@ function ImpactTable({ kind, rows, nodes, selected, onSelect }: {
   );
 }
 
-export function ImpactReport({ out, nodes, onNavigate }: {
-  out: AnalysisOutput; nodes: Map<string, GraphNode>; onNavigate?: (tab: 'changes' | 'tests') => void;
+export function ImpactReport({ out, nodes, analysisId, onNavigate }: {
+  out: AnalysisOutput; nodes: Map<string, GraphNode>; analysisId?: number; onNavigate?: (tab: 'changes' | 'tests') => void;
 }) {
-  const code = useMemo(() => byKind(out, 'CODE_IMPACT'), [out]);
-  const coupled = useMemo(() => byKind(out, 'DATA_COUPLED'), [out]);
+  // 보기 필터 : 최소 신뢰도, 데이터 결합 상위 N 개 공유 SQL (0 = 전체). 분석을 다시 돌리지 않고 화면에서만 거른다.
+  const [minConf, setMinConf] = useState(0.15);
+  const [topN, setTopN] = useState(0);
+  const allCode = useMemo(() => byKind(out, 'CODE_IMPACT'), [out]);
+  const allCoupled = useMemo(() => byKind(out, 'DATA_COUPLED'), [out]);
+  const code = useMemo(() => allCode.filter((n) => n.confidence >= minConf), [allCode, minConf]);
+  const coupled = useMemo(() => limitCoupled(allCoupled.filter((n) => n.confidence >= minConf), topN), [allCoupled, minConf, topN]);
   const footprint = useMemo(() => byKind(out, 'DATA_FOOTPRINT'), [out]);
-  const { unit, features, unattached } = useFeatures(out, nodes);
+  const visible = useMemo(() => [...code, ...coupled], [code, coupled]);
+  const { unit, features, unattached } = useFeatures(out, nodes, visible);
+  const filtered = code.length < allCode.length || coupled.length < allCoupled.length;
   const [selected, setSelected] = useState<Impacted | undefined>(features[0]?.node ?? coupled[0] ?? code[0]);
   const risk = out.risk;
   const s = out.impact?.stats;
@@ -188,8 +196,8 @@ export function ImpactReport({ out, nodes, onNavigate }: {
               onClick={onNavigate && (() => onNavigate('changes'))} hint="변경사항 화면으로" />
         <Card label="영향 기능" value={features.length} sub={unit === 'SCREEN' ? '화면' : 'API (화면 없음)'}
               onClick={() => scrollToId('sec-features')} hint="영향받는 기능 목록으로" />
-        <Card label="영향 코드" value={s?.codeImpact ?? 0} sub="재테스트 대상" onClick={() => scrollToId('sec-CODE_IMPACT')} hint="코드 영향 목록으로" />
-        <Card label="데이터 결합" value={s?.dataCoupled ?? 0} sub={`쓰기 테이블 ${s?.writtenTables ?? 0}`} tone={s?.dataCoupled ? 'warn' : ''}
+        <Card label="영향 코드" value={code.length} sub={code.length < allCode.length ? `전체 ${allCode.length} 중` : '재테스트 대상'} onClick={() => scrollToId('sec-CODE_IMPACT')} hint="코드 영향 목록으로" />
+        <Card label="데이터 결합" value={coupled.length} sub={coupled.length < allCoupled.length ? `전체 ${allCoupled.length} 중` : `쓰기 테이블 ${s?.writtenTables ?? 0}`} tone={coupled.length ? 'warn' : ''}
               onClick={() => scrollToId('sec-DATA_COUPLED')} hint="데이터 결합 목록으로" />
         <Card label="RISK" value={risk ? `${risk.level} ${risk.total.toFixed(1)}` : '-'} sub="/ 100 · 우선순위 지표" tone={`risk risk-${risk?.level}`}
               onClick={risk ? () => scrollToId('sec-risk') : undefined} hint="위험도 상세로" />
@@ -204,6 +212,23 @@ export function ImpactReport({ out, nodes, onNavigate }: {
       {s?.truncated && <div className="banner">⚠ 탐색 상한에 도달하여 결과 일부가 잘렸습니다.</div>}
       {warnings}
 
+      <div className="view-filter">
+        <label>최소 신뢰도
+          <input type="range" min={0.15} max={0.95} step={0.05} value={minConf} onChange={(e) => setMinConf(Number(e.target.value))} />
+          <span className="conf">{minConf.toFixed(2)}</span>
+        </label>
+        <label title="같은 테이블을 쓰는 SQL 중 신뢰도가 높은 N 개에서 이어진 대상만 봅니다. 확인할 대상이 많을 때 줄이는 손잡이입니다.">
+          데이터 결합
+          <select value={topN} onChange={(e) => setTopN(Number(e.target.value))}>
+            <option value={0}>전체</option>
+            {[1, 3, 5, 10].map((n) => <option key={n} value={n}>공유 SQL 상위 {n}개</option>)}
+          </select>
+        </label>
+        {filtered
+          ? <span className="muted">숨긴 대상 {allCode.length + allCoupled.length - code.length - coupled.length}건 <button className="link inline" onClick={() => { setMinConf(0.15); setTopN(0); }}>모두 보기</button></span>
+          : <span className="muted">분석 결과 전체를 보는 중</span>}
+      </div>
+
       <div className="report-body">
         <div className="report-main">
           <FeatureList unit={unit} features={features} unattached={unattached} selected={selected} onSelect={setSelected} nodes={nodes} />
@@ -217,29 +242,92 @@ export function ImpactReport({ out, nodes, onNavigate }: {
             <h3>증거 경로 <span className="muted hint">왜 영향받는가</span></h3>
             {selected ? <EvidencePath target={selected} nodes={nodes} /> : <p className="muted empty">목록에서 대상을 선택하십시오.</p>}
           </section>
-          {risk && (
-            <section className="panel" id="sec-risk">
-              <h3>위험도 상세</h3>
-              {risk.subScores.map((sub) => (
-                <div key={sub.name} className="sub-score">
-                  <span className="sub-label">{SUB_LABEL[sub.name] ?? sub.name}</span>
-                  <div className="bar"><span style={{ width: `${sub.measurable ? sub.value : 0}%` }} /></div>
-                  <span className="sub-value">{sub.measurable ? sub.value.toFixed(1) : '측정 불가'}</span>
-                  <span className="muted sub-weight">×{risk.weights[sub.name]?.toFixed(2)}</span>
-                  {sub.note && <div className="muted sub-note">{sub.note}</div>}
-                </div>
-              ))}
-              <h4>주요 요인</h4>
-              <ul className="contributors">
-                {risk.contributors.map((c) => (
-                  <li key={c.factor}><span>{c.factor}</span><span className="muted">{c.value}</span><span>기여 {c.impact.toFixed(1)}</span></li>
-                ))}
-              </ul>
-              {onNavigate && <button className="link" onClick={() => onNavigate('tests')}>테스트 지원 화면에서 확인 항목 보기 →</button>}
-            </section>
-          )}
+          {risk && <RiskPanel risk={risk} analysisId={analysisId} onTests={onNavigate && (() => onNavigate('tests'))} />}
         </aside>
       </div>
     </div>
+  );
+}
+
+/**
+ * 위험도 상세 + 가중치 조정 (docs/10 10.2 [가중치 조정], API 9.7).
+ * 하위 점수는 저장되어 있으므로 가중치만 바꿔 총점을 다시 낸다. 저장하지 않는다.
+ * 서버 분석이면 API 로, 예제·파일이면 같은 식으로 화면에서 계산한다.
+ */
+function RiskPanel({ risk, analysisId, onTests }: { risk: RiskScore; analysisId?: number; onTests?: () => void }) {
+  const [tuning, setTuning] = useState(false);
+  const [weights, setWeights] = useState<Record<string, number>>(risk.weights);
+  const [result, setResult] = useState<{ total: number; level: string } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const names = risk.subScores.map((x) => x.name);
+  const sum = names.reduce((n, k) => n + (weights[k] ?? 0), 0);
+  const normalized: Record<string, number> = Object.fromEntries(names.map((k) => [k, sum ? (weights[k] ?? 0) / sum : 0]));
+
+  const apply = async () => {
+    setError(null);
+    // 서버는 합이 정확히 1 이어야 받는다. 반올림 오차는 마지막 항목에 몰아 준다.
+    const rounded: Record<string, number> = Object.fromEntries(names.map((k) => [k, Math.round(normalized[k] * 1000) / 1000]));
+    const last = names[names.length - 1];
+    const drift = 1 - names.reduce((n, k) => n + rounded[k], 0);
+    rounded[last] = Math.round((rounded[last] + drift) * 1000) / 1000;
+    if (analysisId == null) {
+      const total = combineRisk(risk.subScores, rounded);
+      setResult({ total, level: riskLevel(total) });
+      return;
+    }
+    try {
+      const r = await recalculateRisk(analysisId, rounded);
+      setResult({ total: r.total, level: r.level });
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : String(e));
+    }
+  };
+  const reset = () => { setWeights(risk.weights); setResult(null); setError(null); };
+
+  return (
+    <section className="panel" id="sec-risk">
+      <h3>
+        위험도 상세
+        <button className="link inline tune-toggle" onClick={() => setTuning(!tuning)}>{tuning ? '가중치 조정 닫기' : '가중치 조정'}</button>
+      </h3>
+      {risk.subScores.map((sub) => (
+        <div key={sub.name} className="sub-score">
+          <span className="sub-label">{SUB_LABEL[sub.name] ?? sub.name}</span>
+          <div className="bar"><span style={{ width: `${sub.measurable ? sub.value : 0}%` }} /></div>
+          <span className="sub-value">{sub.measurable ? sub.value.toFixed(1) : '측정 불가'}</span>
+          <span className="muted sub-weight">×{(tuning ? normalized[sub.name] : risk.weights[sub.name])?.toFixed(2)}</span>
+          {tuning && (
+            <input className="weight-slider" type="range" min={0} max={0.5} step={0.01} value={weights[sub.name] ?? 0}
+                   disabled={!sub.measurable} aria-label={`${SUB_LABEL[sub.name] ?? sub.name} 가중치`}
+                   onChange={(e) => { setWeights({ ...weights, [sub.name]: Number(e.target.value) }); setResult(null); }} />
+          )}
+          {sub.note && <div className="muted sub-note">{sub.note}</div>}
+        </div>
+      ))}
+      {tuning && (
+        <div className="tune-box">
+          <p className="muted hint">가중치는 합이 1 이 되도록 자동으로 맞춥니다. 측정 불가 항목은 계산에서 빠집니다. 결과는 저장하지 않습니다.</p>
+          <div className="tune-actions">
+            <button className="btn btn-primary" onClick={apply}>다시 계산</button>
+            <button className="btn" onClick={reset}>기본값</button>
+            {result && (
+              <span className="tune-result">
+                <span className={`risk-chip risk-${result.level}`}>{result.level} {result.total.toFixed(1)}</span>
+                <span className="muted"> (원래 {risk.level} {risk.total.toFixed(1)}, {result.total - risk.total >= 0 ? '+' : ''}{(result.total - risk.total).toFixed(1)})</span>
+              </span>
+            )}
+          </div>
+          {error && <div className="banner warn">{error}</div>}
+        </div>
+      )}
+      <h4>주요 요인</h4>
+      <ul className="contributors">
+        {risk.contributors.map((c) => (
+          <li key={c.factor}><span>{c.factor}</span><span className="muted">{c.value}</span><span>기여 {c.impact.toFixed(1)}</span></li>
+        ))}
+      </ul>
+      {onTests && <button className="link" onClick={onTests}>테스트 지원 화면에서 확인 항목 보기 →</button>}
+    </section>
   );
 }

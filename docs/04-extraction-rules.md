@@ -408,6 +408,37 @@ export const API = {
 | **모든 호출 위치 순회** | API 호출 8 → 1,095 | 최상위 함수만 훑으면 객체·클래스 안의 호출을 전부 놓친다 |
 | **클래스 메서드 · 인스턴스 export** | repository 호출 연결 끊김 | 저장소 B 는 repository 235개를 클래스로 작성 |
 
+### 12주차 보완 — 화면에서 API 까지 (TC-07)
+
+중간 점검(TC-07)에서 저장소 B 는 화면 → 테이블 체인이 하나도 이어지지 않았다.
+화면 308개를 하나씩 따라가 보니 끊긴 곳이 다섯 군데였다. 저장소 B 의 화면은
+"라우트 → 지연 로더 → 메뉴 등록 함수 → 페이지 컴포넌트 → MobX 스토어 → 리포지토리 인스턴스 → axios" 순서로 이어진다.
+
+| 끊긴 곳 | 코드 모양 | 보완 규칙 | 엣지 |
+|---|---|---|---|
+| 지연 로딩 라우트 | `const Page = lazy(() => import('src/x/Page'))` | lazy 변수 → import 대상 모듈의 default 컴포넌트 | RENDERS |
+| 경로 문자열 로더 | `<Loader path="x/views/Page" />` | JSX 문자열 속성이 모듈 경로로 풀리면 그 모듈의 default 컴포넌트 | RENDERS |
+| 이름 없는 default · HOC | `export default (props) => ...`, `observer(() => ...)` | 함수 노드로 인식 (`::default`), memo / forwardRef / observer 를 벗겨 낸다 | — |
+| 컴포넌트를 값으로 넘김 | `menu({ component: Page })`, `<X Component={Page}/>` | 값 위치의 PascalCase 참조가 컴포넌트로 풀리면 연결 | CALLS 0.9 |
+| 자식 컴포넌트 | `<SearchSection />` | JSX 태그 → 자식 컴포넌트 | CALLS 0.9 |
+| 스토어 인스턴스 | `const store = useMemo(() => new Store())`, `store.search()` | 지역 인스턴스 변수의 메서드 호출 → 클래스 메서드 | CALLS 0.9 |
+| Context 로 내려 준 스토어 | 하위 섹션의 `useContext().search()` | 인스턴스를 만든 함수 → 그 클래스의 메서드 전부 (과대 근사) | CALLS 0.5 |
+| 조건부 인스턴스 | `export const repo = mode ? new Dummy() : new Repo()` | 두 클래스 모두 후보, confidence 를 후보 수로 나눈다 | CALLS 0.45 |
+| 클래스 내부 호출 | `this.fetch()` | 같은 클래스의 메서드 | CALLS 0.9 |
+
+자식 렌더링과 컴포넌트 참조는 관계를 새로 만들지 않고 `CALLS` 로 둔다.
+부모가 자식을 실행하는 것과 같고, 역방향 전파 규칙도 같기 때문이다 (`evidence.method` 로 구분: `jsx`, `component-reference`, `instance`, `instantiation`).
+
+| 지표 | 저장소 A (전 → 후) | 저장소 B (전 → 후) |
+|---|---|---|
+| 컴포넌트와 이어진 화면 | 43 / 43 → 43 / 43 | 206 / 308 → **298 / 308** |
+| API 까지 이어진 화면 | — → 39 | 0 → **204** |
+| 테이블까지 이어진 화면 | — → 39 | 0 → **164** |
+| 호출자가 있는 API 호출 함수 | — → 169 / 194 | 178 / 710 → **680 / 710** |
+
+저장소 B 에서 테이블까지 닿지 않는 화면은 대부분 백엔드가 저장소 밖인 모듈(4.7 12주차 보완의 "컨트롤러 없음")이거나
+API 를 부르지 않는 화면(차트 예제, 오류 페이지 등)이다.
+
 axios 인스턴스는 **이름 관례로 추측하지 않는다.** `api`, `client` 같은 이름을 믿으면
 `fields.get()`(973건), `cookies.get()`, `date.get()` 같은 비 HTTP 호출을 오탐한다.
 반드시 `axios.create()` 선언을 실제로 추적해야 한다.

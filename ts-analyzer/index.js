@@ -67,6 +67,37 @@ function classify(urlPath) {
   return 'API';
 }
 
+/**
+ * {@code new X()} 또는 {@code 조건 ? new Dummy() : new X()} 에서 클래스 이름들을 뽑는다.
+ * 실측: 저장소 B 의 리포지토리 235개는 실행 모드에 따라 더미와 실제 클래스 중 하나를 내보낸다.
+ */
+/** observer(() => ...) / memo(...) / forwardRef(...) 를 벗겨 안쪽 함수를 꺼낸다. */
+function unwrapHoc(expr) {
+  let current = expr;
+  for (let depth = 0; current && depth < 4; depth++) {
+    if (current.getKind() !== SyntaxKind.CallExpression) return current;
+    const callee = current.getExpression().getText();
+    if (!/^(observer|memo|forwardRef|React\.memo|React\.forwardRef|withRouter)$/.test(callee)) return current;
+    current = current.getArguments()[0];
+  }
+  return current;
+}
+
+function newExpressionClasses(init) {
+  if (!init) return [];
+  while (init.getKind() === SyntaxKind.ParenthesizedExpression || init.getKind() === SyntaxKind.AsExpression) {
+    init = init.getExpression();
+  }
+  if (init.getKind() === SyntaxKind.NewExpression) {
+    const expr = init.getExpression();
+    return expr.getKind() === SyntaxKind.Identifier ? [expr.getText()] : [];
+  }
+  if (init.getKind() === SyntaxKind.ConditionalExpression) {
+    return [...newExpressionClasses(init.getWhenTrue()), ...newExpressionClasses(init.getWhenFalse())];
+  }
+  return [];
+}
+
 // ── 분석기 ────────────────────────────────────────────────────────────
 
 class FrontendAnalyzer {
@@ -85,6 +116,8 @@ class FrontendAnalyzer {
     this.importIndex = new Map();
     /** 파일별 내보낸 이름 -> 선언 노드 */
     this.exportIndex = new Map();
+    /** "파일::이름" → lazy(() => import('...')) 가 가리키는 모듈 */
+    this.lazyIndex = new Map();
     /** axios.create() 를 내보내는 모듈: "relPath::exportName" */
     this.axiosExports = new Set();
     /** 모듈 → default export 된 인스턴스의 클래스명 */
@@ -199,6 +232,19 @@ class FrontendAnalyzer {
     }
     this.importIndex.set(relPath, imports);
 
+    // const Page = lazy(() => import('src/pages/Page')) 를 기록한다 (12주차 보완).
+    // 라우트가 지연 로딩 컴포넌트를 element 로 쓰면, 이 연결 없이는 화면이 실제 컴포넌트에 닿지 않는다.
+    for (const stmt of file.getVariableStatements()) {
+      for (const decl of stmt.getDeclarations()) {
+        const init = decl.getInitializer();
+        if (!init || init.getKind() !== SyntaxKind.CallExpression) continue;
+        if (!/^(React\.)?lazy$/.test(init.getExpression().getText())) continue;
+        const m = /import\(\s*['"`]([^'"`]+)['"`]\s*\)/.exec(init.getText());
+        const target = m && this.resolveModule(relPath, m[1]);
+        if (target) this.lazyIndex.set(`${relPath}::${decl.getName()}`, target);
+      }
+    }
+
     // axios.create() 결과를 내보내는 모듈을 기록한다.
     // 공용 HTTP 클라이언트를 한 파일에서 만들어 전역에서 import 하는 구성이 표준적이라,
     // 파일 안만 보면 호출을 거의 다 놓친다 (실측: 저장소 B 1,125건 중 4건만 잡혔다).
@@ -249,14 +295,12 @@ class FrontendAnalyzer {
     const instanceOf = new Map();
     for (const stmt of file.getVariableStatements()) {
       for (const decl of stmt.getDeclarations()) {
-        const init = decl.getInitializer();
-        if (!init || init.getKind() !== SyntaxKind.NewExpression) continue;
-        const expr = init.getExpression();
-        if (expr.getKind() !== SyntaxKind.Identifier) continue;
-        instanceOf.set(decl.getName(), expr.getText());
+        const classes = newExpressionClasses(decl.getInitializer());
+        if (classes.length === 0) continue;
+        instanceOf.set(decl.getName(), classes);
         // export const repo = new X()
         if (stmt.isExported()) {
-          this.instanceExportClass.set(`${relPath}::${decl.getName()}`, expr.getText());
+          this.instanceExportClass.set(`${relPath}::${decl.getName()}`, classes);
         }
       }
     }
@@ -280,7 +324,7 @@ class FrontendAnalyzer {
         className = instanceOf.get(expr.getText());
       } else if (expr.getKind() === SyntaxKind.NewExpression
               && expr.getExpression().getKind() === SyntaxKind.Identifier) {
-        className = expr.getExpression().getText();
+        className = [expr.getExpression().getText()];
       }
       if (className) this.instanceExportClass.set(`${relPath}::default`, className);
     }
@@ -290,13 +334,14 @@ class FrontendAnalyzer {
   topLevelFunctions(file) {
     const out = [];
     for (const fn of file.getFunctions()) {
-      const name = fn.getName();
+      const name = fn.getName() ?? (fn.isDefaultExport() ? 'default' : null);
       if (!name) continue;
       out.push({ name, node: fn, body: fn, exported: fn.isExported(), isDefault: fn.isDefaultExport() });
     }
     for (const stmt of file.getVariableStatements()) {
       for (const decl of stmt.getDeclarations()) {
-        const init = decl.getInitializer();
+        // observer(() => ...), memo(...), forwardRef(...) 로 감싼 컴포넌트도 함수로 본다 (12주차 보완)
+        const init = unwrapHoc(decl.getInitializer());
         if (!init) continue;
         const kind = init.getKind();
         if (kind !== SyntaxKind.ArrowFunction && kind !== SyntaxKind.FunctionExpression) continue;
@@ -305,6 +350,16 @@ class FrontendAnalyzer {
           exported: stmt.isExported(), isDefault: false,
         });
       }
+    }
+
+    // export default (props) => {...} / export default observer(() => {...}) — 이름이 없으므로 "default"
+    for (const assignment of file.getExportAssignments()) {
+      if (assignment.isExportEquals()) continue;
+      const body = unwrapHoc(assignment.getExpression());
+      if (!body) continue;
+      const kind = body.getKind();
+      if (kind !== SyntaxKind.ArrowFunction && kind !== SyntaxKind.FunctionExpression) continue;
+      out.push({ name: 'default', node: assignment, body, exported: true, isDefault: true });
     }
 
     // export const Repository = { list: async () => {...} } 형태.
@@ -359,7 +414,7 @@ class FrontendAnalyzer {
   /** PascalCase 이름 + JSX 반환이면 컴포넌트로 본다. */
   looksLikeComponent(decl, relPath) {
     const name = decl.name;
-    if (!name || !/^[A-Z]/.test(name)) return false;
+    if (!name || (name !== 'default' && !/^[A-Z]/.test(name))) return false;
     if (!/\.(tsx|jsx)$/.test(relPath)) return false;
     const body = decl.body;
     return body.getDescendantsOfKind(SyntaxKind.JsxElement).length > 0
@@ -536,6 +591,7 @@ class FrontendAnalyzer {
     const imports = this.importIndex.get(relPath) ?? new Map();
     const axiosInstances = this.findAxiosInstances(file, imports);
     const owners = this.declarationPositions(file, relPath);
+    const instances = this.localInstances(file, relPath, imports);
 
     for (const call of file.getDescendantsOfKind(SyntaxKind.CallExpression)) {
       const fromKey = this.enclosingKey(call, owners, relPath);
@@ -549,7 +605,62 @@ class FrontendAnalyzer {
         else this.stats.apiCallsFound++;
         continue;
       }
-      this.linkCall(call, fromKey, relPath, imports);
+      this.linkCall(call, fromKey, relPath, imports, instances);
+    }
+
+    // 컴포넌트를 값으로 넘기는 참조 (12주차 보완): menu({ component: Page }), <Route Component={Page} />, wrap(Page)
+    // 화면 등록 함수에 컴포넌트를 넘기는 구성이면 JSX 태그가 없어 이 연결이 없으면 화면이 페이지에 닿지 않는다.
+    for (const id of file.getDescendantsOfKind(SyntaxKind.Identifier)) {
+      const name = id.getText();
+      if (!/^[A-Z]/.test(name)) continue;
+      const parent = id.getParent();
+      const pk = parent.getKind();
+      const asValue = (pk === SyntaxKind.PropertyAssignment && parent.getInitializer() === id)
+        || pk === SyntaxKind.ShorthandPropertyAssignment
+        || pk === SyntaxKind.JsxExpression
+        || (pk === SyntaxKind.CallExpression && parent.getArguments().includes(id));
+      if (!asValue) continue;
+      const fromKey = this.enclosingKey(id, owners, relPath);
+      if (fromKey.startsWith('file:')) continue;
+      const target = this.resolveComponent(name, relPath, imports);
+      if (!target || target === fromKey || !target.startsWith('component:')) continue;
+      this.addEdge(fromKey, target, 'CALLS', 0.9, { file: relPath, line: id.getStartLineNumber(), method: 'component-reference' });
+    }
+
+    // new Store() 로 인스턴스를 만든 함수 → 그 클래스의 메서드 전부 (12주차 보완, 과대 근사).
+    // 스토어를 Context 로 하위 섹션에 내려 주면 하위의 store.search() 는 어느 클래스인지 알 수 없다.
+    // 인스턴스를 만든 화면 컴포넌트가 그 메서드를 쓴다고 보고, 한 메서드당 confidence 를 낮춰 잇는다.
+    for (const expr of file.getDescendantsOfKind(SyntaxKind.NewExpression)) {
+      const id = expr.getExpression();
+      if (id.getKind() !== SyntaxKind.Identifier) continue;
+      const fromKey = this.enclosingKey(expr, owners, relPath);
+      if (fromKey.startsWith('file:')) continue;
+      const imported = imports.get(id.getText());
+      const module = imported && imported.module ? imported.module : relPath;
+      const className = imported && imported.imported !== 'default' && imported.imported !== '*' ? imported.imported : id.getText();
+      const methods = [...(this.exportIndex.get(module)?.entries() ?? [])]
+        .filter(([name]) => name.startsWith(className + '.'));
+      for (const [, target] of methods) {
+        if (target === fromKey) continue;
+        this.addEdge(fromKey, target, 'CALLS', 0.5, { file: relPath, line: expr.getStartLineNumber(), method: 'instantiation' });
+        this.stats.instantiationEdges = (this.stats.instantiationEdges ?? 0) + 1;
+      }
+    }
+
+    // 컴포넌트가 JSX 로 그리는 자식 컴포넌트 (12주차 보완). 화면 → 페이지 → 섹션 → 스토어 호출로 이어지게 한다.
+    // 관계는 CALLS 로 둔다: 부모가 자식을 실행하는 것과 같고, 역방향 전파 규칙도 같다.
+    for (const jsx of [
+      ...file.getDescendantsOfKind(SyntaxKind.JsxSelfClosingElement),
+      ...file.getDescendantsOfKind(SyntaxKind.JsxOpeningElement),
+    ]) {
+      const tag = jsx.getTagNameNode().getText();
+      if (!/^[A-Z]/.test(tag)) continue;
+      const fromKey = this.enclosingKey(jsx, owners, relPath);
+      if (fromKey.startsWith('file:')) continue;
+      const target = this.resolveComponent(tag, relPath, imports);
+      if (!target || target === fromKey) continue;
+      this.addEdge(fromKey, target, 'CALLS', 0.9, { file: relPath, line: jsx.getStartLineNumber(), method: 'jsx' });
+      this.stats.jsxEdges = (this.stats.jsxEdges ?? 0) + 1;
     }
   }
 
@@ -819,10 +930,11 @@ class FrontendAnalyzer {
 
   // ── 함수 호출 연결 ────────────────────────────────────────────────
 
-  linkCall(call, fromKey, relPath, imports) {
+  linkCall(call, fromKey, relPath, imports, localInstances = new Map()) {
     const callee = call.getExpression();
     let name = null;
     let moduleRel = relPath;
+    let candidates = null;   // 이름 후보가 여럿일 때 (인스턴스의 클래스가 조건에 따라 갈리는 경우)
 
     if (callee.getKind() === SyntaxKind.Identifier) {
       name = callee.getText();
@@ -831,6 +943,12 @@ class FrontendAnalyzer {
         moduleRel = imported.module;
         name = imported.imported === 'default' ? name : imported.imported;
       }
+    } else if (callee.getKind() === SyntaxKind.PropertyAccessExpression
+               && callee.getExpression().getKind() === SyntaxKind.ThisKeyword) {
+      // 클래스 메서드 안의 this.other() → 같은 클래스의 other (12주차 보완)
+      const owner = fromKey.split('::')[1] ?? '';
+      if (!owner.includes('.')) return;
+      name = `${owner.slice(0, owner.indexOf('.'))}.${callee.getName()}`;
     } else if (callee.getKind() === SyntaxKind.PropertyAccessExpression) {
       const object = callee.getExpression();
       if (object.getKind() !== SyntaxKind.Identifier) return;
@@ -843,9 +961,14 @@ class FrontendAnalyzer {
         name = `${imported.imported}.${callee.getName()}`;
         if (!this.exportIndex.get(moduleRel)?.has(name)) {
           // export 된 것이 클래스 인스턴스면 클래스명으로 다시 찾는다.
-          const className = this.instanceExportClass.get(`${moduleRel}::${imported.imported}`);
-          if (className) name = `${className}.${callee.getName()}`;
+          const classes = this.instanceExportClass.get(`${moduleRel}::${imported.imported}`);
+          if (classes) candidates = classes.map((c) => `${c}.${callee.getName()}`);
         }
+      } else if (localInstances.has(local)) {
+        // const store = new Store() / useMemo(() => new Store()) 로 만든 지역 인스턴스 (12주차 보완)
+        const inst = localInstances.get(local);
+        moduleRel = inst.module;
+        candidates = inst.classes.map((c) => `${c}.${callee.getName()}`);
       } else {
         // 같은 파일에서 선언한 객체
         name = `${local}.${callee.getName()}`;
@@ -855,13 +978,48 @@ class FrontendAnalyzer {
     }
 
     const exports = this.exportIndex.get(moduleRel);
-    const target = exports?.get(name);
-    if (!target) return;
-    if (target === fromKey) return;
+    const targets = (candidates ?? [name]).map((n) => exports?.get(n)).filter((t) => t && t !== fromKey);
+    for (const target of targets) {
+      // 후보가 여럿이면 실제로 어느 쪽인지는 실행 시점에 정해지므로 confidence 를 나눈다
+      this.addEdge(fromKey, target, 'CALLS', 0.9 / targets.length,
+        { file: relPath, line: call.getStartLineNumber(), method: candidates ? 'instance' : 'import-index' });
+      this.stats.callEdges++;
+    }
+  }
 
-    this.addEdge(fromKey, target, 'CALLS', 0.9,
-      { file: relPath, line: call.getStartLineNumber(), method: 'import-index' });
-    this.stats.callEdges++;
+  /**
+   * 파일 안에서 클래스 인스턴스를 담은 변수 → { module, classes }.
+   * {@code const store = useMemo(() => new Store(), [])} 처럼 훅으로 감싼 경우도 잡는다.
+   * 실측: 저장소 B 의 화면 컴포넌트는 MobX 스토어를 이렇게 만들고 스토어가 리포지토리를 부른다.
+   */
+  localInstances(file, relPath, imports) {
+    const map = new Map();
+    for (const decl of file.getDescendantsOfKind(SyntaxKind.VariableDeclaration)) {
+      let init = decl.getInitializer();
+      if (!init) continue;
+      if (init.getKind() === SyntaxKind.CallExpression && /^(React\.)?use(Memo|State|Ref)$/.test(init.getExpression().getText())) {
+        const arg = init.getArguments()[0];
+        if (!arg) continue;
+        init = arg.getKind() === SyntaxKind.ArrowFunction ? arg.getBody() : arg;
+      }
+      const classes = newExpressionClasses(init);
+      if (classes.length === 0) continue;
+      // 클래스가 import 한 것이면 그 모듈, 아니면 이 파일
+      const imported = imports.get(classes[0]);
+      const module = imported && imported.module ? imported.module : relPath;
+      const names = classes.map((c) => {
+        const imp = imports.get(c);
+        return imp && imp.imported !== 'default' && imp.imported !== '*' ? imp.imported : c;
+      });
+      const nameNode = decl.getNameNode();
+      if (nameNode.getKind() === SyntaxKind.Identifier) map.set(decl.getName(), { module, classes: names });
+      // const [store] = useState(() => new Store())
+      else if (nameNode.getKind() === SyntaxKind.ArrayBindingPattern) {
+        const first = nameNode.getElements()[0];
+        if (first && first.getKind() === SyntaxKind.BindingElement) map.set(first.getName(), { module, classes: names });
+      }
+    }
+    return map;
   }
 
   // ── 3차: 라우터 ───────────────────────────────────────────────────
@@ -915,6 +1073,14 @@ class FrontendAnalyzer {
         jsxNodes.unshift(element.getOpeningElement());
       }
 
+      // <Loader path="pages/member/MemberMng" /> 처럼 화면 파일 경로를 문자열로 넘기는 지연 로더 (12주차 보완)
+      for (const jsx of jsxNodes) {
+        const target = this.componentFromPathAttributes(jsx, relPath);
+        if (!target) continue;
+        this.addEdge(screenKey, target, 'RENDERS', 1.0, { file: relPath, method: 'path-attribute' });
+        this.stats.renderEdges++;
+      }
+
       const names = jsxNodes.map((jsx) => jsx.getTagNameNode().getText());
       if (element.getKind() === SyntaxKind.Identifier) names.push(element.getText());
 
@@ -961,6 +1127,23 @@ class FrontendAnalyzer {
     }
   }
 
+  /** JSX 문자열 속성 중 모듈 경로로 풀리는 것이 있으면 그 모듈의 default 컴포넌트. */
+  componentFromPathAttributes(jsx, relPath) {
+    for (const attribute of jsx.getAttributes()) {
+      if (attribute.getKind() !== SyntaxKind.JsxAttribute) continue;
+      const init = attribute.getInitializer();
+      if (!init || init.getKind() !== SyntaxKind.StringLiteral) continue;
+      const value = init.getLiteralValue();
+      if (!/^[\w@./-]+$/.test(value) || !value.includes('/')) continue;
+      for (const spec of [value, `src/${value.replace(/^\/?(src\/)?/, '')}`]) {
+        const module = spec.startsWith('.') ? null : this.resolveAlias(spec) && this.resolveModule(relPath, spec);
+        const target = module && this.exportIndex.get(module)?.get('default');
+        if (target) return target;
+      }
+    }
+    return null;
+  }
+
   jsxAttributeString(element, attributeName) {
     for (const attribute of element.getAttributes()) {
       if (attribute.getKind() !== SyntaxKind.JsxAttribute) continue;
@@ -998,8 +1181,12 @@ class FrontendAnalyzer {
   resolveComponent(name, relPath, imports) {
     const local = this.exportIndex.get(relPath)?.get(name);
     if (local) return local;
+    const lazyLocal = this.lazyIndex.get(`${relPath}::${name}`);
+    if (lazyLocal) return this.exportIndex.get(lazyLocal)?.get('default') ?? null;
     const imported = imports.get(name);
     if (!imported || !imported.module) return null;
+    const lazyImported = this.lazyIndex.get(`${imported.module}::${imported.imported}`);
+    if (lazyImported) return this.exportIndex.get(lazyImported)?.get('default') ?? null;
     const exportName = imported.imported === 'default' ? 'default' : imported.imported;
     return this.exportIndex.get(imported.module)?.get(exportName)
         ?? this.exportIndex.get(imported.module)?.get(name)

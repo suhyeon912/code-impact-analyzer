@@ -53,3 +53,15 @@ tasks.register<JavaExec>("runEngine") {
         args = (project.property("args") as String).trim().split(Regex("\\s+"))
     }
 }
+
+// ./gradlew runExperiment -Pargs="--repo <대상 저장소> --out <결과 폴더>"
+tasks.register<JavaExec>("runExperiment") {
+    group = "impact"
+    description = "정확도 실험 E1/E2 실행 (문서 12-evaluation.md)"
+    mainClass.set("com.gradproject.impact.experiment.AccuracyExperiment")
+    classpath = sourceSets["main"].runtimeClasspath
+    jvmArgs = listOf("-Dfile.encoding=UTF-8", "-Dstdout.encoding=UTF-8", "-Dstderr.encoding=UTF-8")
+    if (project.hasProperty("args")) {
+        args = (project.property("args") as String).trim().split(Regex("\\s+"))
+    }
+}

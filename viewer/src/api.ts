@@ -221,3 +221,12 @@ const isSource = (p: string) => /\.(java|xml|ts|tsx|js|jsx)$/.test(p);
 export const recalculateRisk = (id: number, weights: Record<string, number>) =>
   call<{ total: number; level: string; weights: Record<string, number> }>(`/analyses/${id}/risk/recalculate`,
     { method: 'POST', body: JSON.stringify({ weights }) });
+
+export interface FileDiffResult {
+  repository: string; path: string; baseSha: string; compareSha?: string;
+  worktree: boolean; truncated: boolean; text: string;
+}
+
+/** 파일 하나의 unified diff (변경사항 화면, 3차 UI 개선). 내용은 저장하지 않으므로 서버가 그때 만든다. */
+export const fileDiff = (id: number, repository: string, path: string) =>
+  call<FileDiffResult>(`/analyses/${id}/changes/diff?repository=${encodeURIComponent(repository)}&path=${encodeURIComponent(path)}`);

@@ -355,3 +355,20 @@ a.brand { color: var(--paper); text-decoration: none; }
 .focus-banner { display: flex; gap: 12px; align-items: center; margin: 0; }
 .focus-banner .btn { height: 28px; margin-left: auto; }
 .graph-wrap .banner { margin: 0; }
+
+/* ── 3차 UI 개선 : diff · 정렬 · 더 보기 · 검색 ─────────────────── */
+.diff-box { margin-top: 10px; }
+pre.diff { margin: 8px 0 0; padding: 10px 0; max-height: 480px; overflow: auto; background: var(--cloud); border: 1px solid var(--fog); border-radius: 8px; font: 12px/1.5 Consolas, 'D2Coding', monospace; color: var(--charcoal); }
+pre.diff span { display: block; padding: 0 12px; white-space: pre; }
+pre.diff .d-add { background: #e6f0ff; color: #0b3a99; }
+pre.diff .d-del { background: #fdecec; color: var(--bloom-deep); }
+pre.diff .d-hunk { color: var(--graphite); background: var(--fog); }
+pre.diff .d-meta { color: var(--graphite); font-weight: 700; }
+.diff-note { margin: 8px 0 0; }
+.sym-link { margin-left: auto; font-size: 13px; }
+th.sortable { cursor: pointer; user-select: none; }
+th.sortable:hover { color: var(--ink); }
+.more { display: flex; gap: 12px; align-items: center; justify-content: center; margin-top: 12px; }
+.view-filter .search { height: 30px; width: 200px; padding: 0 10px; border: 1px solid var(--steel); border-radius: 4px; font: inherit; font-size: 13px; color: var(--ink); background: var(--paper); }
+.view-filter .search:focus { outline: 2px solid var(--primary-soft); border-color: var(--primary); }
+.register code { font-family: Consolas, monospace; font-size: 12px; background: var(--fog); padding: 0 4px; border-radius: 3px; }

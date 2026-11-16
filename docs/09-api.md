@@ -204,6 +204,7 @@ POST /api/v1/analyses/42/risk/recalculate
 | `compareRef` 에 아무 브랜치 | 생략(작업 트리), `HEAD`, 또는 아무 브랜치·커밋 | 그래프는 체크아웃된 소스로 만들어지므로, 지금 HEAD 가 아닌 커밋은 서버가 저장소들을 임시 폴더에 복제해 그 커밋을 체크아웃한 뒤 분석한다 (12주차, `CommitCheckout`). 작업 폴더는 바뀌지 않는다 |
 | `GET /impact` | `includePath=true` 추가 | 화면이 노드마다 9.5 를 따로 부르지 않게 한다 |
 | `POST /risk/recalculate` | 결과를 저장하지 않음 | 화면에서 가중치를 바꿔 보는 용도 |
+| (없음) | `GET /analyses/{id}/changes/diff?repository=&path=` 추가 | 변경사항 화면의 diff 보기. 파일 내용은 저장하지 않고 저장된 base·compare 커밋으로 그때 만든다 (300KB 에서 자름) |
 
 ```http
 GET    /api/v1/projects                      등록 프로젝트 (최근 분석 요약 포함)

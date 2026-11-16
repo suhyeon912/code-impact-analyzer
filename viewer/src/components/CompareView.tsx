@@ -256,8 +256,9 @@ function RegisterForm({ onDone }: { onDone: (p: Project) => void }) {
   return (
     <form className="register" onSubmit={submit}>
       <label className="grow">프로젝트 폴더
-        <input value={rootPath} onChange={(e) => setRootPath(e.target.value)} placeholder="D:/workspace/my-project" required />
-        <span className="muted hint">폴더 아래(깊이 3 이내)의 Git 저장소를 모두 찾아 함께 분석합니다. 원격 저장소 주소는 받지 않습니다.</span>
+        <input value={rootPath} onChange={(e) => setRootPath(e.target.value)} placeholder="/workspace/my-project 또는 D:/work/my-project" required />
+        <span className="muted hint">폴더 아래(깊이 3 이내)의 Git 저장소를 모두 찾아 함께 분석합니다. 원격 저장소 주소는 받지 않습니다.<br />
+          경로는 <b>서버 기준</b>입니다. <code>docker compose up</code> 으로 실행했다면 프로젝트를 <code>workspace</code> 폴더에 넣고 <code>/workspace/폴더이름</code> 으로 입력합니다.</span>
       </label>
       <label>표시 이름
         <input value={name} onChange={(e) => setName(e.target.value)} placeholder="비우면 폴더 이름" />

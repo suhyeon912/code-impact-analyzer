@@ -1,5 +1,7 @@
-import type { AnalysisOutput } from '../types';
+import { useState } from 'react';
+import type { AnalysisOutput, ChangedFile } from '../types';
 import { refLabel, shortSha } from '../model';
+import { ApiError, fileDiff, type FileDiffResult } from '../api';
 
 const REASON_LABEL: Record<string, string> = {
   'line-overlap': '선언 내부 변경',
@@ -7,11 +9,20 @@ const REASON_LABEL: Record<string, string> = {
   'file-level': '파일 단위',
 };
 
-export function ChangesView({ out }: { out: AnalysisOutput }) {
+/**
+ * 변경사항 (docs/10-frontend.md 10.5). 파일마다 diff 를 펼쳐 볼 수 있고(서버 분석만),
+ * 변경 심볼을 누르면 그 심볼에서 시작하는 영향 경로를 의존 그래프에서 보여 준다.
+ */
+export function ChangesView({ out, analysisId, onFocus }: {
+  out: AnalysisOutput; analysisId?: number; onFocus?: (nodeKey: string) => void;
+}) {
   const c = out.changes;
   if (!c) return <p className="muted">변경 분석 결과가 없습니다.</p>;
   const added = c.files.reduce((n, f) => n + f.addedLines.length, 0);
   const deleted = c.files.reduce((n, f) => n + f.deletedLines.length, 0);
+  // 다른 노드의 영향 경로에 들어 있는 변경 심볼만 "영향 경로 보기" 를 단다 (아무 데도 이어지지 않은 getter 등은 빈 그래프가 된다)
+  const impacted = new Set((out.impact?.nodes ?? []).filter((n) => n.kind !== 'CHANGED')
+    .flatMap((n) => n.evidencePath.map((s) => s.nodeKey)));
 
   return (
     <div>
@@ -35,18 +46,74 @@ export function ChangesView({ out }: { out: AnalysisOutput }) {
               <p className="muted empty">변경 심볼 없음 — 선언 밖(import·package·공백) 변경은 영향 분석에서 제외합니다.</p>
             ) : (
               <ul className="symbols">
-                {symbols.map((s) => (
-                  <li key={s.nodeKey ?? s.name}>
-                    <span className="sym-name">● {s.name}</span>
-                    <span className="type-tag">{s.nodeType}</span>
-                    <span className="muted">{REASON_LABEL[s.reason] ?? s.reason} · {s.changedLines}줄</span>
-                  </li>
-                ))}
+                {symbols.map((s) => {
+                  const canFocus = !!onFocus && !!s.nodeKey && impacted.has(s.nodeKey);
+                  return (
+                    <li key={s.nodeKey ?? s.name}>
+                      <span className="sym-name">● {s.name}</span>
+                      <span className="type-tag">{s.nodeType}</span>
+                      <span className="muted">{REASON_LABEL[s.reason] ?? s.reason} · {s.changedLines}줄</span>
+                      {canFocus && <button className="link inline sym-link" onClick={() => onFocus!(s.nodeKey!)}>영향 경로 보기 →</button>}
+                    </li>
+                  );
+                })}
               </ul>
             )}
+            <DiffToggle file={f} analysisId={analysisId} />
           </section>
         );
       })}
     </div>
   );
+}
+
+function DiffToggle({ file, analysisId }: { file: ChangedFile; analysisId?: number }) {
+  const [open, setOpen] = useState(false);
+  const [diff, setDiff] = useState<FileDiffResult | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  if (analysisId == null) return <p className="muted hint diff-note">diff 는 서버에서 실행한 분석에서만 볼 수 있습니다.</p>;
+
+  const toggle = async () => {
+    if (open) { setOpen(false); return; }
+    setOpen(true);
+    if (diff || loading) return;
+    setLoading(true);
+    setError(null);
+    try {
+      setDiff(await fileDiff(analysisId, file.repository, file.path));
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : String(e));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="diff-box">
+      <button className="link inline" onClick={toggle}>{open ? 'diff 닫기' : 'diff 보기'}</button>
+      {open && (loading ? <p className="muted">불러오는 중…</p>
+        : error ? <div className="banner warn">{error}</div>
+        : diff && (
+          <>
+            {diff.worktree && <p className="muted hint">작업 트리와 비교한 분석이라 지금 작업 트리 기준으로 보여 줍니다. 분석 뒤에 파일을 고쳤다면 다를 수 있습니다.</p>}
+            {diff.text.trim() === ''
+              ? <p className="muted">줄 내용 차이가 없습니다 (줄바꿈·권한만 바뀐 경우).</p>
+              : <pre className="diff">{diff.text.split('\n').map((line, i) => (
+                  <span key={i} className={diffClass(line)}>{line}{'\n'}</span>
+                ))}</pre>}
+            {diff.truncated && <p className="muted hint">파일이 커서 앞부분만 보여 줍니다.</p>}
+          </>
+        ))}
+    </div>
+  );
+}
+
+function diffClass(line: string) {
+  if (line.startsWith('+++') || line.startsWith('---') || line.startsWith('diff ') || line.startsWith('index ')) return 'd-meta';
+  if (line.startsWith('@@')) return 'd-hunk';
+  if (line.startsWith('+')) return 'd-add';
+  if (line.startsWith('-')) return 'd-del';
+  return '';
 }

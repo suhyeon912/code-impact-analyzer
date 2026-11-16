@@ -178,8 +178,15 @@ export function App() {
                             analysisId={source.startsWith('api:') ? Number(source.slice(4)) : undefined}
                             onNavigate={(t) => go({ view: 'analysis', source, tab: t })} />
             )}
-            {tab === 'graph' && <GraphView key={source} out={out} nodes={nodes} />}
-            {tab === 'changes' && <ChangesView out={out} />}
+            {tab === 'graph' && (
+              <GraphView key={source} out={out} nodes={nodes}
+                         focus={route.view === 'analysis' ? route.focus : undefined}
+                         onFocus={(key) => go({ view: 'analysis', source, tab: 'graph', focus: key ?? undefined })} />
+            )}
+            {tab === 'changes' && (
+              <ChangesView out={out} analysisId={source.startsWith('api:') ? Number(source.slice(4)) : undefined}
+                           onFocus={(key) => go({ view: 'analysis', source, tab: 'graph', focus: key })} />
+            )}
             {tab === 'tests' && <TestSupportView key={source} out={out} nodes={nodes} />}
           </>
         )}

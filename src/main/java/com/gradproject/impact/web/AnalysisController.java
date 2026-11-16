@@ -97,7 +97,7 @@ public class AnalysisController {
         }
         Path root = Path.of(path).toAbsolutePath().normalize();
         if (!Files.isDirectory(root)) {
-            throw new ApiException.BadRequest("project-not-found", "프로젝트 폴더가 없습니다: " + root);
+            throw new ApiException.BadRequest("project-not-found", PathHints.folderMissing(path, root));
         }
         PropagationConfig config;
         try {
@@ -148,6 +148,28 @@ public class AnalysisController {
     public QueryStore.ChangesView changes(@PathVariable long id) {
         completed(id);
         return query.changes(id);
+    }
+
+    /**
+     * 파일 하나의 unified diff (3차 UI 개선, 변경사항 화면의 diff 보기).
+     * 내용은 저장하지 않으므로 저장된 base·compare 커밋으로 그때 다시 만든다.
+     */
+    @GetMapping("/{id}/changes/diff")
+    public com.gradproject.impact.service.FileDiff.Result diff(@PathVariable long id,
+                                                               @RequestParam String repository,
+                                                               @RequestParam String path) {
+        completed(id);
+        QueryStore.AnalysisView view = query.analysis(id).orElseThrow(() -> notFound(id));
+        QueryStore.RepositoryRef repo = view.repositories().stream()
+                .filter(r -> r.name().equals(repository)).findFirst()
+                .orElseThrow(() -> new ApiException.NotFound("repository-not-found", "이 분석에 없는 저장소입니다: " + repository, id));
+        try {
+            return com.gradproject.impact.service.FileDiff.of(view.projectRoot(), repo, path);
+        } catch (com.gradproject.impact.service.FileDiff.Unavailable e) {
+            throw new ApiException.NotFound("repository-unavailable", e.getMessage(), id);
+        } catch (java.io.IOException e) {
+            throw new ApiException.Conflict("diff-failed", "diff 를 만들지 못했습니다: " + e.getMessage(), id);
+        }
     }
 
     /**

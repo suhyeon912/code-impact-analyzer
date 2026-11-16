@@ -55,7 +55,7 @@ public class ProjectController {
         }
         Path root = Path.of(body.rootPath().trim()).toAbsolutePath().normalize();
         if (!Files.isDirectory(root)) {
-            throw new ApiException.BadRequest("project-not-found", "프로젝트 폴더가 없습니다: " + root);
+            throw new ApiException.BadRequest("project-not-found", PathHints.folderMissing(body.rootPath(), root));
         }
         if (ChangeAnalyzer.findRepositories(root).isEmpty()) {
             throw new ApiException.BadRequest("no-git-repository",

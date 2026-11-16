@@ -233,6 +233,22 @@ class AnalysisApiTest extends PostgresTestBase {
     }
 
     @Test
+    void 파일_하나의_diff_를_다시_만들어_준다() throws Exception {
+        JsonNode changes = read(mvc.perform(get("/api/v1/analyses/{id}/changes", id)).andReturn());
+        JsonNode file = changes.get("files").get(0);
+        JsonNode diff = read(mvc.perform(get("/api/v1/analyses/{id}/changes/diff", id)
+                        .param("repository", file.get("repository").asText())
+                        .param("path", file.get("path").asText()))
+                .andExpect(status().isOk()).andReturn());
+        assertThat(diff.get("worktree").asBoolean()).isTrue();
+        assertThat(diff.get("text").asText()).contains("@@").contains(file.get("path").asText());
+        assertThat(diff.get("truncated").asBoolean()).isFalse();
+
+        mvc.perform(get("/api/v1/analyses/{id}/changes/diff", id).param("repository", "없는저장소").param("path", "x"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
     void 오류는_problem_json_으로_준다() throws Exception {
         mvc.perform(get("/api/v1/analyses/{id}", 999_999))
                 .andExpect(status().isNotFound())

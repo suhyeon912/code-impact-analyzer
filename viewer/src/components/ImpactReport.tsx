@@ -115,10 +115,37 @@ function FeatureList({ unit, features, unattached, selected, onSelect, nodes }: 
   );
 }
 
+type SortKey = 'conf' | 'type' | 'name' | 'loc';
+const PAGE = 50;
+
+/**
+ * 노드 단위 목록. 머리글을 누르면 정렬, 50건씩 더 보기 (3차 UI 개선 — 저장소 B 처럼 영향 노드가 수백 건일 때).
+ */
 function ImpactTable({ kind, rows, nodes, selected, onSelect }: {
   kind: Kind; rows: Impacted[]; nodes: Map<string, GraphNode>;
   selected?: Impacted; onSelect: (n: Impacted) => void;
 }) {
+  const [sort, setSort] = useState<{ key: SortKey; desc: boolean }>({ key: 'conf', desc: true });
+  const [limit, setLimit] = useState(PAGE);
+  const sorted = useMemo(() => {
+    const value = (n: Impacted): string | number =>
+      sort.key === 'conf' ? n.confidence
+        : sort.key === 'type' ? n.nodeType
+          : sort.key === 'name' ? displayName(n.nodeKey, n.name, nodes).toLowerCase()
+            : (location(n.nodeKey, nodes) ?? '').toLowerCase();
+    return [...rows].sort((a, b) => {
+      const va = value(a), vb = value(b);
+      const c = va < vb ? -1 : va > vb ? 1 : 0;
+      return sort.desc ? -c : c;
+    });
+  }, [rows, sort, nodes]);
+  const head = (key: SortKey, label: string, style?: React.CSSProperties) => (
+    <th style={style} className="sortable" aria-sort={sort.key === key ? (sort.desc ? 'descending' : 'ascending') : 'none'}
+        onClick={() => setSort({ key, desc: sort.key === key ? !sort.desc : key === 'conf' })}>
+      {label}{sort.key === key ? (sort.desc ? ' ▾' : ' ▴') : ''}
+    </th>
+  );
+
   return (
     <section className="panel" id={`sec-${kind}`}>
       <h3>
@@ -126,29 +153,37 @@ function ImpactTable({ kind, rows, nodes, selected, onSelect }: {
         <span className="muted hint">{KIND_HINT[kind]}</span>
       </h3>
       {rows.length === 0 ? <p className="muted empty">해당 없음</p> : (
-        <table className="list">
-          <thead><tr><th style={{ width: 120 }}>신뢰도</th><th style={{ width: 84 }}>유형</th><th>대상</th><th style={{ width: '28%' }}>위치</th></tr></thead>
-          <tbody>
-            {rows.map((n) => {
-              const active = selected?.nodeKey === n.nodeKey;
-              return (
-                <Fragment key={n.nodeKey}>
-                  <tr className={active ? 'selected' : ''} onClick={() => onSelect(n)}>
-                    <td>
-                      <div className="conf-bar"><span style={{ width: `${n.confidence * 100}%` }} /></div>
-                      <span className="conf">{n.confidence.toFixed(2)}</span>
-                    </td>
-                    <td><span className="type-tag">{n.nodeType}</span></td>
-                    <td className="name">{displayName(n.nodeKey, n.name, nodes)}</td>
-                    <td className="muted">{location(n.nodeKey, nodes)}</td>
-                  </tr>
-                  {/* 좁은 화면에서는 옆 패널이 목록 아래로 밀리므로, 고른 행 바로 아래에 경로를 펼친다 */}
-                  {active && <tr className="inline-evidence"><td colSpan={4}><EvidencePath target={n} nodes={nodes} /></td></tr>}
-                </Fragment>
-              );
-            })}
-          </tbody>
-        </table>
+        <>
+          <table className="list">
+            <thead><tr>{head('conf', '신뢰도', { width: 120 })}{head('type', '유형', { width: 84 })}{head('name', '대상')}{head('loc', '위치', { width: '28%' })}</tr></thead>
+            <tbody>
+              {sorted.slice(0, limit).map((n) => {
+                const active = selected?.nodeKey === n.nodeKey;
+                return (
+                  <Fragment key={n.nodeKey}>
+                    <tr className={active ? 'selected' : ''} onClick={() => onSelect(n)}>
+                      <td>
+                        <div className="conf-bar"><span style={{ width: `${n.confidence * 100}%` }} /></div>
+                        <span className="conf">{n.confidence.toFixed(2)}</span>
+                      </td>
+                      <td><span className="type-tag">{n.nodeType}</span></td>
+                      <td className="name">{displayName(n.nodeKey, n.name, nodes)}</td>
+                      <td className="muted">{location(n.nodeKey, nodes)}</td>
+                    </tr>
+                    {/* 좁은 화면에서는 옆 패널이 목록 아래로 밀리므로, 고른 행 바로 아래에 경로를 펼친다 */}
+                    {active && <tr className="inline-evidence"><td colSpan={4}><EvidencePath target={n} nodes={nodes} /></td></tr>}
+                  </Fragment>
+                );
+              })}
+            </tbody>
+          </table>
+          {sorted.length > limit && (
+            <div className="more">
+              <button className="btn" onClick={() => setLimit(limit + PAGE)}>더 보기 ({limit} / {sorted.length})</button>
+              <button className="link inline" onClick={() => setLimit(sorted.length)}>모두 펼치기</button>
+            </div>
+          )}
+        </>
       )}
     </section>
   );
@@ -160,11 +195,20 @@ export function ImpactReport({ out, nodes, analysisId, onNavigate }: {
   // 보기 필터 : 최소 신뢰도, 데이터 결합 상위 N 개 공유 SQL (0 = 전체). 분석을 다시 돌리지 않고 화면에서만 거른다.
   const [minConf, setMinConf] = useState(0.15);
   const [topN, setTopN] = useState(0);
+  const [query, setQuery] = useState('');
+  const matches = (n: Impacted) => {
+    const q = query.trim().toLowerCase();
+    if (!q) return true;
+    return [displayName(n.nodeKey, n.name, nodes), location(n.nodeKey, nodes) ?? '', n.nodeKey].some((t) => t.toLowerCase().includes(q));
+  };
   const allCode = useMemo(() => byKind(out, 'CODE_IMPACT'), [out]);
   const allCoupled = useMemo(() => byKind(out, 'DATA_COUPLED'), [out]);
-  const code = useMemo(() => allCode.filter((n) => n.confidence >= minConf), [allCode, minConf]);
-  const coupled = useMemo(() => limitCoupled(allCoupled.filter((n) => n.confidence >= minConf), topN), [allCoupled, minConf, topN]);
-  const footprint = useMemo(() => byKind(out, 'DATA_FOOTPRINT'), [out]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const code = useMemo(() => allCode.filter((n) => n.confidence >= minConf && matches(n)), [allCode, minConf, query]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const coupled = useMemo(() => limitCoupled(allCoupled.filter((n) => n.confidence >= minConf), topN).filter(matches), [allCoupled, minConf, topN, query]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const footprint = useMemo(() => byKind(out, 'DATA_FOOTPRINT').filter(matches), [out, query]);
   const visible = useMemo(() => [...code, ...coupled], [code, coupled]);
   const { unit, features, unattached } = useFeatures(out, nodes, visible);
   const filtered = code.length < allCode.length || coupled.length < allCoupled.length;
@@ -213,6 +257,7 @@ export function ImpactReport({ out, nodes, analysisId, onNavigate }: {
       {warnings}
 
       <div className="view-filter">
+        <input type="search" className="search" placeholder="이름 · 파일 검색" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="영향 대상 검색" />
         <label>최소 신뢰도
           <input type="range" min={0.15} max={0.95} step={0.05} value={minConf} onChange={(e) => setMinConf(Number(e.target.value))} />
           <span className="conf">{minConf.toFixed(2)}</span>
@@ -225,7 +270,7 @@ export function ImpactReport({ out, nodes, analysisId, onNavigate }: {
           </select>
         </label>
         {filtered
-          ? <span className="muted">숨긴 대상 {allCode.length + allCoupled.length - code.length - coupled.length}건 <button className="link inline" onClick={() => { setMinConf(0.15); setTopN(0); }}>모두 보기</button></span>
+          ? <span className="muted">숨긴 대상 {allCode.length + allCoupled.length - code.length - coupled.length}건 <button className="link inline" onClick={() => { setMinConf(0.15); setTopN(0); setQuery(''); }}>모두 보기</button></span>
           : <span className="muted">분석 결과 전체를 보는 중</span>}
       </div>
 

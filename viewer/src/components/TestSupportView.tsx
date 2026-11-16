@@ -6,6 +6,7 @@ export function TestSupportView({ out, nodes }: { out: AnalysisOutput; nodes: Ma
   const t = out.testSupport;
   const [checked, setChecked] = useState<Record<number, boolean>>({});
   const [copied, setCopied] = useState(false);
+  const [gapLimit, setGapLimit] = useState(50);   // 공백이 수백 건일 수 있으므로 50건씩
   if (!t) return <p className="muted">테스트 지원 결과가 없습니다.</p>;
 
   // 리뷰 요청에 그대로 붙여 넣을 수 있는 형태 (docs/05 운영 시나리오: 리뷰 요청 직전 사용)
@@ -53,11 +54,14 @@ export function TestSupportView({ out, nodes }: { out: AnalysisOutput; nodes: Ma
         <table className="list">
           <thead><tr><th>신뢰도</th><th>유형</th><th>대상</th><th>기능</th></tr></thead>
           <tbody>
-            {t.gaps.map((g) => (
+            {t.gaps.slice(0, gapLimit).map((g) => (
               <tr key={g.nodeKey}><td className="conf">{g.confidence.toFixed(2)}</td><td><span className="type-tag">{g.nodeType}</span></td><td className="name">{displayName(g.nodeKey, g.name, nodes)}</td><td className="muted">{g.feature}</td></tr>
             ))}
           </tbody>
         </table>
+        {t.gaps.length > gapLimit && (
+          <div className="more"><button className="btn" onClick={() => setGapLimit(gapLimit + 50)}>더 보기 ({gapLimit} / {t.gaps.length})</button></div>
+        )}
       </section>
     </div>
   );

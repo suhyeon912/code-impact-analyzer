@@ -41,12 +41,16 @@ const nodeTypes = { impact: ImpactNode, lane: LaneNode };
  * 2차 UI 개선 : 읽을 수 있는 최소 배율, 계층 필터, 데이터 결합 상위 N, 더블클릭 포커스(그 노드를 지나는 경로만),
  * 노드 수 상한 안내, 위 계층 이웃의 평균 위치로 열 순서를 정해 선 교차를 줄인다.
  */
-export function GraphView({ out, nodes }: { out: AnalysisOutput; nodes: Map<string, GraphNode> }) {
+export function GraphView({ out, nodes, focus, onFocus }: {
+  out: AnalysisOutput; nodes: Map<string, GraphNode>;
+  /** 주소(?focus=)로 받은 포커스 노드. 포커스를 바꾸면 onFocus 로 주소를 고친다 */
+  focus?: string; onFocus: (nodeKey: string | null) => void;
+}) {
   const [minConf, setMinConf] = useState(0.15);
   const [topN, setTopN] = useState(0);
   const [kinds, setKinds] = useState<Record<Kind, boolean>>({ CHANGED: true, CODE_IMPACT: true, DATA_COUPLED: true, DATA_FOOTPRINT: true });
   const [hiddenLayers, setHiddenLayers] = useState<Set<Layer>>(new Set());
-  const [focus, setFocus] = useState<string | null>(null);
+  const setFocus = onFocus;
   const [selected, setSelected] = useState<Impacted | undefined>();
   const [showIsolated, setShowIsolated] = useState(false);
 

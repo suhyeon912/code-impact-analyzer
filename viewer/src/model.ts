@@ -89,7 +89,7 @@ export function fmtTime(iso?: string) {
 
 /** 비교 기준이 커밋 해시(40자리)면 7자리로 줄인다. 브랜치 이름은 그대로. */
 export function refLabel(ref: string | undefined) {
-  if (!ref || ref === 'WORKTREE') return '작업 트리';
+  if (!ref || ref === 'WORKTREE' || ref === '(작업 트리)') return '작업 트리';
   return /^[0-9a-f]{40}$/.test(ref) ? ref.substring(0, 7) : ref;
 }
 

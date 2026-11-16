@@ -85,7 +85,7 @@ export function DashboardView({ serverUp, onOpen, onNew }: { serverUp: boolean; 
                 <td>{a.riskLevel ? <span className={`risk-chip risk-${a.riskLevel}`}>{a.riskLevel} {a.riskTotal?.toFixed(1)}</span> : <span className={`status status-${a.status}`}>{a.status}</span>}</td>
                 <td>{a.changedFiles} / {a.impactedNodes}</td>
                 <td className="muted">{fmtTime(a.createdAt)}</td>
-                <td className="actions-cell"><div className="row-actions">{a.status.startsWith('COMPLETED') && <button className="btn icon-btn" title="결과 보기" aria-label="결과 보기" onClick={() => onOpen(a.id)}><Icon name="open_in_new" /></button>}</div></td>
+                <td className="actions-cell"><div className="row-actions">{a.status.startsWith('COMPLETED') && <button className="btn icon-btn" data-tip="결과 보기" aria-label="결과 보기" onClick={() => onOpen(a.id)}><Icon name="open_in_new" /></button>}</div></td>
               </tr>
             ))}
           </tbody>

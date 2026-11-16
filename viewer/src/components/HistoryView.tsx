@@ -81,8 +81,8 @@ export function HistoryView({ serverUp, current, onOpen, onChanged }: {
                 <td className="muted">{fmtTime(a.createdAt)}</td>
                 <td className="actions-cell">
                   <div className="row-actions">
-                    {a.status.startsWith('COMPLETED') && <button className="btn icon-btn" title="결과 보기" aria-label="결과 보기" onClick={() => onOpen(a.id)}><Icon name="open_in_new" /></button>}
-                    {isFinished(a.status) && <button className="btn btn-ghost icon-btn" title="삭제" aria-label="삭제" onClick={() => remove(a.id)}><Icon name="delete" /></button>}
+                    {a.status.startsWith('COMPLETED') && <button className="btn icon-btn" data-tip="결과 보기" aria-label="결과 보기" onClick={() => onOpen(a.id)}><Icon name="open_in_new" /></button>}
+                    {isFinished(a.status) && <button className="btn btn-ghost icon-btn danger" data-tip="삭제" aria-label="삭제" onClick={() => remove(a.id)}><Icon name="delete" /></button>}
                   </div>
                 </td>
               </tr>

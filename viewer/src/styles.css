@@ -403,3 +403,23 @@ details.warnings summary { display: flex; align-items: center; gap: 8px; flex-wr
 .view-filter .search { padding-left: 30px; }
 .focus-banner { align-items: center; }
 .sym-link .icon { font-size: 16px; }
+
+/* 아이콘 버튼 : 가로·세로 가운데, 마우스를 올리면 디자인 말풍선 (브라우저 기본 툴팁 대신) */
+.btn.icon-btn { position: relative; width: 30px; height: 30px; padding: 0; gap: 0; justify-content: center; align-items: center; transition: background 0.15s, border-color 0.15s, color 0.15s; }
+.btn.icon-btn .icon { margin: 0; width: 18px; height: 18px; display: flex; align-items: center; justify-content: center; vertical-align: 0; }
+.btn.icon-btn:hover { background: var(--primary-tint); border-color: var(--primary); color: var(--primary); }
+.btn.icon-btn.danger:hover { background: var(--bloom-rose); border-color: var(--bloom-deep); color: var(--bloom-deep); }
+.btn.icon-btn:focus-visible { outline: 2px solid var(--primary-soft); outline-offset: 1px; }
+[data-tip]::after {
+  content: attr(data-tip); position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translate(-50%, 4px);
+  padding: 5px 9px; border-radius: 6px; background: var(--ink); color: var(--paper);
+  font-size: 12px; font-weight: 700; white-space: nowrap; box-shadow: var(--shadow);
+  opacity: 0; pointer-events: none; transition: opacity 0.12s, transform 0.12s; z-index: 10;
+}
+[data-tip]::before {
+  content: ''; position: absolute; bottom: calc(100% + 3px); left: 50%; transform: translate(-50%, 4px);
+  border: 5px solid transparent; border-top-color: var(--ink); border-bottom: 0;
+  opacity: 0; pointer-events: none; transition: opacity 0.12s, transform 0.12s; z-index: 10;
+}
+[data-tip]:hover::after, [data-tip]:focus-visible::after { opacity: 1; transform: translate(-50%, 0); }
+[data-tip]:hover::before, [data-tip]:focus-visible::before { opacity: 1; transform: translate(-50%, 0); }

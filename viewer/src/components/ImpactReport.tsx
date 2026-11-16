@@ -244,7 +244,7 @@ export function ImpactReport({ out, nodes, analysisId, onNavigate }: {
         <Card label="영향 코드" icon="code" value={code.length} sub={code.length < allCode.length ? `전체 ${allCode.length} 중` : '재테스트 대상'} onClick={() => scrollToId('sec-CODE_IMPACT')} />
         <Card label="데이터 결합" icon="dataset_linked" value={coupled.length} sub={coupled.length < allCoupled.length ? `전체 ${allCoupled.length} 중` : `쓰기 테이블 ${s?.writtenTables ?? 0}`} tone={coupled.length ? 'warn' : ''}
               onClick={() => scrollToId('sec-DATA_COUPLED')} />
-        <Card label="RISK" icon="speed" value={risk ? `${risk.level} ${risk.total.toFixed(1)}` : '-'} sub="/ 100 · 우선순위 지표" tone={`risk risk-${risk?.level}`}
+        <Card label="위험도" icon="speed" value={risk ? `${risk.level} ${risk.total.toFixed(1)}` : '-'} sub="/ 100 · 우선순위 지표" tone={`risk risk-${risk?.level}`}
               onClick={risk ? () => scrollToId('sec-risk') : undefined} />
       </div>
 

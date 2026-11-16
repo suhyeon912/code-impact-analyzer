@@ -42,7 +42,7 @@ export function TestSupportView({ out, nodes }: { out: AnalysisOutput; nodes: Ma
               <label>
                 <input type="checkbox" checked={!!checked[i]} onChange={(e) => setChecked({ ...checked, [i]: e.target.checked })} />
                 <span>{s.title}</span>
-                <span className="type-tag">{s.source}</span>
+                {s.source !== 'RULE' && <span className="type-tag">{s.source}</span>}
               </label>
               <div className="muted rationale">{s.rationale}</div>
             </li>
@@ -53,10 +53,10 @@ export function TestSupportView({ out, nodes }: { out: AnalysisOutput; nodes: Ma
       <section className="panel">
         <h3><Icon name="report" />커버리지 공백 {t.gaps.length}건 <span className="muted hint">테스트가 커버하지 않는 영향 노드</span></h3>
         <table className="list">
-          <thead><tr><th>신뢰도</th><th>유형</th><th>대상</th><th>기능</th></tr></thead>
+          <thead><tr><th>신뢰도</th><th>유형</th><th>대상</th><th>기능 · 파일</th></tr></thead>
           <tbody>
             {t.gaps.slice(0, gapLimit).map((g) => (
-              <tr key={g.nodeKey}><td className="conf">{g.confidence.toFixed(2)}</td><td><span className="type-tag">{g.nodeType}</span></td><td className="name">{displayName(g.nodeKey, g.name, nodes)}</td><td className="muted">{g.feature}</td></tr>
+              <tr key={g.nodeKey}><td className="conf">{g.confidence.toFixed(2)}</td><td><span className="type-tag flush">{g.nodeType}</span></td><td className="name">{displayName(g.nodeKey, g.name, nodes)}</td><td className="muted">{g.feature}</td></tr>
             ))}
           </tbody>
         </table>

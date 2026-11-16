@@ -9,7 +9,7 @@ import { Icon } from './Icon';
 /** 데이터 결합 선 · 라벨 색 : styles.css 의 --coupled (색 역할 2) */
 const COUPLED = '#c4501c';
 const KIND_ORDER: Kind[] = ['CHANGED', 'CODE_IMPACT', 'DATA_COUPLED', 'DATA_FOOTPRINT'];
-const COL_W = 250, ROW_H = 110, LANE_X = -190;
+const COL_W = 236, ROW_H = 110, LANE_X = -176, SIDE_GAP = 84;
 /** 이보다 많으면 읽을 수 없으므로 필터를 권한다 (docs/10 10.3 maxNodes=150). */
 const MAX_READABLE = 150;
 /** 노드 글자를 읽을 수 있는 최소 배율. */
@@ -21,14 +21,24 @@ function ImpactNode({ data }: NodeProps<Node<ImpactNodeData>>) {
   return (
     <div className={`fnode ${data.kind ? `fk-${data.kind}` : 'fk-PATH'} ${data.focused ? 'focused' : ''}`}>
       <Handle type="target" position={Position.Top} />
-      <div className="fnode-name">{data.kind === 'CHANGED' && '★ '}{data.label}</div>
+      <div className="fnode-name">{data.kind === 'CHANGED' && '★ '}{breakable(data.label)}</div>
       <div className="fnode-meta">
         <span>{data.type}</span>
         {data.conf !== undefined && <span>{data.conf.toFixed(2)}</span>}
       </div>
       <Handle type="source" position={Position.Bottom} />
+      {/* 같은 계층끼리 이어지는 선은 옆면으로 (위·아래로 그리면 고리 모양이 된다) */}
+      <Handle type="source" id="sr" position={Position.Right} className="side-handle" />
+      <Handle type="source" id="sl" position={Position.Left} className="side-handle" />
+      <Handle type="target" id="tl" position={Position.Left} className="side-handle" />
+      <Handle type="target" id="tr" position={Position.Right} className="side-handle" />
     </div>
   );
+}
+
+/** 이름은 . # 뒤에서만 줄을 바꾼다 (updateMe/mber 처럼 낱말 중간에서 끊기지 않게). */
+function breakable(label: string) {
+  return label.split(/(?<=[.#])/).map((part, i) => <span key={i}>{i > 0 && <wbr />}{part}</span>);
 }
 
 function LaneNode({ data }: NodeProps<Node<{ label: string }>>) {
@@ -78,6 +88,7 @@ export function GraphView({ out, nodes, focus, onFocus }: {
 
     const keys = new Set<string>();
     const edgeMap = new Map<string, Edge>();
+    let couplingLabeled = false;
     for (const n of visible) {
       n.evidencePath.forEach((s, i) => {
         keys.add(s.nodeKey);
@@ -89,7 +100,9 @@ export function GraphView({ out, nodes, focus, onFocus }: {
         if (edgeMap.has(id)) return;
         const coupling = isCouplingRelation(s.relation) || s.relation === 'CHANGED';
         // 라벨은 데이터 계층으로 넘어가는 지점에만 단다. 나머지 관계는 노드를 누르면 경로에서 보인다.
-        const labeled = coupling || s.relation === 'WRITES';
+        // 데이터 결합 라벨은 한 번만 (선이 여러 개면 같은 글자가 겹친다. 나머지는 범례로 구분)
+        const labeled = (coupling && !couplingLabeled) || s.relation === 'WRITES';
+        if (coupling) couplingLabeled = true;
         edgeMap.set(id, {
           id, source: from, target: s.nodeKey,
           label: labeled ? (coupling ? '데이터 결합' : '테이블 쓰기') : undefined,
@@ -133,7 +146,7 @@ export function GraphView({ out, nodes, focus, onFocus }: {
     };
 
     const leftWidth = Math.max(1, ...[...left.values()].map((l) => l.length));
-    const rightX = leftWidth * COL_W + 140;
+    const rightX = leftWidth * COL_W + SIDE_GAP;
     const flowNodes: Node[] = [];
     const place = (list: string[], x0: number, y: number, layer: Layer) => {
       list.forEach((key, col) => {
@@ -156,7 +169,12 @@ export function GraphView({ out, nodes, focus, onFocus }: {
       row++;
     }
     const counts = { nodes: shown.length, hidden: [...keys].filter((k) => !linked.has(k)).length, coupled: visible.filter((n) => n.kind === 'DATA_COUPLED').length };
-    const flowEdges = [...edgeMap.values()].filter((e) => shownSet.has(e.source) && shownSet.has(e.target));
+    const pos = new Map(flowNodes.map((n) => [n.id, n.position]));
+    const flowEdges = [...edgeMap.values()].filter((e) => shownSet.has(e.source) && shownSet.has(e.target)).map((e) => {
+      const a = pos.get(e.source), b = pos.get(e.target);
+      if (!a || !b || a.y !== b.y) return e;
+      return a.x < b.x ? { ...e, sourceHandle: 'sr', targetHandle: 'tl' } : { ...e, sourceHandle: 'sl', targetHandle: 'tr' };
+    });
     return { flowNodes, flowEdges, counts, presentLayers };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [impacted, nodes, minConf, topN, kinds, hiddenLayers, focus, showIsolated]);
@@ -213,8 +231,10 @@ export function GraphView({ out, nodes, focus, onFocus }: {
           <button className="btn" onClick={() => setFocus(null)}><Icon name="close" />전체 보기</button>
         </div>
       )}
-      <div className="graph-body">
+      {/* 노드를 고르기 전에는 그래프가 전체 폭을 쓴다 (빈 상세 칸 대신 안내 한 줄) */}
+      <div className={`graph-body ${selected ? '' : 'solo'}`}>
         <div className="graph-canvas">
+          {!selected && <div className="graph-hint muted"><Icon name="touch_app" />노드를 누르면 상세와 증거 경로, 두 번 누르면 그 노드를 지나는 경로만</div>}
           <ReactFlow
             key={`${focus ?? ''}|${counts.nodes}`}
             nodes={flowNodes} edges={flowEdges} nodeTypes={nodeTypes}
@@ -233,16 +253,16 @@ export function GraphView({ out, nodes, focus, onFocus }: {
             <Controls showInteractive={false} />
           </ReactFlow>
         </div>
+        {selected && (
         <aside className="graph-side panel">
-          <h3><Icon name="info" />노드 상세</h3>
-          {selected ? (
+          <h3><Icon name="info" />노드 상세<button className="btn icon-btn side-close" onClick={() => setSelected(undefined)} aria-label="상세 닫기" data-tip="닫기"><Icon name="close" /></button></h3>
             <>
               <p className="muted">{location(selected.nodeKey, nodes)} · 깊이 {selected.depth}</p>
               <EvidencePath target={selected} nodes={nodes} />
               <button className="link" onClick={() => setFocus(selected.nodeKey)}><Icon name="center_focus_strong" />이 노드를 지나는 경로만</button>
             </>
-          ) : null}
         </aside>
+        )}
       </div>
     </div>
   );

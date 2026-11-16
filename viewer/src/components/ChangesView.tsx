@@ -14,6 +14,18 @@ const REASON_LABEL: Record<string, string> = {
  * 변경사항 (docs/10-frontend.md 10.5). 파일마다 diff 를 펼쳐 볼 수 있고(서버 분석만),
  * 변경 심볼을 누르면 그 심볼에서 시작하는 영향 경로를 의존 그래프에서 보여 준다.
  */
+/** ref 이름이 이미 해시면 괄호 해시를 다시 붙이지 않는다 (769d1f1 (769d1f1) 방지). */
+function withSha(ref: string | null | undefined, sha: string | null | undefined) {
+  const label = refLabel(ref ?? undefined);
+  const short = sha ? shortSha(sha) : '';
+  return short && !label.startsWith(short) ? `${label} (${short})` : label;
+}
+
+/** 추가 · 삭제 줄 수. 0 은 색 없이 회색. */
+function Delta({ add, del }: { add: number; del: number }) {
+  return <><span className={add ? 'plus' : 'muted'}>+{add}</span> <span className={del ? 'minus' : 'muted'}>−{del}</span></>;
+}
+
 export function ChangesView({ out, analysisId, onFocus }: {
   out: AnalysisOutput; analysisId?: number; onFocus?: (nodeKey: string) => void;
 }) {
@@ -29,9 +41,9 @@ export function ChangesView({ out, analysisId, onFocus }: {
     <div>
       <section className="panel">
         {c.repositories.map((r) => (
-          <p key={r.name}><strong>{r.name}</strong> <span className="muted">{refLabel(r.baseRef)} ({shortSha(r.baseSha)}) → {refLabel(r.compareRef)} ({shortSha(r.compareSha)}) · 공통 조상 기준 비교</span></p>
+          <p key={r.name}><strong>{r.name}</strong> <span className="muted">{withSha(r.baseRef, r.baseSha)} → {withSha(r.compareRef, r.compareSha)} · 공통 조상 기준 비교</span></p>
         ))}
-        <p>변경 파일 {c.files.length}건 · <span className="plus">+{added}</span> <span className="minus">−{deleted}</span> · 변경 심볼 {c.symbols.length}개</p>
+        <p>변경 파일 {c.files.length}건 · <Delta add={added} del={deleted} /> · 변경 심볼 {c.symbols.length}개</p>
       </section>
       {c.files.map((f) => {
         const symbols = c.symbols.filter((s) => s.filePath === f.path);
@@ -39,7 +51,7 @@ export function ChangesView({ out, analysisId, onFocus }: {
           <section key={f.path} className="panel">
             <h3>
               {f.path.substring(f.path.lastIndexOf('/') + 1)}
-              <span className="plus">+{f.addedLines.length}</span> <span className="minus">−{f.deletedLines.length}</span>
+              <Delta add={f.addedLines.length} del={f.deletedLines.length} />
               <span className="type-tag">{f.changeType}</span>
             </h3>
             <p className="muted path">{f.path}</p>

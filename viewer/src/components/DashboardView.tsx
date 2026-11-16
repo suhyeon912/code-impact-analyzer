@@ -128,21 +128,33 @@ function LevelBar({ byLevel }: { byLevel: Record<string, number> }) {
   );
 }
 
-/** 순수 SVG 추이 그래프. 0~100, 등급 경계(30·60·80)에 기준선, 점 색은 등급. */
+/** 순수 SVG 추이 그래프. 축은 0·50·100, 등급 경계(30·60·80)는 점선과 오른쪽 등급 이름, 점 색은 등급, 빈 점은 대조군. */
 function TrendChart({ items, onOpen }: { items: AnalysisListItem[]; onOpen: (id: number) => void }) {
   if (items.length === 0) return <p className="muted">완료된 분석이 없습니다.</p>;
-  const W = 760, H = 220, L = 36, R = 12, T = 12, B = 28;
+  const W = 760, H = 220, L = 36, R = 74, T = 12, B = 28;
   const x = (i: number) => L + (items.length === 1 ? (W - L - R) / 2 : (i * (W - L - R)) / (items.length - 1));
   const y = (v: number) => T + ((100 - v) * (H - T - B)) / 100;
   const line = items.map((a, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(a.riskTotal ?? 0).toFixed(1)}`).join(' ');
+  const bands: [number, string][] = [[30, 'LOW'], [60, 'MEDIUM'], [80, 'HIGH'], [100, 'CRITICAL']];
+  const hasControl = items.some((a) => !a.dataCoupling);
   return (
+    <>
     <svg viewBox={`0 0 ${W} ${H}`} className="trend" role="img" aria-label="Risk 추이">
-      {[0, 30, 60, 80, 100].map((v) => (
+      {[0, 50, 100].map((v) => (
         <g key={v}>
-          <line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke={v === 0 ? '#c2c2c2' : '#e8e8e8'} strokeDasharray={v === 0 ? undefined : '3 3'} />
+          <line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke={v === 0 ? '#c2c2c2' : '#f0f0f0'} />
           <text x={L - 6} y={y(v) + 4} textAnchor="end" fontSize="11" fill="#636363">{v}</text>
         </g>
       ))}
+      {bands.map(([v, name], i) => {
+        const lo = i === 0 ? 0 : bands[i - 1][0];
+        return (
+          <g key={name}>
+            {v < 100 && <line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke="#d9d9d9" strokeDasharray="3 3" />}
+            <text x={W - R + 8} y={y((lo + v) / 2) + 4} fontSize="10" fill={LEVEL_COLOR[name]} fontWeight="700">{name}</text>
+          </g>
+        );
+      })}
       <path d={line} fill="none" stroke="#c2c2c2" strokeWidth="1.5" />
       {items.map((a, i) => (
         <g key={a.id} className="trend-pt" onClick={() => onOpen(a.id)}>
@@ -153,5 +165,7 @@ function TrendChart({ items, onOpen }: { items: AnalysisListItem[]; onOpen: (id:
         </g>
       ))}
     </svg>
+    <div className="trend-legend muted"><span><i className="dot" />기본 실행</span>{hasControl && <span><i className="dot hollow" />대조군 (데이터 결합 끔)</span>}<span>점선 = 위험 등급 경계 (30 · 60 · 80)</span></div>
+    </>
   );
 }

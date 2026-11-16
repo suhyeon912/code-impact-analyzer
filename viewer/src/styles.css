@@ -544,3 +544,20 @@ select {
 /* 링크 버튼 : 평소 밑줄 없음, 오버 시 아이콘 포함 전체 너비에 같은 높이 선 */
 .link { text-decoration: none; }
 .link:hover:not(:disabled) { box-shadow: inset 0 -1.5px 0 currentColor; }
+
+/* 8 화면 점검 반영 */
+.fnode-name { overflow-wrap: break-word; word-break: normal; }
+.react-flow__handle.side-handle { opacity: 0; width: 4px; height: 4px; min-width: 0; min-height: 0; border: 0; }
+.side-hint { margin: 8px 0 0; line-height: 1.6; }
+.type-tag.flush { margin-left: 0; }
+.trend-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; justify-content: center; font-size: 12px; margin-top: 6px; }
+.trend-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.trend-legend .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--caution); border: 2px solid var(--caution); box-sizing: border-box; }
+.trend-legend .dot.hollow { background: var(--paper); }
+select:disabled, input:disabled + select:disabled { background-color: var(--cloud); color: var(--graphite); cursor: default; opacity: 0.75; }
+.graph-body.solo { grid-template-columns: minmax(0, 1fr); }
+.graph-canvas { position: relative; }
+.graph-hint { position: absolute; top: 10px; right: 14px; z-index: 5; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; background: rgba(255,255,255,0.9); padding: 4px 10px; border-radius: 9999px; }
+.graph-hint .icon { font-size: 16px; }
+.graph-side h3 { display: flex; align-items: center; }
+.graph-side .side-close { margin-left: auto; }

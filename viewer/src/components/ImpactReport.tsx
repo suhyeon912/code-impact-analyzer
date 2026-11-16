@@ -277,6 +277,8 @@ export function ImpactReport({ out, nodes, analysisId, onNavigate }: {
       <div className="report-body">
         <div className="report-main">
           <FeatureList unit={unit} features={features} unattached={unattached} selected={selected} onSelect={setSelected} nodes={nodes} />
+          {/* 위험도는 본문과 함께 스크롤한다. 오른쪽 패널은 증거 경로만 두고 따라오게 한다 (좌우가 따로 스크롤되던 문제) */}
+          {risk && <RiskPanel risk={risk} analysisId={analysisId} onTests={onNavigate && (() => onNavigate('tests'))} />}
           <h4 className="section-title">상세 목록 <span className="muted hint">노드 단위</span></h4>
           <ImpactTable kind="CODE_IMPACT" rows={code} nodes={nodes} selected={selected} onSelect={setSelected} />
           <ImpactTable kind="DATA_COUPLED" rows={coupled} nodes={nodes} selected={selected} onSelect={setSelected} />
@@ -287,7 +289,6 @@ export function ImpactReport({ out, nodes, analysisId, onNavigate }: {
             <h3>증거 경로 <span className="muted hint">왜 영향받는가</span></h3>
             {selected ? <EvidencePath target={selected} nodes={nodes} /> : <p className="muted empty">목록에서 대상을 선택하십시오.</p>}
           </section>
-          {risk && <RiskPanel risk={risk} analysisId={analysisId} onTests={onNavigate && (() => onNavigate('tests'))} />}
         </aside>
       </div>
     </div>

@@ -148,7 +148,7 @@ export function CompareView({ serverUp, onFinished }: { serverUp: boolean; onFin
                   <td className="name">{r.name}</td>
                   <td>{r.currentBranch}</td>
                   <td className="mono">{shortSha(r.headSha)}</td>
-                  <td>{r.clean ? <span className="muted">변경 없음</span> : <span className="status status-FAILED">수정 중</span>}</td>
+                  <td>{r.clean ? <span className="muted">변경 없음</span> : <span className="status status-DIRTY">수정 중</span>}</td>
                 </tr>
               ))}
             </tbody>

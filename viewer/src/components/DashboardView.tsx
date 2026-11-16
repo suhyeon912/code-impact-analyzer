@@ -4,7 +4,8 @@ import { fmtTime, refLabel } from '../model';
 import { Icon } from './Icon';
 
 const LEVELS = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'] as const;
-const LEVEL_COLOR: Record<string, string> = { LOW: '#356373', MEDIUM: '#024ad8', HIGH: '#b3262b', CRITICAL: '#5a1313' };
+// 위험 등급 색 : styles.css 의 --risk-* 와 같은 값 (색 역할 4)
+const LEVEL_COLOR: Record<string, string> = { LOW: '#1d7a3a', MEDIUM: '#946200', HIGH: '#b3262b', CRITICAL: '#5a1313' };
 
 /** 대시보드 (docs/10-frontend.md 10.7) : 프로젝트별 분석 수, 기간 통계, 위험도 추이, 최근 분석. */
 export function DashboardView({ serverUp, onOpen, onNew }: { serverUp: boolean; onOpen: (id: number) => void; onNew: () => void }) {

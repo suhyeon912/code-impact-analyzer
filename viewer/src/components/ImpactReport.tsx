@@ -249,7 +249,7 @@ export function ImpactReport({ out, nodes, analysisId, onNavigate }: {
       </div>
 
       {!!s?.dataCoupled && (
-        <div className="banner warn">
+        <div className="banner caution">
           <Icon name="warning" />코드 호출로 연결되지 않았지만 같은 테이블을 쓰는 대상 {s.dataCoupled}건이 추가로 영향받을 수 있습니다
           {coupledFeatures > 0 && ` (기능 ${coupledFeatures}건)`}.
         </div>

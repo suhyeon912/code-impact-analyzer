@@ -6,6 +6,8 @@ import { KIND_LABEL, LAYERS, LAYER_LABEL, displayName, isCouplingRelation, layer
 import { EvidencePath } from './EvidencePath';
 import { Icon } from './Icon';
 
+/** 데이터 결합 선 · 라벨 색 : styles.css 의 --coupled (색 역할 2) */
+const COUPLED = '#c4501c';
 const KIND_ORDER: Kind[] = ['CHANGED', 'CODE_IMPACT', 'DATA_COUPLED', 'DATA_FOOTPRINT'];
 const COL_W = 250, ROW_H = 110, LANE_X = -190;
 /** 이보다 많으면 읽을 수 없으므로 필터를 권한다 (docs/10 10.3 maxNodes=150). */
@@ -91,10 +93,10 @@ export function GraphView({ out, nodes, focus, onFocus }: {
         edgeMap.set(id, {
           id, source: from, target: s.nodeKey,
           label: labeled ? (coupling ? '데이터 결합' : '테이블 쓰기') : undefined,
-          labelStyle: { fontSize: 12, fill: coupling ? '#b3262b' : '#3d3d3d', fontWeight: 700 },
+          labelStyle: { fontSize: 12, fill: coupling ? COUPLED : '#3d3d3d', fontWeight: 700 },
           labelBgStyle: { fill: '#fff' },
-          style: { stroke: coupling ? '#b3262b' : '#636363', strokeWidth: 1 + s.confidence * 1.5, strokeDasharray: coupling ? '6 4' : undefined },
-          markerEnd: { type: MarkerType.ArrowClosed, color: coupling ? '#b3262b' : '#636363' },
+          style: { stroke: coupling ? COUPLED : '#636363', strokeWidth: 1 + s.confidence * 1.5, strokeDasharray: coupling ? '6 4' : undefined },
+          markerEnd: { type: MarkerType.ArrowClosed, color: coupling ? COUPLED : '#636363' },
         });
       });
     }

@@ -21,11 +21,31 @@
   --storm-deep: #356373;
   --shadow: 0 2px 8px rgba(26, 26, 26, 0.08);
 
-  /* 영향 종류 : 코드 영향 = 파랑, 데이터 결합 = bloom-deep, 발자국 = graphite, 변경 = ink */
+  /*
+   * 색 역할 : 한 색은 한 역할만 맡는다 (캔버스 "색 역할 점검" 시트).
+   *  1 조작 · 선택   = primary 파랑 (버튼 · 링크 · 선택 · 초점 · 체크 · 라디오 · 슬라이더 · 진행 막대). 다른 의미로 쓰지 않는다
+   *  2 영향 종류      = 변경 ink · 코드 영향 청록 · 데이터 결합 주황 · 발자국 graphite (색각 검사 통과 조합)
+   *  3 상태           = 좋음 초록 · 주의 호박 · 위험(실패 · 오류 · 삭제) 빨강. 글자나 아이콘과 함께 쓴다
+   *  4 위험 등급      = 상태 색을 낮음 → 높음 순으로 재사용 (LOW 초록 · MEDIUM 호박 · HIGH 빨강 · CRITICAL 와인)
+   *  5 크기 막대      = charcoal (의미 색 아님)
+   *  6 diff           = 추가 초록 · 삭제 빨강 (+/− 기호 함께)
+   */
   --changed: var(--ink);
-  --code: var(--primary);
-  --coupled: var(--bloom-deep);
+  --code: #00826d;
+  --coupled: #c4501c;
+  --coupled-tint: #fdf0e8;
   --footprint: var(--graphite);
+  --good: #1d7a3a;
+  --good-tint: #e7f5ec;
+  --caution: #946200;
+  --caution-ink: #6b4400;
+  --caution-tint: #fff4d6;
+  --danger: var(--bloom-deep);
+  --danger-tint: #fdecec;
+  --risk-LOW: var(--good);
+  --risk-MEDIUM: var(--caution);
+  --risk-HIGH: var(--bloom-deep);
+  --risk-CRITICAL: var(--bloom-wine);
 
   font-family: 'Pretendard', 'Malgun Gothic', system-ui, sans-serif;
   font-weight: 400;
@@ -482,3 +502,25 @@ input[type='radio']:disabled { opacity: 0.45; cursor: default; }
 .kind-tag { display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 4px 12px; line-height: 1.2; }
 .kind-tag .icon { margin-right: 0; vertical-align: 0; }
 .grade, .status { display: inline-flex; align-items: center; justify-content: center; padding: 4px 12px; line-height: 1.2; border-radius: 9999px; }
+
+/* ── 색 역할 정리 적용 (위 :root 주석의 6 역할) ───────────────────────── */
+/* 4 위험 등급 */
+.card.risk-LOW .card-value, .risk-chip.risk-LOW { color: var(--risk-LOW); }
+.card.risk-MEDIUM .card-value, .risk-chip.risk-MEDIUM { color: var(--risk-MEDIUM); }
+.card.risk-HIGH .card-value, .risk-chip.risk-HIGH { color: var(--risk-HIGH); }
+.card.risk-CRITICAL .card-value, .risk-chip.risk-CRITICAL { color: var(--risk-CRITICAL); }
+/* 5 크기 막대 : 의미 색이 아니므로 중립 */
+.conf-bar span { background: var(--charcoal); }
+/* 2 영향 종류 : 데이터 결합 노드 바탕 */
+.fk-DATA_COUPLED { background: var(--coupled-tint); }
+/* 3 상태 */
+.status-COMPLETED { background: var(--good-tint); color: var(--good); }
+.status-DIRTY { background: var(--caution-tint); color: var(--caution-ink); }
+.run-step.done { color: var(--good); }
+.gap-tag { color: var(--caution); }
+.gap-ok .icon { color: var(--good); }
+.banner.caution { background: var(--caution-tint); color: var(--caution-ink); font-weight: 700; }
+/* 6 diff */
+.plus { color: var(--good); }
+pre.diff .d-add { background: var(--good-tint); color: #1d6b34; }
+pre.diff .d-del { background: var(--danger-tint); color: #a3201f; }

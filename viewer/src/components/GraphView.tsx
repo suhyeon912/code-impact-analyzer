@@ -4,6 +4,7 @@ import '@xyflow/react/dist/style.css';
 import type { AnalysisOutput, GraphNode, Impacted, Kind } from '../types';
 import { KIND_LABEL, LAYERS, LAYER_LABEL, displayName, isCouplingRelation, layerOf, limitCoupled, location, type Layer } from '../model';
 import { EvidencePath } from './EvidencePath';
+import { Icon } from './Icon';
 
 const KIND_ORDER: Kind[] = ['CHANGED', 'CODE_IMPACT', 'DATA_COUPLED', 'DATA_FOOTPRINT'];
 const COL_W = 250, ROW_H = 110, LANE_X = -190;
@@ -202,12 +203,12 @@ export function GraphView({ out, nodes, focus, onFocus }: {
         </div>
       </div>
       {counts.nodes > MAX_READABLE && (
-        <div className="banner">노드가 {counts.nodes}개라 한 화면에서 읽기 어렵습니다. 최소 신뢰도를 올리거나 데이터 결합 범위·계층을 줄이고, 노드를 더블클릭해 한 경로만 보십시오.</div>
+        <div className="banner"><Icon name="visibility" />노드가 {counts.nodes}개로 많아 한 화면에서 읽기 어렵습니다.</div>
       )}
       {focus && (
         <div className="banner focus-banner">
-          <span><b>{focusNode ? displayName(focus, focusNode.name, nodes) : focus}</b> 을(를) 지나는 경로만 보는 중</span>
-          <button className="btn" onClick={() => setFocus(null)}>전체 보기</button>
+          <Icon name="center_focus_strong" /><span><b>{focusNode ? displayName(focus, focusNode.name, nodes) : focus}</b> 을(를) 지나는 경로</span>
+          <button className="btn" onClick={() => setFocus(null)}><Icon name="close" />전체 보기</button>
         </div>
       )}
       <div className="graph-body">
@@ -231,14 +232,14 @@ export function GraphView({ out, nodes, focus, onFocus }: {
           </ReactFlow>
         </div>
         <aside className="graph-side panel">
-          <h3>노드 상세</h3>
+          <h3><Icon name="info" />노드 상세</h3>
           {selected ? (
             <>
               <p className="muted">{location(selected.nodeKey, nodes)} · 깊이 {selected.depth}</p>
               <EvidencePath target={selected} nodes={nodes} />
-              <button className="link" onClick={() => setFocus(selected.nodeKey)}>이 노드를 지나는 경로만 보기</button>
+              <button className="link" onClick={() => setFocus(selected.nodeKey)}><Icon name="center_focus_strong" />이 노드를 지나는 경로만</button>
             </>
-          ) : <p className="muted empty">노드를 누르면 영향 경로를, 더블클릭하면 그 노드를 지나는 경로만 보여줍니다.</p>}
+          ) : null}
         </aside>
       </div>
     </div>

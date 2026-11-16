@@ -373,3 +373,28 @@ th.sortable:hover { color: var(--ink); }
 .view-filter .search { height: 30px; width: 200px; padding: 0 10px; border: 1px solid var(--steel); border-radius: 4px; font: inherit; font-size: 13px; color: var(--ink); background: var(--paper); }
 .view-filter .search:focus { outline: 2px solid var(--primary-soft); border-color: var(--primary); }
 .register code { font-family: Consolas, monospace; font-size: 12px; background: var(--fog); padding: 0 4px; border-radius: 3px; }
+
+/* ── 아이콘 (Material Symbols Rounded) ────────────────────────── */
+.icon { font-size: 18px; line-height: 1; vertical-align: -4px; font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 20; flex-shrink: 0; }
+button .icon, .btn .icon, label.btn .icon { margin-right: 4px; }
+.btn, .main-tabs button, .tabs button, .link { display: inline-flex; align-items: center; gap: 2px; }
+.main-tabs button .icon { font-size: 18px; }
+.sub-tabs button .icon { font-size: 17px; }
+h3 > .icon { font-size: 20px; color: var(--graphite); margin-right: -2px; }
+.card-label { display: flex; align-items: center; gap: 6px; }
+.card-label .icon { font-size: 18px; }
+.card.warn .card-label .icon { color: var(--coupled); }
+.kind-tag .icon { font-size: 14px; vertical-align: -2px; margin-right: 3px; }
+.gap-tag::before { content: none; }
+.gap-tag .icon, .gap-ok .icon { font-size: 15px; vertical-align: -3px; margin-right: 3px; }
+.gap-ok .icon { color: var(--primary); }
+.banner { display: flex; align-items: flex-start; gap: 8px; }
+.banner > .icon { margin-top: 1px; }
+details.warnings { display: block; }
+details.warnings summary { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.link .icon { font-size: 17px; }
+.search-wrap { position: relative; display: inline-flex; align-items: center; }
+.search-wrap .icon { position: absolute; left: 8px; color: var(--graphite); font-size: 17px; pointer-events: none; }
+.view-filter .search { padding-left: 30px; }
+.focus-banner { align-items: center; }
+.sym-link .icon { font-size: 16px; }

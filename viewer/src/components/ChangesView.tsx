@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { AnalysisOutput, ChangedFile } from '../types';
 import { refLabel, shortSha } from '../model';
 import { ApiError, fileDiff, type FileDiffResult } from '../api';
+import { Icon } from './Icon';
 
 const REASON_LABEL: Record<string, string> = {
   'line-overlap': '선언 내부 변경',
@@ -53,7 +54,7 @@ export function ChangesView({ out, analysisId, onFocus }: {
                       <span className="sym-name">● {s.name}</span>
                       <span className="type-tag">{s.nodeType}</span>
                       <span className="muted">{REASON_LABEL[s.reason] ?? s.reason} · {s.changedLines}줄</span>
-                      {canFocus && <button className="link inline sym-link" onClick={() => onFocus!(s.nodeKey!)}>영향 경로 보기 →</button>}
+                      {canFocus && <button className="link inline sym-link" onClick={() => onFocus!(s.nodeKey!)}><Icon name="account_tree" />영향 경로</button>}
                     </li>
                   );
                 })}
@@ -92,18 +93,18 @@ function DiffToggle({ file, analysisId }: { file: ChangedFile; analysisId?: numb
 
   return (
     <div className="diff-box">
-      <button className="link inline" onClick={toggle}>{open ? 'diff 닫기' : 'diff 보기'}</button>
+      <button className="link inline" onClick={toggle}><Icon name={open ? 'expand_less' : 'difference'} />{open ? 'diff 닫기' : 'diff 보기'}</button>
       {open && (loading ? <p className="muted">불러오는 중…</p>
         : error ? <div className="banner warn">{error}</div>
         : diff && (
           <>
-            {diff.worktree && <p className="muted hint">작업 트리와 비교한 분석이라 지금 작업 트리 기준으로 보여 줍니다. 분석 뒤에 파일을 고쳤다면 다를 수 있습니다.</p>}
+            {diff.worktree && <p className="muted hint">작업 트리 비교 — 현재 작업 트리 기준이라 분석 뒤에 고친 내용이 섞일 수 있습니다.</p>}
             {diff.text.trim() === ''
               ? <p className="muted">줄 내용 차이가 없습니다 (줄바꿈·권한만 바뀐 경우).</p>
               : <pre className="diff">{diff.text.split('\n').map((line, i) => (
                   <span key={i} className={diffClass(line)}>{line}{'\n'}</span>
                 ))}</pre>}
-            {diff.truncated && <p className="muted hint">파일이 커서 앞부분만 보여 줍니다.</p>}
+            {diff.truncated && <p className="muted hint">파일이 커서 앞부분만 표시합니다.</p>}
           </>
         ))}
     </div>

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { ApiError, deleteAnalysis, isFinished, listProjects, searchAnalyses, type AnalysisListItem, type HistoryFilter, type Project } from '../api';
 import { fmtTime } from '../model';
 import { Compare } from './DashboardView';
+import { Icon } from './Icon';
 
 const STATUS_LABEL: Record<string, string> = { COMPLETED: '완료', FAILED: '실패', PENDING: '대기' };
 const PAGE = 20;
@@ -79,8 +80,8 @@ export function HistoryView({ serverUp, current, onOpen, onChanged }: {
                 <td>{a.status.startsWith('COMPLETED') ? `${a.changedFiles} / ${a.impactedNodes}` : '-'}</td>
                 <td className="muted">{fmtTime(a.createdAt)}</td>
                 <td className="row-actions">
-                  {a.status.startsWith('COMPLETED') && <button className="btn" onClick={() => onOpen(a.id)}>보기</button>}
-                  {isFinished(a.status) && <button className="btn btn-ghost" onClick={() => remove(a.id)}>삭제</button>}
+                  {a.status.startsWith('COMPLETED') && <button className="btn" onClick={() => onOpen(a.id)}><Icon name="open_in_new" />보기</button>}
+                  {isFinished(a.status) && <button className="btn btn-ghost" onClick={() => remove(a.id)}><Icon name="delete" />삭제</button>}
                 </td>
               </tr>
             ))}
@@ -89,9 +90,9 @@ export function HistoryView({ serverUp, current, onOpen, onChanged }: {
       )}
       {pages > 1 && (
         <div className="pager">
-          <button className="btn btn-ghost" disabled={page === 0} onClick={() => setPage(page - 1)}>이전</button>
+          <button className="btn btn-ghost" disabled={page === 0} onClick={() => setPage(page - 1)}><Icon name="chevron_left" />이전</button>
           <span className="muted">{page + 1} / {pages}</span>
-          <button className="btn btn-ghost" disabled={page + 1 >= pages} onClick={() => setPage(page + 1)}>다음</button>
+          <button className="btn btn-ghost" disabled={page + 1 >= pages} onClick={() => setPage(page + 1)}>다음<Icon name="chevron_right" /></button>
         </div>
       )}
     </section>

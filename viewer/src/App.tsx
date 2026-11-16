@@ -10,6 +10,7 @@ import { CompareView } from './components/CompareView';
 import { HistoryView } from './components/HistoryView';
 import { DashboardView } from './components/DashboardView';
 import { type AnalysisTab, type Route, formatRoute, parseRoute } from './route';
+import { Icon } from './components/Icon';
 
 // 서버에 연결되지 않을 때 보여 주는 예제 데이터 (엔진 CLI 가 내보낸 JSON)
 const SAMPLES = [
@@ -19,16 +20,16 @@ const SAMPLES = [
 
 /** 위 단 : 전체 메뉴. 분석 결과를 고르면 아래 단에 그 분석의 화면 4개가 열린다 (2차 UI 개선). */
 const MAIN_TABS = [
-  { view: 'dashboard', label: '대시보드' },
-  { view: 'compare', label: '새 분석' },
-  { view: 'history', label: '분석 이력' },
-  { view: 'analysis', label: '분석 결과' },
+  { view: 'dashboard', label: '대시보드', icon: 'space_dashboard' },
+  { view: 'compare', label: '새 분석', icon: 'add_circle' },
+  { view: 'history', label: '분석 이력', icon: 'history' },
+  { view: 'analysis', label: '분석 결과', icon: 'insights' },
 ] as const;
-const ANALYSIS_TABS: { tab: AnalysisTab; label: string }[] = [
-  { tab: 'report', label: '영향 보고' },
-  { tab: 'graph', label: '의존 그래프' },
-  { tab: 'changes', label: '변경사항' },
-  { tab: 'tests', label: '테스트 지원' },
+const ANALYSIS_TABS: { tab: AnalysisTab; label: string; icon: string }[] = [
+  { tab: 'report', label: '영향 보고', icon: 'summarize' },
+  { tab: 'graph', label: '의존 그래프', icon: 'account_tree' },
+  { tab: 'changes', label: '변경사항', icon: 'difference' },
+  { tab: 'tests', label: '테스트 지원', icon: 'fact_check' },
 ];
 
 export function App() {
@@ -120,7 +121,7 @@ export function App() {
                     onClick={() => go(t.view === 'analysis'
                       ? { view: 'analysis', source: lastSource, tab: 'report' }
                       : { view: t.view })}>
-              {t.label}
+              <Icon name={t.icon} />{t.label}
             </button>
           ))}
         </nav>
@@ -151,10 +152,10 @@ export function App() {
           )}
           <nav className="tabs sub-tabs">
             {ANALYSIS_TABS.map((t) => (
-              <button key={t.tab} className={tab === t.tab ? 'active' : ''} onClick={() => go({ view: 'analysis', source, tab: t.tab })}>{t.label}</button>
+              <button key={t.tab} className={tab === t.tab ? 'active' : ''} onClick={() => go({ view: 'analysis', source, tab: t.tab })}><Icon name={t.icon} />{t.label}</button>
             ))}
           </nav>
-          <label className="btn btn-ghost file-open" title="엔진 CLI 가 내보낸 결과 JSON 을 엽니다">파일 열기
+          <label className="btn btn-ghost file-open" title="엔진 CLI 가 내보낸 결과 JSON"><Icon name="upload_file" />파일 열기
             <input type="file" accept=".json" hidden onChange={(e) => openFile(e.target.files?.[0])} />
           </label>
         </div>
@@ -162,9 +163,9 @@ export function App() {
 
       <main>
         {serverUp === false && (
-          <div className="banner muted">분석 서버에 연결되지 않아 예제 데이터를 보여 줍니다. 서버를 켜면 새 분석과 분석 이력을 쓸 수 있습니다.</div>
+          <div className="banner muted"><Icon name="cloud_off" />분석 서버에 연결되지 않아 예제 데이터를 표시합니다.</div>
         )}
-        {error && route.view === 'analysis' && <div className="banner warn">{error}</div>}
+        {error && route.view === 'analysis' && <div className="banner warn"><Icon name="error" />{error}</div>}
         {route.view === 'dashboard' ? (
           <DashboardView serverUp={!!serverUp} onOpen={openAnalysis} onNew={() => go({ view: 'compare' })} />
         ) : route.view === 'compare' ? (
@@ -191,9 +192,6 @@ export function App() {
           </>
         )}
       </main>
-      <footer className="foot muted">
-        정적 분석 결과는 판단을 돕는 자료이며 최종 판단을 대체하지 않습니다. 신뢰도는 0~1 사이 값입니다.
-      </footer>
     </div>
   );
 }

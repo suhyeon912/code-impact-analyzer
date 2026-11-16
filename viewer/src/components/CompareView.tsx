@@ -4,6 +4,7 @@ import {
   type AnalysisView, type Commit, type Project, type RepositoryRefs,
 } from '../api';
 import { fmtTime, shortSha } from '../model';
+import { Icon } from './Icon';
 
 /** 진행 단계 표시 (docs/10-frontend.md 10.4). 서버 상태 값을 화면 단계로 묶는다. */
 const STEPS: { label: string; statuses: string[] }[] = [
@@ -128,14 +129,14 @@ export function CompareView({ serverUp, onFinished }: { serverUp: boolean; onFin
       {error && <div className="banner warn">{error}</div>}
 
       <section className="panel">
-        <h3>저장소</h3>
+        <h3><Icon name="folder_open" />저장소</h3>
         <div className="row">
           <select className="grow" value={projectId ?? ''} onChange={(e) => setProjectId(Number(e.target.value))} disabled={busy}>
             {projects.length === 0 && <option value="">{loaded ? '등록된 프로젝트가 없습니다' : '불러오는 중…'}</option>}
             {projects.map((p) => <option key={p.id} value={p.id}>{p.name} — {p.rootPath}</option>)}
           </select>
-          <button className="btn" onClick={() => setShowRegister((v) => !v)} disabled={busy}>+ 새 저장소</button>
-          {project && <button className="btn btn-ghost" onClick={remove} disabled={busy}>등록 해제</button>}
+          <button className="btn" onClick={() => setShowRegister((v) => !v)} disabled={busy}><Icon name="create_new_folder" />새 저장소</button>
+          {project && <button className="btn btn-ghost" onClick={remove} disabled={busy}><Icon name="folder_delete" />등록 해제</button>}
         </div>
         {showRegister && <RegisterForm onDone={(p) => { setShowRegister(false); reload(p.id); }} />}
         {refs && (
@@ -161,7 +162,7 @@ export function CompareView({ serverUp, onFinished }: { serverUp: boolean; onFin
 
       {refs && (
         <section className="panel">
-          <h3>비교</h3>
+          <h3><Icon name="compare_arrows" />비교</h3>
           <div className="compare-grid">
             <span className="label">Base</span>
             <div className="choice">
@@ -201,7 +202,7 @@ export function CompareView({ serverUp, onFinished }: { serverUp: boolean; onFin
             <div className="banner">수정 중인 파일이 있는 저장소({dirty.map((r) => r.name).join(', ')})는 HEAD 와 작업 트리가 달라 줄 번호가 어긋날 수 있습니다. 작업 트리 비교를 권장합니다.</div>
           )}
 
-          <button className="link" onClick={() => setAdvanced((v) => !v)}>{advanced ? '▾' : '▸'} 고급 설정</button>
+          <button className="link" onClick={() => setAdvanced((v) => !v)}><Icon name={advanced ? 'expand_more' : 'chevron_right'} />고급 설정</button>
           {advanced && (
             <div className="advanced">
               <label>신뢰도 기준값 τ <strong>{threshold.toFixed(2)}</strong>
@@ -220,7 +221,7 @@ export function CompareView({ serverUp, onFinished }: { serverUp: boolean; onFin
           )}
 
           <div className="actions">
-            <button className="btn btn-primary" onClick={start} disabled={busy || !baseRef}>{busy ? '분석 중…' : '분석 시작'}</button>
+            <button className="btn btn-primary" onClick={start} disabled={busy || !baseRef}><Icon name={busy ? 'hourglass_top' : 'play_arrow'} />{busy ? '분석 중…' : '분석 시작'}</button>
           </div>
 
           {running && (
@@ -257,13 +258,13 @@ function RegisterForm({ onDone }: { onDone: (p: Project) => void }) {
     <form className="register" onSubmit={submit}>
       <label className="grow">프로젝트 폴더
         <input value={rootPath} onChange={(e) => setRootPath(e.target.value)} placeholder="/workspace/my-project 또는 D:/work/my-project" required />
-        <span className="muted hint">폴더 아래(깊이 3 이내)의 Git 저장소를 모두 찾아 함께 분석합니다. 원격 저장소 주소는 받지 않습니다.<br />
+        <span className="muted hint">폴더 아래(깊이 3 이내)의 Git 저장소를 모두 찾아 함께 분석합니다.<br />
           경로는 <b>서버 기준</b>입니다. <code>docker compose up</code> 으로 실행했다면 프로젝트를 <code>workspace</code> 폴더에 넣고 <code>/workspace/폴더이름</code> 으로 입력합니다.</span>
       </label>
       <label>표시 이름
         <input value={name} onChange={(e) => setName(e.target.value)} placeholder="비우면 폴더 이름" />
       </label>
-      <button className="btn btn-primary" type="submit">등록</button>
+      <button className="btn btn-primary" type="submit"><Icon name="check" />등록</button>
       {error && <div className="banner warn full">{error}</div>}
     </form>
   );

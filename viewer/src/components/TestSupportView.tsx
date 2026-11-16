@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { AnalysisOutput, GraphNode } from '../types';
 import { displayName } from '../model';
+import { Icon } from './Icon';
 
 export function TestSupportView({ out, nodes }: { out: AnalysisOutput; nodes: Map<string, GraphNode> }) {
   const t = out.testSupport;
@@ -20,8 +21,8 @@ export function TestSupportView({ out, nodes }: { out: AnalysisOutput; nodes: Ma
   return (
     <div className="tests">
       <section className="panel">
-        <h3>재실행 권장 테스트 {t.existingTests.length}건</h3>
-        {!t.projectHasTests ? <p className="muted">대상 프로젝트에 테스트 코드가 없어 측정 불가 — 아래 체크리스트를 사용하십시오.</p> : (
+        <h3><Icon name="replay" />재실행 권장 테스트 {t.existingTests.length}건</h3>
+        {!t.projectHasTests ? <p className="muted">대상 프로젝트에 테스트 코드가 없어 측정할 수 없습니다.</p> : (
           <table className="list">
             <thead><tr><th>등급</th><th>테스트</th><th>커버 노드</th><th>우선순위</th></tr></thead>
             <tbody>
@@ -34,7 +35,7 @@ export function TestSupportView({ out, nodes }: { out: AnalysisOutput; nodes: Ma
       </section>
 
       <section className="panel">
-        <h3>기능 테스트 체크리스트 {t.scenarios.length}건 <button className="btn" onClick={copy}>{copied ? '복사됨' : '리뷰 요청용 복사'}</button></h3>
+        <h3><Icon name="checklist" />기능 테스트 체크리스트 {t.scenarios.length}건 <button className="btn" onClick={copy}><Icon name={copied ? 'check' : 'content_copy'} />{copied ? '복사됨' : '리뷰 요청용 복사'}</button></h3>
         <ul className="checklist">
           {t.scenarios.map((s, i) => (
             <li key={i}>
@@ -50,7 +51,7 @@ export function TestSupportView({ out, nodes }: { out: AnalysisOutput; nodes: Ma
       </section>
 
       <section className="panel">
-        <h3>커버리지 공백 {t.gaps.length}건 <span className="muted hint">테스트가 커버하지 않는 영향 노드</span></h3>
+        <h3><Icon name="report" />커버리지 공백 {t.gaps.length}건 <span className="muted hint">테스트가 커버하지 않는 영향 노드</span></h3>
         <table className="list">
           <thead><tr><th>신뢰도</th><th>유형</th><th>대상</th><th>기능</th></tr></thead>
           <tbody>
@@ -60,7 +61,7 @@ export function TestSupportView({ out, nodes }: { out: AnalysisOutput; nodes: Ma
           </tbody>
         </table>
         {t.gaps.length > gapLimit && (
-          <div className="more"><button className="btn" onClick={() => setGapLimit(gapLimit + 50)}>더 보기 ({gapLimit} / {t.gaps.length})</button></div>
+          <div className="more"><button className="btn" onClick={() => setGapLimit(gapLimit + 50)}><Icon name="expand_more" />더 보기 ({gapLimit} / {t.gaps.length})</button></div>
         )}
       </section>
     </div>

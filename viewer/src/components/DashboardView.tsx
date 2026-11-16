@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ApiError, getDashboard, type AnalysisListItem, type Dashboard } from '../api';
 import { fmtTime, refLabel } from '../model';
+import { Icon } from './Icon';
 
 const LEVELS = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'] as const;
 const LEVEL_COLOR: Record<string, string> = { LOW: '#356373', MEDIUM: '#024ad8', HIGH: '#b3262b', CRITICAL: '#5a1313' };
@@ -16,15 +17,14 @@ export function DashboardView({ serverUp, onOpen, onNew }: { serverUp: boolean; 
     getDashboard(days).then(setData).catch((e) => setError(e instanceof ApiError ? e.message : String(e)));
   }, [serverUp, days]);
 
-  if (!serverUp) return <p className="muted">분석 서버에 연결되지 않아 대시보드를 볼 수 없습니다. 상단 목록에서 예제 데이터를 고르면 결과 화면을 볼 수 있습니다.</p>;
+  if (!serverUp) return <p className="muted">분석 서버에 연결되지 않아 대시보드를 표시할 수 없습니다.</p>;
   if (error) return <div className="banner warn">{error}</div>;
   if (!data) return <p className="muted">불러오는 중…</p>;
   if (data.projects.length === 0) {
     return (
       <section className="panel empty-state">
         <h3>아직 등록한 프로젝트가 없습니다</h3>
-        <p className="muted">저장소 · 비교 화면에서 프로젝트 폴더를 등록하고 첫 분석을 실행하십시오.</p>
-        <button className="btn btn-primary" onClick={onNew}>저장소 · 비교로 이동</button>
+        <button className="btn btn-primary" onClick={onNew}><Icon name="add_circle" />새 분석</button>
       </section>
     );
   }
@@ -35,7 +35,7 @@ export function DashboardView({ serverUp, onOpen, onNew }: { serverUp: boolean; 
     <div className="dashboard">
       <div className="dash-top">
         <section className="panel">
-          <h3>프로젝트 {data.projects.length}개</h3>
+          <h3><Icon name="folder" />프로젝트 {data.projects.length}개</h3>
           <table className="list compact">
             <tbody>
               {data.projects.map((pr) => (
@@ -68,12 +68,12 @@ export function DashboardView({ serverUp, onOpen, onNew }: { serverUp: boolean; 
       </div>
 
       <section className="panel">
-        <h3>Risk 추이 <span className="muted hint">완료된 분석 최근 {data.trend.length}건 · 점을 누르면 결과로 이동</span></h3>
+        <h3><Icon name="show_chart" />Risk 추이 <span className="muted hint">완료된 분석 최근 {data.trend.length}건</span></h3>
         <TrendChart items={data.trend} onOpen={onOpen} />
       </section>
 
       <section className="panel">
-        <h3>최근 분석</h3>
+        <h3><Icon name="schedule" />최근 분석</h3>
         <table className="list">
           <thead><tr><th>#</th><th>프로젝트</th><th>비교</th><th>Risk</th><th>변경 / 영향</th><th>일시</th><th /></tr></thead>
           <tbody>
@@ -85,7 +85,7 @@ export function DashboardView({ serverUp, onOpen, onNew }: { serverUp: boolean; 
                 <td>{a.riskLevel ? <span className={`risk-chip risk-${a.riskLevel}`}>{a.riskLevel} {a.riskTotal?.toFixed(1)}</span> : <span className={`status status-${a.status}`}>{a.status}</span>}</td>
                 <td>{a.changedFiles} / {a.impactedNodes}</td>
                 <td className="muted">{fmtTime(a.createdAt)}</td>
-                <td className="row-actions">{a.status.startsWith('COMPLETED') && <button className="btn" onClick={() => onOpen(a.id)}>보기</button>}</td>
+                <td className="row-actions">{a.status.startsWith('COMPLETED') && <button className="btn" onClick={() => onOpen(a.id)}><Icon name="open_in_new" />보기</button>}</td>
               </tr>
             ))}
           </tbody>

@@ -4,6 +4,7 @@ import { KIND_HINT, KIND_LABEL, byKind, combineRisk, displayName, limitCoupled, 
 import { ApiError, recalculateRisk } from '../api';
 import type { RiskScore } from '../types';
 import { EvidencePath } from './EvidencePath';
+import { Icon } from './Icon';
 
 const SUB_LABEL: Record<string, string> = {
   change: '변경 규모', dependency: '의존 범위', data: '데이터 영향', api: 'API 계약', test: '테스트 부재',
@@ -14,12 +15,12 @@ function scrollToId(id: string) {
   document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
-function Card({ label, value, sub, tone, onClick, hint }: {
-  label: string; value: string | number; sub?: string; tone?: string; onClick?: () => void; hint?: string;
+function Card({ label, icon, value, sub, tone, onClick }: {
+  label: string; icon: string; value: string | number; sub?: string; tone?: string; onClick?: () => void;
 }) {
   return (
-    <button type="button" className={`card ${tone ?? ''}`} onClick={onClick} title={hint} disabled={!onClick}>
-      <div className="card-label">{label}</div>
+    <button type="button" className={`card ${tone ?? ''}`} onClick={onClick} disabled={!onClick}>
+      <div className="card-label"><Icon name={icon} />{label}</div>
       <div className="card-value">{value}</div>
       {sub && <div className="card-sub">{sub}</div>}
     </button>
@@ -70,9 +71,9 @@ function FeatureList({ unit, features, unattached, selected, onSelect, nodes }: 
   return (
     <section className="panel" id="sec-features">
       <h3>
-        영향받는 기능 {features.length}건
+        <Icon name="widgets" />영향받는 기능 {features.length}건
         <span className="muted hint">
-          {unit === 'SCREEN' ? '영향이 닿은 화면 · 누르면 증거 경로' : '프런트엔드가 없어 API 를 기능 단위로 묶었습니다 · 누르면 증거 경로'}
+          {unit === 'SCREEN' ? '영향이 닿은 화면' : '화면이 없어 API 단위로 묶음'}
         </span>
       </h3>
       {features.length === 0 ? <p className="muted empty">화면이나 API 까지 이어진 영향이 없습니다.</p> : (
@@ -84,14 +85,14 @@ function FeatureList({ unit, features, unattached, selected, onSelect, nodes }: 
                 <li className={`feature ${active ? 'selected' : ''}`} onClick={() => onSelect(f.node)}>
                   <div className="feature-head">
                     <span className="feature-name">{displayName(f.node.nodeKey, f.node.name, nodes)}</span>
-                    {f.node.kind === 'DATA_COUPLED' && <span className="kind-tag kind-DATA_COUPLED">데이터 결합</span>}
+                    {f.node.kind === 'DATA_COUPLED' && <span className="kind-tag kind-DATA_COUPLED"><Icon name="link" />데이터 결합</span>}
                     <span className="feature-conf">
                       <span className="conf-bar"><span style={{ width: `${f.node.confidence * 100}%` }} /></span>
                       <span className="conf">{f.node.confidence.toFixed(2)}</span>
                     </span>
                     {f.gaps > 0
-                      ? <span className="gap-tag" title="경로 위 노드 중 테스트가 커버하지 않는 수">테스트 공백 {f.gaps}</span>
-                      : <span className="muted gap-ok">테스트 공백 없음</span>}
+                      ? <span className="gap-tag" title="경로 위 노드 중 테스트가 커버하지 않는 수"><Icon name="report" />테스트 공백 {f.gaps}</span>
+                      : <span className="muted gap-ok"><Icon name="check_circle" />테스트 공백 없음</span>}
                   </div>
                   <div className="muted feature-sub">
                     {f.sharedTable
@@ -107,8 +108,8 @@ function FeatureList({ unit, features, unattached, selected, onSelect, nodes }: 
       )}
       {unattached.length > 0 && (
         <p className="muted unattached">
-          기능에 연결되지 않은 영향 {unattached.length}건 (배치·내부 유틸·테스트 코드 등) —{' '}
-          <button className="link inline" onClick={() => scrollToId('sec-CODE_IMPACT')}>상세 목록에서 보기</button>
+          기능에 연결되지 않은 영향 {unattached.length}건 (배치·내부 유틸·테스트 코드 등){' '}
+          <button className="link inline" onClick={() => scrollToId('sec-CODE_IMPACT')}>상세 목록<Icon name="arrow_downward" /></button>
         </p>
       )}
     </section>
@@ -179,7 +180,7 @@ function ImpactTable({ kind, rows, nodes, selected, onSelect }: {
           </table>
           {sorted.length > limit && (
             <div className="more">
-              <button className="btn" onClick={() => setLimit(limit + PAGE)}>더 보기 ({limit} / {sorted.length})</button>
+              <button className="btn" onClick={() => setLimit(limit + PAGE)}><Icon name="expand_more" />더 보기 ({limit} / {sorted.length})</button>
               <button className="link inline" onClick={() => setLimit(sorted.length)}>모두 펼치기</button>
             </div>
           )}
@@ -219,7 +220,7 @@ export function ImpactReport({ out, nodes, analysisId, onNavigate }: {
   // 결과가 비었을 때도 이유(없는 브랜치 등)가 보이도록 경고는 맨 먼저 그린다
   const warnings = out.warnings.length > 0 && (
     <details className="banner muted warnings" open={!out.impact}>
-      <summary>분석 경고 {out.warnings.length}건 — 해석하지 못한 구간은 결과에서 제외되었습니다 <span className="link inline">자세히</span></summary>
+      <summary><Icon name="info" />분석 경고 {out.warnings.length}건 — 해석하지 못한 구간은 결과에서 제외되었습니다 <span className="link inline">자세히<Icon name="expand_more" /></span></summary>
       <ul>{out.warnings.map((w, i) => <li key={i}>{w}</li>)}</ul>
     </details>
   );
@@ -236,33 +237,33 @@ export function ImpactReport({ out, nodes, analysisId, onNavigate }: {
   return (
     <div className="report">
       <div className="cards cards-5">
-        <Card label="변경 파일" value={out.changes?.files.length ?? 0} sub={`변경 심볼 ${out.changes?.symbols.length ?? 0}`}
-              onClick={onNavigate && (() => onNavigate('changes'))} hint="변경사항 화면으로" />
-        <Card label="영향 기능" value={features.length} sub={unit === 'SCREEN' ? '화면' : 'API (화면 없음)'}
-              onClick={() => scrollToId('sec-features')} hint="영향받는 기능 목록으로" />
-        <Card label="영향 코드" value={code.length} sub={code.length < allCode.length ? `전체 ${allCode.length} 중` : '재테스트 대상'} onClick={() => scrollToId('sec-CODE_IMPACT')} hint="코드 영향 목록으로" />
-        <Card label="데이터 결합" value={coupled.length} sub={coupled.length < allCoupled.length ? `전체 ${allCoupled.length} 중` : `쓰기 테이블 ${s?.writtenTables ?? 0}`} tone={coupled.length ? 'warn' : ''}
-              onClick={() => scrollToId('sec-DATA_COUPLED')} hint="데이터 결합 목록으로" />
-        <Card label="RISK" value={risk ? `${risk.level} ${risk.total.toFixed(1)}` : '-'} sub="/ 100 · 우선순위 지표" tone={`risk risk-${risk?.level}`}
-              onClick={risk ? () => scrollToId('sec-risk') : undefined} hint="위험도 상세로" />
+        <Card label="변경 파일" icon="description" value={out.changes?.files.length ?? 0} sub={`변경 심볼 ${out.changes?.symbols.length ?? 0}`}
+              onClick={onNavigate && (() => onNavigate('changes'))} />
+        <Card label="영향 기능" icon="widgets" value={features.length} sub={unit === 'SCREEN' ? '화면' : 'API (화면 없음)'}
+              onClick={() => scrollToId('sec-features')} />
+        <Card label="영향 코드" icon="code" value={code.length} sub={code.length < allCode.length ? `전체 ${allCode.length} 중` : '재테스트 대상'} onClick={() => scrollToId('sec-CODE_IMPACT')} />
+        <Card label="데이터 결합" icon="dataset_linked" value={coupled.length} sub={coupled.length < allCoupled.length ? `전체 ${allCoupled.length} 중` : `쓰기 테이블 ${s?.writtenTables ?? 0}`} tone={coupled.length ? 'warn' : ''}
+              onClick={() => scrollToId('sec-DATA_COUPLED')} />
+        <Card label="RISK" icon="speed" value={risk ? `${risk.level} ${risk.total.toFixed(1)}` : '-'} sub="/ 100 · 우선순위 지표" tone={`risk risk-${risk?.level}`}
+              onClick={risk ? () => scrollToId('sec-risk') : undefined} />
       </div>
 
       {!!s?.dataCoupled && (
         <div className="banner warn">
-          ⚠ 코드 호출로 연결되지 않았지만 같은 테이블을 쓰는 대상 {s.dataCoupled}건이 추가로 영향받을 수 있습니다
+          <Icon name="warning" />코드 호출로 연결되지 않았지만 같은 테이블을 쓰는 대상 {s.dataCoupled}건이 추가로 영향받을 수 있습니다
           {coupledFeatures > 0 && ` (기능 ${coupledFeatures}건)`}.
         </div>
       )}
-      {s?.truncated && <div className="banner">⚠ 탐색 상한에 도달하여 결과 일부가 잘렸습니다.</div>}
+      {s?.truncated && <div className="banner"><Icon name="content_cut" />탐색 상한에 도달하여 결과 일부가 잘렸습니다.</div>}
       {warnings}
 
       <div className="view-filter">
-        <input type="search" className="search" placeholder="이름 · 파일 검색" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="영향 대상 검색" />
+        <span className="search-wrap"><Icon name="search" /><input type="search" className="search" placeholder="이름 · 파일 검색" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="영향 대상 검색" /></span>
         <label>최소 신뢰도
           <input type="range" min={0.15} max={0.95} step={0.05} value={minConf} onChange={(e) => setMinConf(Number(e.target.value))} />
           <span className="conf">{minConf.toFixed(2)}</span>
         </label>
-        <label title="같은 테이블을 쓰는 SQL 중 신뢰도가 높은 N 개에서 이어진 대상만 봅니다. 확인할 대상이 많을 때 줄이는 손잡이입니다.">
+        <label title="같은 테이블을 쓰는 SQL 중 신뢰도 상위 N 개에서 이어진 대상만 표시">
           데이터 결합
           <select value={topN} onChange={(e) => setTopN(Number(e.target.value))}>
             <option value={0}>전체</option>
@@ -270,8 +271,8 @@ export function ImpactReport({ out, nodes, analysisId, onNavigate }: {
           </select>
         </label>
         {filtered
-          ? <span className="muted">숨긴 대상 {allCode.length + allCoupled.length - code.length - coupled.length}건 <button className="link inline" onClick={() => { setMinConf(0.15); setTopN(0); setQuery(''); }}>모두 보기</button></span>
-          : <span className="muted">분석 결과 전체를 보는 중</span>}
+          ? <span className="muted">숨긴 대상 {allCode.length + allCoupled.length - code.length - coupled.length}건 <button className="link inline" onClick={() => { setMinConf(0.15); setTopN(0); setQuery(''); }}><Icon name="filter_alt_off" />모두 보기</button></span>
+          : null}
       </div>
 
       <div className="report-body">
@@ -286,8 +287,8 @@ export function ImpactReport({ out, nodes, analysisId, onNavigate }: {
         </div>
         <aside className="report-side">
           <section className="panel side-evidence">
-            <h3>증거 경로 <span className="muted hint">왜 영향받는가</span></h3>
-            {selected ? <EvidencePath target={selected} nodes={nodes} /> : <p className="muted empty">목록에서 대상을 선택하십시오.</p>}
+            <h3><Icon name="route" />증거 경로 <span className="muted hint">왜 영향받는가</span></h3>
+            {selected && <EvidencePath target={selected} nodes={nodes} />}
           </section>
         </aside>
       </div>
@@ -334,8 +335,8 @@ function RiskPanel({ risk, analysisId, onTests }: { risk: RiskScore; analysisId?
   return (
     <section className="panel" id="sec-risk">
       <h3>
-        위험도 상세
-        <button className="link inline tune-toggle" onClick={() => setTuning(!tuning)}>{tuning ? '가중치 조정 닫기' : '가중치 조정'}</button>
+        <Icon name="speed" />위험도 상세
+        <button className="link inline tune-toggle" onClick={() => setTuning(!tuning)}><Icon name={tuning ? 'close' : 'tune'} />{tuning ? '닫기' : '가중치 조정'}</button>
       </h3>
       {risk.subScores.map((sub) => (
         <div key={sub.name} className="sub-score">
@@ -355,8 +356,8 @@ function RiskPanel({ risk, analysisId, onTests }: { risk: RiskScore; analysisId?
         <div className="tune-box">
           <p className="muted hint">가중치는 합이 1 이 되도록 자동으로 맞춥니다. 측정 불가 항목은 계산에서 빠집니다. 결과는 저장하지 않습니다.</p>
           <div className="tune-actions">
-            <button className="btn btn-primary" onClick={apply}>다시 계산</button>
-            <button className="btn" onClick={reset}>기본값</button>
+            <button className="btn btn-primary" onClick={apply}><Icon name="calculate" />다시 계산</button>
+            <button className="btn" onClick={reset}><Icon name="restart_alt" />기본값</button>
             {result && (
               <span className="tune-result">
                 <span className={`risk-chip risk-${result.level}`}>{result.level} {result.total.toFixed(1)}</span>
@@ -373,7 +374,6 @@ function RiskPanel({ risk, analysisId, onTests }: { risk: RiskScore; analysisId?
           <li key={c.factor}><span>{c.factor}</span><span className="muted">{c.value}</span><span>기여 {c.impact.toFixed(1)}</span></li>
         ))}
       </ul>
-      {onTests && <button className="link" onClick={onTests}>테스트 지원 화면에서 확인 항목 보기 →</button>}
     </section>
   );
 }

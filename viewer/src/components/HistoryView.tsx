@@ -67,7 +67,7 @@ export function HistoryView({ serverUp, current, onOpen, onChanged }: {
       {error && <div className="banner warn">{error}</div>}
       {rows.length === 0 ? <p className="muted">조건에 맞는 분석이 없습니다.</p> : (
         <table className="list">
-          <thead><tr><th>#</th><th>프로젝트</th><th>비교</th><th>Risk</th><th>변경 / 영향</th><th>일시</th><th /></tr></thead>
+          <thead><tr><th>#</th><th>프로젝트</th><th>비교</th><th>Risk</th><th>변경 / 영향</th><th>일시</th><th className="actions-cell" /></tr></thead>
           <tbody>
             {rows.map((a) => (
               <tr key={a.id} className={current === `api:${a.id}` ? 'sel' : ''}>
@@ -79,9 +79,11 @@ export function HistoryView({ serverUp, current, onOpen, onChanged }: {
                   : <span className={`status status-${a.status}`}>{STATUS_LABEL[a.status] ?? `${a.status} ${a.progress}%`}</span>}</td>
                 <td>{a.status.startsWith('COMPLETED') ? `${a.changedFiles} / ${a.impactedNodes}` : '-'}</td>
                 <td className="muted">{fmtTime(a.createdAt)}</td>
-                <td className="row-actions">
-                  {a.status.startsWith('COMPLETED') && <button className="btn" onClick={() => onOpen(a.id)}><Icon name="open_in_new" />보기</button>}
-                  {isFinished(a.status) && <button className="btn btn-ghost" onClick={() => remove(a.id)}><Icon name="delete" />삭제</button>}
+                <td className="actions-cell">
+                  <div className="row-actions">
+                    {a.status.startsWith('COMPLETED') && <button className="btn icon-btn" title="결과 보기" aria-label="결과 보기" onClick={() => onOpen(a.id)}><Icon name="open_in_new" /></button>}
+                    {isFinished(a.status) && <button className="btn btn-ghost icon-btn" title="삭제" aria-label="삭제" onClick={() => remove(a.id)}><Icon name="delete" /></button>}
+                  </div>
                 </td>
               </tr>
             ))}

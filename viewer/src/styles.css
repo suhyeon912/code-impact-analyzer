@@ -194,8 +194,13 @@ table.list tr.selected { background: var(--primary-tint); }
 .risk-chip.risk-MEDIUM { color: var(--primary); }
 .risk-chip.risk-HIGH, .risk-chip.risk-CRITICAL { color: var(--bloom-deep); }
 table.list tr.sel td { background: var(--primary-tint); }
+/* 행 버튼 : td 를 flex 로 만들면 표 줄이 어긋나므로 안쪽 div 에 준다 */
 .row-actions { display: flex; gap: 6px; justify-content: flex-end; }
-.row-actions .btn { height: 28px; padding: 0 10px; }
+th.actions-cell, td.actions-cell { width: 84px; }
+.icon-btn { width: 30px; height: 30px; padding: 0; justify-content: center; }
+.icon-btn .icon { margin: 0; font-size: 18px; }
+/* "작업 트리" 가 글자 가운데에서 끊기지 않도록 낱말 단위로 줄바꿈 */
+table.list td { word-break: keep-all; }
 @media (max-width: 760px) {
   .form-grid { grid-template-columns: 1fr; }
   .form-grid .actions { grid-column: 1; }

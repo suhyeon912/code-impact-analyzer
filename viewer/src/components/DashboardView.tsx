@@ -75,7 +75,7 @@ export function DashboardView({ serverUp, onOpen, onNew }: { serverUp: boolean; 
       <section className="panel">
         <h3><Icon name="schedule" />최근 분석</h3>
         <table className="list">
-          <thead><tr><th>#</th><th>프로젝트</th><th>비교</th><th>Risk</th><th>변경 / 영향</th><th>일시</th><th /></tr></thead>
+          <thead><tr><th>#</th><th>프로젝트</th><th>비교</th><th>Risk</th><th>변경 / 영향</th><th>일시</th><th className="actions-cell" /></tr></thead>
           <tbody>
             {data.recent.map((a) => (
               <tr key={a.id}>
@@ -85,7 +85,7 @@ export function DashboardView({ serverUp, onOpen, onNew }: { serverUp: boolean; 
                 <td>{a.riskLevel ? <span className={`risk-chip risk-${a.riskLevel}`}>{a.riskLevel} {a.riskTotal?.toFixed(1)}</span> : <span className={`status status-${a.status}`}>{a.status}</span>}</td>
                 <td>{a.changedFiles} / {a.impactedNodes}</td>
                 <td className="muted">{fmtTime(a.createdAt)}</td>
-                <td className="row-actions">{a.status.startsWith('COMPLETED') && <button className="btn" onClick={() => onOpen(a.id)}><Icon name="open_in_new" />보기</button>}</td>
+                <td className="actions-cell"><div className="row-actions">{a.status.startsWith('COMPLETED') && <button className="btn icon-btn" title="결과 보기" aria-label="결과 보기" onClick={() => onOpen(a.id)}><Icon name="open_in_new" /></button>}</div></td>
               </tr>
             ))}
           </tbody>

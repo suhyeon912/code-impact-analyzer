@@ -40,7 +40,7 @@ export function DashboardView({ serverUp, onOpen, onNew }: { serverUp: boolean; 
             <tbody>
               {data.projects.map((pr) => (
                 <tr key={pr.id}>
-                  <td className="name">{pr.name}</td>
+                  <td className="name" title={pr.rootPath}>{pr.name}<div className="muted path-hint">{shortPath(pr.rootPath)}</div></td>
                   <td className="num">{pr.analysisCount}건</td>
                   <td>{pr.lastRiskLevel ? <span className={`risk-chip risk-${pr.lastRiskLevel}`}>{pr.lastRiskLevel} {pr.lastRiskTotal?.toFixed(1)}</span> : <span className="muted">-</span>}</td>
                   <td className="muted">{fmtTime(pr.lastAnalyzedAt)}</td>
@@ -95,11 +95,17 @@ export function DashboardView({ serverUp, onOpen, onNew }: { serverUp: boolean; 
   );
 }
 
+/** 긴 폴더 경로는 끝 두 단계만 보여 준다 (이름이 같은 프로젝트를 구분하는 용도, 전체 경로는 툴팁). */
+export function shortPath(p: string) {
+  const parts = p.split('/').filter(Boolean);
+  return parts.length <= 2 ? p : '…/' + parts.slice(-2).join('/');
+}
+
 export function Compare({ a }: { a: AnalysisListItem }) {
   if (!a.baseRef) return <span className="muted">-</span>;
   return (
     <span>
-      {refLabel(a.compareRef)} → {refLabel(a.baseRef)}
+      {refLabel(a.baseRef)} → {refLabel(a.compareRef)}
       {a.repositories > 1 && <span className="muted"> · 저장소 {a.repositories}</span>}
       {!a.dataCoupling && <span className="type-tag">대조군</span>}
     </span>

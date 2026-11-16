@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import type { AnalysisOutput, GraphNode, Impacted, Kind } from '../types';
 import { KIND_HINT, KIND_LABEL, byKind, displayName, location } from '../model';
 import { EvidencePath } from './EvidencePath';
@@ -7,13 +7,110 @@ const SUB_LABEL: Record<string, string> = {
   change: '변경 규모', dependency: '의존 범위', data: '데이터 영향', api: 'API 계약', test: '테스트 부재',
 };
 
-function Card({ label, value, sub, tone }: { label: string; value: string | number; sub?: string; tone?: string }) {
+/** 화면 안 다른 위치로 이동 (docs/10 10.1 "모든 수치는 근거로 이동 가능해야 한다"). */
+function scrollToId(id: string) {
+  document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function Card({ label, value, sub, tone, onClick, hint }: {
+  label: string; value: string | number; sub?: string; tone?: string; onClick?: () => void; hint?: string;
+}) {
   return (
-    <div className={`card ${tone ?? ''}`}>
+    <button type="button" className={`card ${tone ?? ''}`} onClick={onClick} title={hint} disabled={!onClick}>
       <div className="card-label">{label}</div>
       <div className="card-value">{value}</div>
       {sub && <div className="card-sub">{sub}</div>}
-    </div>
+    </button>
+  );
+}
+
+/**
+ * 기능 = 영향이 닿은 화면(SCREEN). 백엔드만 분석해 화면이 없으면 API endpoint 를 기능 단위로 쓴다.
+ * 파일·메서드 목록 대신 "어느 기능을 확인하라" 는 지시로 바꾸는 것이 영향 보고의 목적이다 (docs/10 10.2).
+ */
+interface Feature {
+  node: Impacted;
+  changed?: string;       // 경로의 시작 (변경 지점)
+  sharedTable?: string;   // 데이터 결합이면 공유 테이블
+  gaps: number;           // 경로 위 노드 중 테스트가 커버하지 않는 것
+}
+
+function useFeatures(out: AnalysisOutput, nodes: Map<string, GraphNode>) {
+  return useMemo(() => {
+    const impacted = (out.impact?.nodes ?? []).filter((n) => n.kind === 'CODE_IMPACT' || n.kind === 'DATA_COUPLED');
+    const screens = impacted.filter((n) => n.nodeType === 'SCREEN');
+    const unit: 'SCREEN' | 'API' = screens.length > 0 ? 'SCREEN' : 'API';
+    const entries = unit === 'SCREEN' ? screens : impacted.filter((n) => n.nodeType === 'API');
+    const gapKeys = new Set((out.testSupport?.gaps ?? []).map((g) => g.nodeKey));
+
+    const features: Feature[] = entries
+      .map((n) => {
+        const table = [...n.evidencePath].reverse().find((s) => s.nodeType === 'TABLE');
+        return {
+          node: n,
+          changed: n.evidencePath[0] ? displayName(n.evidencePath[0].nodeKey, n.evidencePath[0].nodeName, nodes) : undefined,
+          sharedTable: n.kind === 'DATA_COUPLED' ? table?.nodeName : undefined,
+          gaps: n.evidencePath.filter((s) => gapKeys.has(s.nodeKey)).length,
+        };
+      })
+      .sort((a, b) => b.node.confidence - a.node.confidence);
+
+    // 어느 기능의 경로에도 들어가지 않는 영향 (배치·유틸·테스트 코드 등)
+    const onPath = new Set(features.flatMap((f) => f.node.evidencePath.map((s) => s.nodeKey)));
+    const unattached = impacted.filter((n) => !onPath.has(n.nodeKey) && n.nodeType !== unit);
+    return { unit, features, unattached };
+  }, [out, nodes]);
+}
+
+function FeatureList({ unit, features, unattached, selected, onSelect, nodes }: {
+  unit: 'SCREEN' | 'API'; features: Feature[]; unattached: Impacted[];
+  selected?: Impacted; onSelect: (n: Impacted) => void; nodes: Map<string, GraphNode>;
+}) {
+  return (
+    <section className="panel" id="sec-features">
+      <h3>
+        영향받는 기능 {features.length}건
+        <span className="muted hint">
+          {unit === 'SCREEN' ? '영향이 닿은 화면 · 누르면 증거 경로' : '프런트엔드가 없어 API 를 기능 단위로 묶었습니다 · 누르면 증거 경로'}
+        </span>
+      </h3>
+      {features.length === 0 ? <p className="muted empty">화면이나 API 까지 이어진 영향이 없습니다.</p> : (
+        <ul className="features">
+          {features.map((f) => {
+            const active = selected?.nodeKey === f.node.nodeKey;
+            return (
+              <Fragment key={f.node.nodeKey}>
+                <li className={`feature ${active ? 'selected' : ''}`} onClick={() => onSelect(f.node)}>
+                  <div className="feature-head">
+                    <span className="feature-name">{displayName(f.node.nodeKey, f.node.name, nodes)}</span>
+                    {f.node.kind === 'DATA_COUPLED' && <span className="kind-tag kind-DATA_COUPLED">데이터 결합</span>}
+                    <span className="feature-conf">
+                      <span className="conf-bar"><span style={{ width: `${f.node.confidence * 100}%` }} /></span>
+                      <span className="conf">{f.node.confidence.toFixed(2)}</span>
+                    </span>
+                    {f.gaps > 0
+                      ? <span className="gap-tag" title="경로 위 노드 중 테스트가 커버하지 않는 수">테스트 공백 {f.gaps}</span>
+                      : <span className="muted gap-ok">테스트 공백 없음</span>}
+                  </div>
+                  <div className="muted feature-sub">
+                    {f.sharedTable
+                      ? <>변경 지점 {f.changed} · 공유 테이블 <b>{f.sharedTable}</b> · 코드 호출 연결 없음</>
+                      : <>변경 지점 {f.changed} · 호출 {f.node.evidencePath.length - 1}단계</>}
+                  </div>
+                </li>
+                {active && <li className="inline-evidence"><EvidencePath target={f.node} nodes={nodes} /></li>}
+              </Fragment>
+            );
+          })}
+        </ul>
+      )}
+      {unattached.length > 0 && (
+        <p className="muted unattached">
+          기능에 연결되지 않은 영향 {unattached.length}건 (배치·내부 유틸·테스트 코드 등) —{' '}
+          <button className="link inline" onClick={() => scrollToId('sec-CODE_IMPACT')}>상세 목록에서 보기</button>
+        </p>
+      )}
+    </section>
   );
 }
 
@@ -22,7 +119,7 @@ function ImpactTable({ kind, rows, nodes, selected, onSelect }: {
   selected?: Impacted; onSelect: (n: Impacted) => void;
 }) {
   return (
-    <section className="panel">
+    <section className="panel" id={`sec-${kind}`}>
       <h3>
         <span className={`kind-tag kind-${kind}`}>{KIND_LABEL[kind]}</span> {rows.length}건
         <span className="muted hint">{KIND_HINT[kind]}</span>
@@ -31,17 +128,24 @@ function ImpactTable({ kind, rows, nodes, selected, onSelect }: {
         <table className="list">
           <thead><tr><th style={{ width: 120 }}>신뢰도</th><th style={{ width: 84 }}>유형</th><th>대상</th><th style={{ width: '28%' }}>위치</th></tr></thead>
           <tbody>
-            {rows.map((n) => (
-              <tr key={n.nodeKey} className={selected?.nodeKey === n.nodeKey ? 'selected' : ''} onClick={() => onSelect(n)}>
-                <td>
-                  <div className="conf-bar"><span style={{ width: `${n.confidence * 100}%` }} /></div>
-                  <span className="conf">{n.confidence.toFixed(2)}</span>
-                </td>
-                <td><span className="type-tag">{n.nodeType}</span></td>
-                <td className="name">{displayName(n.nodeKey, n.name, nodes)}</td>
-                <td className="muted">{location(n.nodeKey, nodes)}</td>
-              </tr>
-            ))}
+            {rows.map((n) => {
+              const active = selected?.nodeKey === n.nodeKey;
+              return (
+                <Fragment key={n.nodeKey}>
+                  <tr className={active ? 'selected' : ''} onClick={() => onSelect(n)}>
+                    <td>
+                      <div className="conf-bar"><span style={{ width: `${n.confidence * 100}%` }} /></div>
+                      <span className="conf">{n.confidence.toFixed(2)}</span>
+                    </td>
+                    <td><span className="type-tag">{n.nodeType}</span></td>
+                    <td className="name">{displayName(n.nodeKey, n.name, nodes)}</td>
+                    <td className="muted">{location(n.nodeKey, nodes)}</td>
+                  </tr>
+                  {/* 좁은 화면에서는 옆 패널이 목록 아래로 밀리므로, 고른 행 바로 아래에 경로를 펼친다 */}
+                  {active && <tr className="inline-evidence"><td colSpan={4}><EvidencePath target={n} nodes={nodes} /></td></tr>}
+                </Fragment>
+              );
+            })}
           </tbody>
         </table>
       )}
@@ -49,44 +153,72 @@ function ImpactTable({ kind, rows, nodes, selected, onSelect }: {
   );
 }
 
-export function ImpactReport({ out, nodes }: { out: AnalysisOutput; nodes: Map<string, GraphNode> }) {
+export function ImpactReport({ out, nodes, onNavigate }: {
+  out: AnalysisOutput; nodes: Map<string, GraphNode>; onNavigate?: (tab: 'changes' | 'tests') => void;
+}) {
   const code = useMemo(() => byKind(out, 'CODE_IMPACT'), [out]);
   const coupled = useMemo(() => byKind(out, 'DATA_COUPLED'), [out]);
   const footprint = useMemo(() => byKind(out, 'DATA_FOOTPRINT'), [out]);
-  const [selected, setSelected] = useState<Impacted | undefined>(coupled[0] ?? code[0]);
+  const { unit, features, unattached } = useFeatures(out, nodes);
+  const [selected, setSelected] = useState<Impacted | undefined>(features[0]?.node ?? coupled[0] ?? code[0]);
   const risk = out.risk;
   const s = out.impact?.stats;
 
-  if (!out.impact) return <p className="muted">영향 분석 결과가 없습니다. --base 옵션으로 변경 분석을 실행하십시오.</p>;
+  // 결과가 비었을 때도 이유(없는 브랜치 등)가 보이도록 경고는 맨 먼저 그린다
+  const warnings = out.warnings.length > 0 && (
+    <details className="banner muted warnings" open={!out.impact}>
+      <summary>분석 경고 {out.warnings.length}건 — 해석하지 못한 구간은 결과에서 제외되었습니다 <span className="link inline">자세히</span></summary>
+      <ul>{out.warnings.map((w, i) => <li key={i}>{w}</li>)}</ul>
+    </details>
+  );
+  if (!out.impact) {
+    return (
+      <div className="report">
+        {warnings}
+        <p className="muted">영향 분석 결과가 없습니다. Base 와 Compare 사이에 바뀐 선언이 없거나, 위 경고 때문에 비교하지 못했습니다.</p>
+      </div>
+    );
+  }
 
+  const coupledFeatures = features.filter((f) => f.node.kind === 'DATA_COUPLED').length;
   return (
     <div className="report">
-      <div className="cards">
-        <Card label="변경 파일" value={out.changes?.files.length ?? 0} sub={`변경 심볼 ${out.changes?.symbols.length ?? 0}`} />
-        <Card label="영향 코드" value={s?.codeImpact ?? 0} sub="재테스트 대상" />
-        <Card label="데이터 결합" value={s?.dataCoupled ?? 0} sub={`쓰기 테이블 ${s?.writtenTables ?? 0}`} tone={s?.dataCoupled ? 'warn' : ''} />
-        <Card label="RISK" value={risk ? `${risk.level} ${risk.total.toFixed(1)}` : '-'} sub="/ 100 · 우선순위 지표" tone={`risk risk-${risk?.level}`} />
+      <div className="cards cards-5">
+        <Card label="변경 파일" value={out.changes?.files.length ?? 0} sub={`변경 심볼 ${out.changes?.symbols.length ?? 0}`}
+              onClick={onNavigate && (() => onNavigate('changes'))} hint="변경사항 화면으로" />
+        <Card label="영향 기능" value={features.length} sub={unit === 'SCREEN' ? '화면' : 'API (화면 없음)'}
+              onClick={() => scrollToId('sec-features')} hint="영향받는 기능 목록으로" />
+        <Card label="영향 코드" value={s?.codeImpact ?? 0} sub="재테스트 대상" onClick={() => scrollToId('sec-CODE_IMPACT')} hint="코드 영향 목록으로" />
+        <Card label="데이터 결합" value={s?.dataCoupled ?? 0} sub={`쓰기 테이블 ${s?.writtenTables ?? 0}`} tone={s?.dataCoupled ? 'warn' : ''}
+              onClick={() => scrollToId('sec-DATA_COUPLED')} hint="데이터 결합 목록으로" />
+        <Card label="RISK" value={risk ? `${risk.level} ${risk.total.toFixed(1)}` : '-'} sub="/ 100 · 우선순위 지표" tone={`risk risk-${risk?.level}`}
+              onClick={risk ? () => scrollToId('sec-risk') : undefined} hint="위험도 상세로" />
       </div>
 
       {!!s?.dataCoupled && (
-        <div className="banner warn">⚠ 코드 호출로 연결되지 않았지만 같은 테이블을 쓰는 대상 {s.dataCoupled}건이 추가로 영향받을 수 있습니다.</div>
+        <div className="banner warn">
+          ⚠ 코드 호출로 연결되지 않았지만 같은 테이블을 쓰는 대상 {s.dataCoupled}건이 추가로 영향받을 수 있습니다
+          {coupledFeatures > 0 && ` (기능 ${coupledFeatures}건)`}.
+        </div>
       )}
       {s?.truncated && <div className="banner">⚠ 탐색 상한에 도달하여 결과 일부가 잘렸습니다.</div>}
-      {out.warnings.length > 0 && <div className="banner muted">분석 경고 {out.warnings.length}건 — 해석하지 못한 구간은 결과에서 제외되었습니다.</div>}
+      {warnings}
 
       <div className="report-body">
         <div className="report-main">
+          <FeatureList unit={unit} features={features} unattached={unattached} selected={selected} onSelect={setSelected} nodes={nodes} />
+          <h4 className="section-title">상세 목록 <span className="muted hint">노드 단위</span></h4>
           <ImpactTable kind="CODE_IMPACT" rows={code} nodes={nodes} selected={selected} onSelect={setSelected} />
           <ImpactTable kind="DATA_COUPLED" rows={coupled} nodes={nodes} selected={selected} onSelect={setSelected} />
           <ImpactTable kind="DATA_FOOTPRINT" rows={footprint} nodes={nodes} selected={selected} onSelect={setSelected} />
         </div>
         <aside className="report-side">
-          <section className="panel">
+          <section className="panel side-evidence">
             <h3>증거 경로 <span className="muted hint">왜 영향받는가</span></h3>
             {selected ? <EvidencePath target={selected} nodes={nodes} /> : <p className="muted empty">목록에서 대상을 선택하십시오.</p>}
           </section>
           {risk && (
-            <section className="panel">
+            <section className="panel" id="sec-risk">
               <h3>위험도 상세</h3>
               {risk.subScores.map((sub) => (
                 <div key={sub.name} className="sub-score">
@@ -103,6 +235,7 @@ export function ImpactReport({ out, nodes }: { out: AnalysisOutput; nodes: Map<s
                   <li key={c.factor}><span>{c.factor}</span><span className="muted">{c.value}</span><span>기여 {c.impact.toFixed(1)}</span></li>
                 ))}
               </ul>
+              {onNavigate && <button className="link" onClick={() => onNavigate('tests')}>테스트 지원 화면에서 확인 항목 보기 →</button>}
             </section>
           )}
         </aside>

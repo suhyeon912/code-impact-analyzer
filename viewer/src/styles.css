@@ -223,11 +223,12 @@ table.list tr.sel td { background: var(--primary-tint); }
 .advanced label.check { flex-direction: row; align-items: center; flex-wrap: wrap; }
 .advanced input[type='range'] { width: 280px; max-width: 100%; accent-color: var(--primary); }
 .compare .actions { display: flex; justify-content: flex-end; margin-top: 16px; }
-.steps { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--fog); }
-.step { color: var(--steel); font-weight: 700; font-size: 13px; }
-.step.done { color: var(--primary); }
-.step.now { color: var(--ink); }
-.step.fail { color: var(--bloom-deep); }
+/* 분석 진행 단계. 증거 경로의 .steps/.step 과 이름이 겹쳐 그쪽 배치를 깨뜨렸으므로 따로 둔다. */
+.run-steps { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--fog); }
+.run-step { color: var(--steel); font-weight: 700; font-size: 13px; }
+.run-step.done { color: var(--primary); }
+.run-step.now { color: var(--ink); }
+.run-step.fail { color: var(--bloom-deep); }
 @media (max-width: 760px) {
   .compare .row { flex-wrap: wrap; }
   .compare-grid { grid-template-columns: 1fr; }
@@ -236,6 +237,8 @@ table.list tr.sel td { background: var(--primary-tint); }
 .top .btn, .top .brand { white-space: nowrap; }
 .top .context { min-width: 0; }
 .top .context .muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.top .context strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 240px; flex-shrink: 0; }
+.path-hint { font-weight: 400; font-size: 11px; }
 
 /* ── 대시보드 (docs/10-frontend.md 10.7) · 분석 이력 필터 (10.8) ──── */
 .dash-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
@@ -262,3 +265,51 @@ svg.trend { width: 100%; height: auto; display: block; }
 @media (max-width: 760px) {
   .dash-top { grid-template-columns: 1fr; }
 }
+
+/* ── 1차 UI 개선 : 기능 단위 영향 보고 (docs/10-frontend.md 10.2) ─────── */
+.cards.cards-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+button.card { text-align: left; font: inherit; color: inherit; cursor: pointer; transition: border-color 0.15s, box-shadow 0.15s; }
+button.card:hover:not(:disabled) { border-color: var(--primary); box-shadow: 0 4px 14px rgba(2, 74, 216, 0.12); }
+button.card:disabled { cursor: default; }
+.report-side { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow: auto; }
+.section-title { margin: 8px 0 12px 4px; display: flex; gap: 8px; align-items: baseline; }
+
+.features { list-style: none; margin: 0; padding: 0; }
+.feature { padding: 12px 14px; border: 1px solid var(--fog); border-radius: 10px; margin-bottom: 8px; cursor: pointer; }
+.feature:hover { border-color: var(--steel); background: var(--cloud); }
+.feature.selected { border-color: var(--primary); background: var(--primary-tint); }
+.feature-head { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+.feature-name { font-weight: 700; color: var(--ink); font-size: 15px; overflow-wrap: anywhere; }
+.feature-conf { margin-left: auto; white-space: nowrap; }
+.feature-sub { font-size: 12px; margin-top: 4px; }
+.feature-sub b { color: var(--coupled); }
+.gap-tag { font-size: 12px; font-weight: 700; color: var(--bloom-deep); white-space: nowrap; }
+.gap-tag::before { content: '● '; }
+.gap-ok { font-size: 12px; white-space: nowrap; }
+.unattached { margin: 8px 0 0; font-size: 13px; }
+.link.inline { margin: 0; font-size: inherit; }
+
+details.warnings summary { cursor: pointer; list-style: none; }
+details.warnings summary::-webkit-details-marker { display: none; }
+details.warnings ul { margin: 8px 0 0; padding-left: 18px; font-size: 12px; max-height: 200px; overflow: auto; }
+details.warnings[open] summary .link { display: none; }
+
+/* 증거 경로 : 넓은 화면은 옆 패널, 좁은 화면은 고른 항목 바로 아래에 펼친다 */
+.inline-evidence { display: none; }
+.inline-evidence td, li.inline-evidence { background: var(--paper); padding: 12px 8px 16px; cursor: default; }
+li.inline-evidence { list-style: none; border: 1px solid var(--primary-soft); border-radius: 10px; margin: -4px 0 8px; padding: 12px 14px; }
+table.list tbody tr.inline-evidence:hover { background: transparent; }
+@media (max-width: 1100px) {
+  .report-side { position: static; max-height: none; }
+  .side-evidence { display: none; }
+  tr.inline-evidence { display: table-row; }
+  li.inline-evidence { display: block; }
+  .cards.cards-5 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 700px) {
+  .cards.cards-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+/* 프로젝트 목록 : 경로 힌트가 옆 칸과 겹치지 않도록 이름 칸만 늘고 나머지는 내용 폭 */
+table.list.compact { table-layout: auto; }
+table.list.compact td:not(.name) { white-space: nowrap; width: 1%; }
+.path-hint { display: block; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

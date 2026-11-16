@@ -99,7 +99,7 @@ export function App() {
       <header className="top">
         <div className="brand">Code Impact Analyzer</div>
         {out && (
-          <div className="context">
+          <div className="context" title={repo ? `${repoName(out)} · ${refLabel(repo.baseRef)} → ${refLabel(repo.compareRef)}` : repoName(out)}>
             <strong>{repoName(out)}</strong>
             {repo && <span className="muted">{refLabel(repo.baseRef)} → {refLabel(repo.compareRef)} · {shortSha(repo.baseSha)}..{shortSha(repo.compareSha)}</span>}
           </div>
@@ -142,7 +142,7 @@ export function App() {
           <HistoryView serverUp={!!serverUp} current={source} onOpen={open} onChanged={() => refresh()} />
         ) : loading ? <p className="muted">불러오는 중…</p> : !out ? null : (
           <>
-            {tab === 'report' && <ImpactReport key={source} out={out} nodes={nodes} />}
+            {tab === 'report' && <ImpactReport key={source} out={out} nodes={nodes} onNavigate={setTab} />}
             {tab === 'graph' && <GraphView key={source} out={out} nodes={nodes} />}
             {tab === 'changes' && <ChangesView out={out} />}
             {tab === 'tests' && <TestSupportView key={source} out={out} nodes={nodes} />}

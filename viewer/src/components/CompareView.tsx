@@ -21,6 +21,7 @@ type RefMode = 'branch' | 'commit';
  */
 export function CompareView({ serverUp, onFinished }: { serverUp: boolean; onFinished: (id: number) => void }) {
   const [projects, setProjects] = useState<Project[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const [projectId, setProjectId] = useState<number | null>(null);
   const [showRegister, setShowRegister] = useState(false);
   const [refs, setRefs] = useState<{ repositories: RepositoryRefs[]; commonBranches: string[] } | null>(null);
@@ -45,6 +46,7 @@ export function CompareView({ serverUp, onFinished }: { serverUp: boolean; onFin
     try {
       const list = await listProjects();
       setProjects(list);
+      setLoaded(true);
       setProjectId((cur) => select ?? (cur && list.some((p) => p.id === cur) ? cur : list[0]?.id ?? null));
     } catch (e) {
       setError(msg(e));
@@ -129,7 +131,7 @@ export function CompareView({ serverUp, onFinished }: { serverUp: boolean; onFin
         <h3>저장소</h3>
         <div className="row">
           <select className="grow" value={projectId ?? ''} onChange={(e) => setProjectId(Number(e.target.value))} disabled={busy}>
-            {projects.length === 0 && <option value="">등록된 프로젝트가 없습니다</option>}
+            {projects.length === 0 && <option value="">{loaded ? '등록된 프로젝트가 없습니다' : '불러오는 중…'}</option>}
             {projects.map((p) => <option key={p.id} value={p.id}>{p.name} — {p.rootPath}</option>)}
           </select>
           <button className="btn" onClick={() => setShowRegister((v) => !v)} disabled={busy}>+ 새 저장소</button>
@@ -222,12 +224,12 @@ export function CompareView({ serverUp, onFinished }: { serverUp: boolean; onFin
           </div>
 
           {running && (
-            <div className="steps">
+            <div className="run-steps">
               {STEPS.map((s, i) => {
                 const cur = STEPS.findIndex((x) => x.statuses.includes(running.status));
                 const state = running.status === 'FAILED' ? (i === Math.max(cur, 1) ? 'fail' : i < Math.max(cur, 1) ? 'done' : '')
                   : i < cur ? 'done' : i === cur ? (s.label === '완료' ? 'done' : 'now') : '';
-                return <span key={s.label} className={`step ${state}`}>{state === 'done' ? '✓' : state === 'now' ? '●' : state === 'fail' ? '✕' : '○'} {s.label}</span>;
+                return <span key={s.label} className={`run-step ${state}`}>{state === 'done' ? '✓' : state === 'now' ? '●' : state === 'fail' ? '✕' : '○'} {s.label}</span>;
               })}
               <span className="muted">#{running.id} · {running.progress}%</span>
             </div>

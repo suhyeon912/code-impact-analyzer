@@ -49,6 +49,21 @@
 | LLM | Claude API (보조 역할) |
 | 배포 | Docker Compose |
 
+## Docker 로 한 번에 실행
+
+Docker Desktop 만 있으면 된다. 서버·화면·TS 분석기·DB 가 함께 뜬다.
+
+```bash
+docker compose up --build
+```
+
+1. 브라우저에서 http://localhost:8080 을 연다.
+2. 분석할 프로젝트 폴더를 `workspace/` 아래에 복사(또는 clone)한다.
+   다른 위치를 쓰려면 `IMPACT_WORKSPACE=D:/projects docker compose up` 처럼 지정한다.
+3. 저장소·비교 화면에서 `/workspace/<폴더 이름>` 으로 등록하고 Base·Compare 를 골라 분석한다.
+
+개발 중에는 DB 만 띄우고 서버는 IDE 나 gradlew 로 돌린다: `docker compose up -d postgres`.
+
 ## 개발 환경
 
 이 PC 에서는 별도 설치 없이 Eclipse 번들 도구를 그대로 쓴다.
@@ -58,7 +73,7 @@
 | JDK 21 | Eclipse 번들 JustJ — Temurin 21.0.11, javac 포함 |
 | Node 22 | Eclipse 번들 `.node/node-v22.11.0-win-x64` — W4 의 TS 분석기용 |
 | Gradle | wrapper 사용. 배포판은 `~/.gradle/wrapper/dists` 에 캐시됨 |
-| Docker | 미설치. W5 에서 필요 |
+| Docker | Docker Desktop 29 (WSL2). DB 와 배포용 |
 
 JDK 경로는 Eclipse 버전에 따라 달라지므로 아래로 확인한다.
 
@@ -117,6 +132,14 @@ cd viewer && npm install && npm run dev
 | W6 영향 전파 알고리즘 | **완료.** 3단계 전파 · 증거 경로 · 대조군 스위치 · **핵심 가설 검증 성공** |
 | W7 Risk Score + 테스트 매핑 | **완료.** 하위점수 5종 · 측정불가 재정규화 · 규칙 시나리오 |
 | 중간발표 보강 | **완료.** τ<κ 설정 검증 · JUnit 회귀 테스트 24건 · 데이터 발자국 증거 경로 · 결과 뷰어(화면 4종, JSON 기반) |
-| W8 DB 영속화 + REST API | 대기 (Docker 설치 필요) |
+| 9주차 DB 영속화 | **완료.** PostgreSQL 16 · Flyway · 그래프 스냅샷 재사용 |
+| 10주차 REST API | **완료.** 비동기 분석 · 진행률 폴링 · RFC 7807 오류 |
+| 11주차 화면 7종 | **완료.** 대시보드 · 저장소/비교 · 분석 이력 · 영향 보고 · 그래프 · 변경사항 · 테스트 지원 |
+| 12주차 과거 커밋 비교 · 저장소 B 매칭 | **완료.** 임시 체크아웃 비교 · 매칭 실패 유형 분류 (범위 안 매칭률 96.2%) · 화면→테이블 연결 보완 |
+| 13주차 정확도 실험 E1 | **완료.** 저장소 A 136커밋, Recall ↑ · Precision ↓ (docs/12-evaluation.md 12.5.1) |
+| 14주차 민감도 분석 · 배포 | **완료.** τ · κ · maxCoupledSql · θ 민감도, E3 순위 강건성, `docker compose up` 한 번에 실행 |
+
+실험 재실행: `gradlew.bat runExperiment -Pargs="--repo <대상 저장소> --out <결과 폴더>"`
+(결과 CSV 에는 대상 저장소의 파일 경로가 들어가므로 저장소 밖에 둔다).
 
 주차별 지표는 [metrics/weekly.csv](metrics/weekly.csv) 에 누적한다.

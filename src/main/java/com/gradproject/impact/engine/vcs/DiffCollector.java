@@ -131,7 +131,13 @@ public final class DiffCollector {
 
             List<ChangeSet.ChangedFile> result = new ArrayList<>();
             for (DiffEntry entry : formatter.scan(baseTree, compareTree)) {
-                result.add(toChangedFile(formatter, entry));
+                ChangeSet.ChangedFile file = toChangedFile(formatter, entry);
+                // 권한(실행 비트)·줄바꿈·공백만 바뀐 파일은 줄 변경이 0 이다. 그대로 두면 파일 단위 변경으로 승격돼
+                // 선언 전체가 변경 심볼이 된다. 실측: Windows 에서 clone 한 저장소를 리눅스 컨테이너에 마운트하면
+                // 모든 파일이 이렇게 잡혔다 (14주차 배포). 이름 변경은 줄 변경이 없어도 남긴다.
+                if (file.changeType() == ChangeSet.ChangeType.MODIFY
+                        && file.addedLines().isEmpty() && file.deletedLines().isEmpty()) continue;
+                result.add(file);
             }
             return result;
         }

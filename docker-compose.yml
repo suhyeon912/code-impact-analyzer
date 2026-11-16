@@ -1,3 +1,8 @@
+# 전체 실행 : docker compose up --build        → http://localhost:8080
+# DB 만 (개발 중 서버를 IDE·gradlew 로 돌릴 때) : docker compose up -d postgres
+#
+# 분석할 프로젝트 폴더는 IMPACT_WORKSPACE (기본 ./workspace) 아래에 두고,
+# 화면의 프로젝트 등록에서 /workspace/<폴더 이름> 으로 등록한다.
 services:
   postgres:
     image: postgres:16-alpine
@@ -15,6 +20,23 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+
+  app:
+    build: .
+    image: code-impact-analyzer:latest
+    container_name: impact-app
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      IMPACT_DB_URL: jdbc:postgresql://postgres:5432/impact?reWriteBatchedInserts=true
+      IMPACT_DB_USER: impact
+      IMPACT_DB_PASSWORD: impact
+      JAVA_TOOL_OPTIONS: -Xmx2g
+    ports:
+      - "8080:8080"
+    volumes:
+      - ${IMPACT_WORKSPACE:-./workspace}:/workspace
 
 volumes:
   impact-pgdata:

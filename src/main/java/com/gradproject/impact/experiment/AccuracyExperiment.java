@@ -10,6 +10,8 @@ import com.gradproject.impact.engine.impact.PropagationConfig;
 import com.gradproject.impact.engine.vcs.ChangeAnalyzer;
 import com.gradproject.impact.engine.vcs.ChangeSet;
 import com.gradproject.impact.engine.vcs.ChangedSymbolLocator;
+import com.gradproject.impact.engine.risk.RiskScore;
+import com.gradproject.impact.engine.risk.RiskScorer;
 import org.eclipse.jgit.api.Git;
 
 import java.io.IOException;
@@ -51,7 +53,37 @@ import java.util.stream.Stream;
 public final class AccuracyExperiment {
 
     static final List<String> CONDITIONS = List.of("B0", "B1", "B2", "T");
-    static final double[] DEFAULT_THRESHOLDS = {0.05, 0.10, 0.15, 0.20, 0.30, 0.40, 0.50};
+    /** 민감도 분석의 변형 하나. group 별로 표를 따로 낸다. 나머지 파라미터는 기본값. */
+    record Variant(String group, String label, PropagationConfig config) {
+    }
+
+    /**
+     * E2 와 14주차 민감도 분석. τ 는 문서 12.5 E2, θ 는 같은 절의 부가 실험,
+     * κ 와 maxCoupledSql 은 13주차 결과(τ 가 결과를 거의 바꾸지 않음)를 보고 추가했다.
+     */
+    static List<Variant> variants() {
+        PropagationConfig d = PropagationConfig.defaults();
+        List<Variant> v = new ArrayList<>();
+        for (double tau : new double[]{0.05, 0.10, 0.15, 0.20, 0.30, 0.40, 0.50}) {
+            v.add(new Variant("τ (신뢰도 임계값)", String.format(Locale.ROOT, "%.2f", tau), d.withThreshold(tau)));
+        }
+        for (double kappa : new double[]{0.20, 0.30, 0.40, 0.50, 0.60, 0.70, 0.80, 1.00}) {
+            v.add(new Variant("κ (데이터 결합 계수, τ 0.15)", String.format(Locale.ROOT, "%.2f", kappa),
+                    new PropagationConfig(d.confidenceThreshold(), d.fanInThreshold(), kappa,
+                            d.maxImpactNodes(), true, d.maxCoupledSql())));
+        }
+        for (int max : new int[]{1, 2, 3, 5, 10, 20, 50, 300}) {
+            v.add(new Variant("maxCoupledSql (재전파 SQL 상한)", String.valueOf(max),
+                    new PropagationConfig(d.confidenceThreshold(), d.fanInThreshold(), d.dataCouplingFactor(),
+                            d.maxImpactNodes(), true, max)));
+        }
+        for (int theta : new int[]{5, 10, 30, 50, 100, Integer.MAX_VALUE}) {
+            v.add(new Variant("θ (fan-in 임계값)", theta == Integer.MAX_VALUE ? "∞" : String.valueOf(theta),
+                    new PropagationConfig(d.confidenceThreshold(), theta, d.dataCouplingFactor(),
+                            d.maxImpactNodes(), true, d.maxCoupledSql())));
+        }
+        return v;
+    }
 
     public static void main(String[] args) throws Exception {
         Map<String, String> opts = parseArgs(args);
@@ -68,7 +100,7 @@ public final class AccuracyExperiment {
                       --hops       B1 의 홉 수 (기본 2)
                       --list-only  커밋 수집 결과만 저장하고 끝낸다
                       --no-keyword-filter  커밋 메시지 키워드 제외를 끈다 (표본 비교용)
-                      --no-sweep   E2 (τ 민감도) 를 건너뛴다
+                      --no-sweep   민감도 분석(τ, κ, maxCoupledSql, θ)과 E3 를 건너뛴다
                     """);
             System.exit(2);
         }
@@ -95,7 +127,7 @@ public final class AccuracyExperiment {
 
         Path ts = Path.of(System.getProperty("impact.tsAnalyzer", "ts-analyzer/index.js")).toAbsolutePath();
         List<Row> rows = new ArrayList<>();
-        Map<Double, List<Metrics.Score>> sweepScores = new LinkedHashMap<>();
+        Map<Variant, List<Metrics.Score>> sweepScores = new LinkedHashMap<>();
         Path temp = Files.createTempDirectory("impact-exp-");
         Path clone = temp.resolve(repo.getFileName().toString());
         try (Git git = Git.cloneRepository().setURI(repo.toUri().toString()).setDirectory(clone.toFile())
@@ -142,10 +174,12 @@ public final class AccuracyExperiment {
         final Map<String, Metrics.Score> scores = new LinkedHashMap<>();
         /** T 는 맞혔고 B2 는 놓친 정답 파일과 그 근거 (사례 제시용). */
         final List<String> tOnly = new ArrayList<>();
+        /** E3 용 위험도 하위 점수 (커밋 전체 변경 기준). */
+        List<RiskScore.SubScore> riskSubScores;
     }
 
     static Row evaluate(Path root, Path ts, CommitMiner.Sample s, int hops,
-                        Map<Double, List<Metrics.Score>> sweepScores) throws IOException {
+                        Map<Variant, List<Metrics.Score>> sweepScores) throws IOException {
         Row row = new Row();
         row.sample = s;
         Set<String> truth = new LinkedHashSet<>(s.groundTruth());
@@ -192,10 +226,15 @@ public final class AccuracyExperiment {
         }
 
         if (sweepScores != null) {
-            for (double tau : DEFAULT_THRESHOLDS) {
-                ImpactResult r = seeds.isEmpty() ? null
-                        : new ImpactPropagator(index, PropagationConfig.defaults().withThreshold(tau)).analyze(seeds);
-                sweepScores.computeIfAbsent(tau, k -> new ArrayList<>()).add(Metrics.Score.of(predictedFiles(r, s.seed()), truth));
+            for (Variant v : variants()) {
+                ImpactResult r = seeds.isEmpty() ? null : new ImpactPropagator(index, v.config()).analyze(seeds);
+                sweepScores.computeIfAbsent(v, k -> new ArrayList<>()).add(Metrics.Score.of(predictedFiles(r, s.seed()), truth));
+            }
+            // E3 : 실제 사용과 같이 커밋의 변경 심볼 전체로 영향을 구하고 위험도 하위 점수를 남긴다
+            Set<String> allSeeds = ChangedSymbolLocator.seedKeys(changes.symbols());
+            if (!allSeeds.isEmpty()) {
+                ImpactResult full = new ImpactPropagator(index, PropagationConfig.defaults()).analyze(allSeeds);
+                row.riskSubScores = new RiskScorer(index).score(changes, full).subScores();
             }
         }
         return row;
@@ -221,7 +260,7 @@ public final class AccuracyExperiment {
 
     // ── 집계와 출력 ──────────────────────────────────────────────────
 
-    static String summarize(CommitMiner.Mined mined, List<Row> rows, Map<Double, List<Metrics.Score>> sweep,
+    static String summarize(CommitMiner.Mined mined, List<Row> rows, Map<Variant, List<Metrics.Score>> sweep,
                             int hops, Instant until, Path repo) {
         StringBuilder sb = new StringBuilder();
         sb.append("E1 대조군 비교 (파일 단위, Proxy GT)\n");
@@ -271,10 +310,20 @@ public final class AccuracyExperiment {
         sb.append(String.format(Locale.ROOT, "T 만 찾은 정답 파일: %d 개 (%d 커밋) → t-only-cases.txt%n", tOnlyFiles, tOnlyCommits));
 
         if (!sweep.isEmpty()) {
-            sb.append("\nE2 임계값 민감도 (조건 T)\n");
-            sb.append("τ     micro-P  micro-R  micro-F1  macro-P(n)      macro-R  macro-F1  예측중앙값  FP중앙값  FN중앙값\n");
-            for (Map.Entry<Double, List<Metrics.Score>> e : sweep.entrySet()) {
-                sb.append(line(String.format(Locale.ROOT, "%.2f", e.getKey()), Metrics.Summary.of(e.getValue())));
+            String group = null;
+            for (Map.Entry<Variant, List<Metrics.Score>> e : sweep.entrySet()) {
+                if (!e.getKey().group().equals(group)) {
+                    group = e.getKey().group();
+                    sb.append("\n민감도 — ").append(group).append(" (조건 T)\n");
+                    sb.append("값    micro-P  micro-R  micro-F1  macro-P(n)      macro-R  macro-F1  예측중앙값  FP중앙값  FN중앙값\n");
+                }
+                sb.append(line(e.getKey().label(), Metrics.Summary.of(e.getValue())));
+            }
+            List<List<RiskScore.SubScore>> risks = rows.stream()
+                    .map(r -> r.riskSubScores).filter(java.util.Objects::nonNull).toList();
+            if (risks.size() >= 5) {
+                sb.append("\nE3 Risk Score 순위 강건성\n");
+                sb.append(RiskRobustness.format(RiskRobustness.run(risks, 1000, 0.30, 42L)));
             }
         }
         long ms = rows.stream().mapToLong(r -> r.elapsedMs).sum();

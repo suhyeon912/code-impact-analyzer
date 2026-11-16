@@ -1,0 +1,14 @@
+.git
+.gradle
+build
+bin
+out
+workspace
+metrics
+fixtures
+**/node_modules
+viewer/dist
+*.tsbuildinfo
+.idea
+.vscode
+.env

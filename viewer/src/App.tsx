@@ -9,6 +9,7 @@ import { TestSupportView } from './components/TestSupportView';
 import { CompareView } from './components/CompareView';
 import { HistoryView } from './components/HistoryView';
 import { DashboardView } from './components/DashboardView';
+import { HomeView } from './components/HomeView';
 import { type AnalysisTab, type Route, formatRoute, parseRoute } from './route';
 import { Icon } from './components/Icon';
 
@@ -65,7 +66,7 @@ export function App() {
     } catch {
       setServerUp(false);
       setLastSource((cur) => cur || SAMPLES[0].id);
-      setRoute((r) => (r.view === 'analysis' ? r : { view: 'analysis', source: SAMPLES[0].id, tab: 'report' }));
+      setRoute((r) => (r.view === 'analysis' || r.view === 'home' ? r : { view: 'analysis', source: SAMPLES[0].id, tab: 'report' }));
     }
   }, []);
   useEffect(() => { refresh(); }, [refresh]);
@@ -112,8 +113,9 @@ export function App() {
   const repo = out?.changes?.repositories[0];
   return (
     <div className="app">
-      <header className="top">
-        <a className="brand" href="#/dashboard">Code Impact Analyzer</a>
+      {/* 홈은 로고 · 비교 한 줄만 둔다. 다른 화면은 로고를 누르면 홈으로 간다 */}
+      {route.view !== 'home' && <header className="top">
+        <a className="brand" href="#/" aria-label="Code Impact Analyzer 홈">Code Impact Analyzer</a>
         <nav className="main-tabs">
           {MAIN_TABS.map((t) => (
             <button key={t.view} className={route.view === t.view ? 'active' : ''}
@@ -125,7 +127,7 @@ export function App() {
             </button>
           ))}
         </nav>
-      </header>
+      </header>}
 
       {route.view === 'analysis' && (
         <div className="sub-bar">
@@ -166,7 +168,10 @@ export function App() {
           <div className="banner muted"><Icon name="cloud_off" />분석 서버에 연결되지 않아 예제 데이터를 표시합니다.</div>
         )}
         {error && route.view === 'analysis' && <div className="banner warn"><Icon name="error" />{error}</div>}
-        {route.view === 'dashboard' ? (
+        {route.view === 'home' ? (
+          <HomeView serverUp={serverUp} analyses={analyses} onOpen={openAnalysis} onFinished={finished}
+                    onSample={() => go({ view: 'analysis', source: SAMPLES[0].id, tab: 'report' })} />
+        ) : route.view === 'dashboard' ? (
           <DashboardView serverUp={!!serverUp} onOpen={openAnalysis} onNew={() => go({ view: 'compare' })} />
         ) : route.view === 'compare' ? (
           <CompareView serverUp={!!serverUp} onFinished={finished} />

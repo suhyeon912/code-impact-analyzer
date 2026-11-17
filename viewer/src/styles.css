@@ -561,3 +561,37 @@ select:disabled, input:disabled + select:disabled { background-color: var(--clou
 .graph-hint .icon { font-size: 16px; }
 .graph-side h3 { display: flex; align-items: center; }
 .graph-side .side-close { margin-left: auto; }
+
+/* ── 9. 홈 (캔버스 "홈") : 로고 · 비교 한 줄 · 최근 분석. 상단 메뉴 없음 ───────────── */
+.main-tabs { margin-left: auto; }
+.app:has(.home) { background: var(--paper); }
+.home { display: flex; flex-direction: column; align-items: center; gap: 32px; padding: 22vh 0 80px; }
+.home-logo { display: flex; align-items: center; gap: 12px; margin: 0; font-size: 40px; letter-spacing: -0.02em; color: var(--ink); text-align: center; }
+.home-logo .icon { font-size: 44px; color: var(--primary); }
+.home-bar { display: flex; align-items: center; gap: 4px; width: 100%; max-width: 720px; min-height: 60px; padding: 0 8px 0 12px; box-sizing: border-box;
+  border: 1px solid var(--fog); border-radius: 9999px; background: var(--paper); box-shadow: 0 2px 10px rgba(26, 26, 26, 0.08); }
+.home-bar:hover { box-shadow: 0 3px 14px rgba(26, 26, 26, 0.12); }
+.home-pick { display: inline-flex; align-items: center; gap: 2px; height: 44px; padding-left: 12px; border-radius: 9999px; min-width: 0; color: var(--graphite); }
+.home-pick:hover { background: #f0f0f0; }
+.home-pick select { height: 44px; min-width: 0; max-width: 260px; padding: 0 4px; border: 0; background-color: transparent; color: var(--ink); font: inherit; font-size: 15px; }
+.home-pick select:disabled { background-color: transparent; }
+.home-sep { width: 1px; height: 28px; background: var(--fog); flex-shrink: 0; }
+.home-go { margin-left: auto; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0;
+  border: 0; border-radius: 50%; background: var(--primary); color: var(--paper); cursor: pointer; }
+.home-go .icon { font-size: 24px; }
+.home-go:hover:not(:disabled) { background: #0b3a99; }
+.home-go:disabled { background: var(--steel); cursor: default; }
+.home-status { margin: -16px 0 0; font-size: 13px; }
+.home-error { color: var(--bloom-deep); }
+.home-recent { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.home-chip { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px; border: 0; border-radius: 9999px;
+  background: var(--cloud); color: var(--charcoal); font: inherit; font-size: 13px; cursor: pointer; }
+.home-chip:hover { background: #f0f0f0; color: var(--ink); }
+.home-chip .icon { font-size: 16px; color: var(--graphite); }
+@media (max-width: 640px) {
+  .home { padding-top: 12vh; }
+  .home-logo { font-size: 28px; }
+  .home-logo .icon { font-size: 32px; }
+  .home-bar { flex-wrap: wrap; border-radius: 20px; padding: 8px; }
+  .home-sep { display: none; }
+}

@@ -597,9 +597,7 @@ select:disabled, input:disabled + select:disabled { background-color: var(--clou
 .dd.grow { flex: 1 1 auto; }
 .dd-trigger { display: inline-flex; align-items: center; gap: 6px; box-sizing: border-box; max-width: 100%; border: 0; background: transparent;
   color: var(--ink); font: inherit; cursor: pointer; text-align: left; flex-wrap: nowrap !important; }
-.dd-value { display: grid; min-width: 0; }
-.dd-value > span { grid-area: 1 / 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dd-ghost { visibility: hidden; }
+.dd-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dd-caret { margin-left: auto; color: var(--graphite); transition: transform 0.15s; }
 .dd-trigger.open .dd-caret { transform: rotate(180deg); }
 .dd-trigger:focus-visible { outline: 2px solid var(--primary); outline-offset: 0; }
@@ -609,7 +607,7 @@ select:disabled, input:disabled + select:disabled { background-color: var(--clou
 .dd-pill .dd-trigger > .icon:first-child { color: var(--graphite); }
 .dd-pill .dd-trigger:hover:not(:disabled), .dd-pill .dd-trigger.open { background: #f0f0f0; }
 /* 상자 : 필터 · 폼 (기존 select 자리) */
-.dd-box .dd-trigger { min-height: 32px; padding: 5px 6px 5px 12px; line-height: 20px; border: 1px solid var(--steel); border-radius: 6px;
+.dd-box .dd-trigger { min-height: 32px; min-width: 88px; padding: 5px 6px 5px 12px; line-height: 20px; border: 1px solid var(--steel); border-radius: 6px;
   background: var(--paper); font-size: 13px; font-weight: 400; }
 .dd-box.grow .dd-trigger { width: 100%; }
 .dd-box .dd-trigger:hover:not(:disabled) { border-color: var(--charcoal); }
@@ -622,7 +620,7 @@ select:disabled, input:disabled + select:disabled { background-color: var(--clou
 .dd-inline .dd-menu { font-weight: 700; }
 .sub-bar .analysis-pick .dd-trigger { max-width: 400px; }
 /* 펼친 목록 */
-.dd-menu { position: absolute; top: calc(100% + 6px); left: 0; z-index: 40; width: 100%; max-height: 320px; overflow-y: auto;
+.dd-menu { position: absolute; top: calc(100% + 6px); left: 0; z-index: 40; min-width: 100%; width: max-content; max-width: min(440px, 90vw); max-height: 320px; overflow-y: auto;
   margin: 0; padding: 4px; list-style: none; box-sizing: border-box; background: var(--paper); border: 1px solid var(--fog); border-radius: 10px;
   box-shadow: 0 8px 24px rgba(26, 26, 26, 0.12); font-weight: 400; }
 .dd-menu.right { left: auto; right: 0; }
@@ -633,17 +631,15 @@ select:disabled, input:disabled + select:disabled { background-color: var(--clou
 .dd-box .dd-menu { font-size: 13px; }
 .dd-pill .dd-menu { font-size: 15px; }
 .dd-inline .dd-menu { font-size: 14px; }
-.dd-option { position: relative; display: flex; align-items: center; gap: 8px; padding: 8px 27px 8px 8px; border-radius: 8px; color: var(--ink); font-size: 14px; line-height: 1.35; cursor: pointer; flex-wrap: nowrap !important; }
+.dd-option { position: relative; display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 8px; color: var(--ink); font-size: 14px; line-height: 1.35; cursor: pointer; flex-wrap: nowrap !important; }
 .dd-option.active { background: #f0f0f0; }
 .dd-option.selected { color: var(--primary); background: var(--primary-tint); }
 .dd-option.selected.active { background: #dce9fd; }
 .dd-text { display: flex; flex-direction: column; min-width: 0; flex: 1 1 auto; }
 .dd-text > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dd-text small { font-size: 12px; font-weight: 400; color: var(--graphite); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* 가운데 정렬 : 고른 값과 목록 글자를 가운데에. 항목 오른쪽 여백(30)은 상자의 화살표 자리와 같아 글자 위치가 위아래로 맞는다.
+/* 목록 규칙 : 목록 너비는 상자보다 좁지 않게 (min-width 100%), 긴 항목은 목록만 넓어진다. 목록 글자는 가운데.
  * 폭을 꽉 채우는 폼 상자(.grow)는 긴 글이라 왼쪽 정렬 유지 */
-.dd:not(.grow) .dd-value { flex: 1 1 auto; }
-.dd:not(.grow) .dd-value > span { text-align: center; }
 .dd:not(.grow) .dd-text { align-items: center; text-align: center; }
 
 /* ── 11. 아이콘 + 글자 정렬 ──────────────────────────────────────────────
@@ -651,7 +647,7 @@ select:disabled, input:disabled + select:disabled { background-color: var(--clou
  * 아이콘 크기의 0.2 만큼 내려 글자 가운데에 둔다. 같은 만큼 위아래 여백을 바꿔 줄 높이도 가운데를 유지한다.
  * 아이콘만 있는 버튼(.icon-btn, .home-go)과 입력칸 안 아이콘(.search-wrap)은 제외. */
 :is(button, a, label, h1, h2, h3, h4, p, span, div, li, td, th, summary):has(> .icon):not(.icon-btn):not(.home-go):not(.search-wrap) {
-  align-items: baseline; flex-wrap: wrap; align-content: center;
+  align-items: baseline;
 }
 :is(button, a, label, h1, h2, h3, h4, p, span, div, li, td, th, summary):has(> .icon):not(.icon-btn):not(.home-go):not(.search-wrap) > .icon {
   position: relative; top: 0.2em; margin-top: -0.2em; margin-bottom: 0.2em; vertical-align: 0;
@@ -715,3 +711,27 @@ select:disabled, input:disabled + select:disabled { background-color: var(--clou
 @media (max-width: 760px) { .report-body { grid-template-columns: minmax(0, 1fr) !important; } .report-main, .report-side, .panel { min-width: 0; } }
 @media (max-width: 760px) { .changes .path, p.path { overflow-wrap: anywhere; } ul.symbols li { flex-wrap: wrap; min-width: 0; } ul.symbols li > * { min-width: 0; overflow-wrap: anywhere; } }
 @media (max-width: 760px) { .main-tabs { margin-left: 0; max-width: 100%; overflow-x: auto; } .main-tabs button { white-space: nowrap; word-break: keep-all; padding-left: 12px; padding-right: 12px; } }
+
+/* 높이가 고정된 버튼 · 칩 · 알약만 줄을 세로 가운데로 (wrap + align-content). 긴 글이 들어가는 배너 · 제목은 아이콘이 따로 줄을 차지하지 않게 nowrap */
+.btn:not(.icon-btn), .home-chip, .kind-tag { flex-wrap: wrap; align-content: center; white-space: nowrap; }
+
+/* ── 14. 모서리 규칙 ─────────────────────────────────────────────────────
+ * 같은 종류는 같은 값. 안에 든 상자의 모서리 = 바깥 모서리 − 그 사이 여백 (동심원처럼 보이게).
+ *   8   컨트롤 · 안쪽 카드 (버튼 · 입력 · 선택 상자 · 목록 항목 · 기능 카드 · 노드 · diff · 표 안 상자)
+ *   12  펼친 목록      = 항목 8  + 목록 여백 4
+ *   20  띠 (보기 필터 · 그래프 도구 · 배너) = 컨트롤 8 + 띠 여백 12
+ *   32  패널 · 요약 카드 · 대화상자 = 안쪽 8 + 패널 여백 24
+ *   4   표시 (체크박스 · 노드 유형 상자) — 담는 상자가 아니라 작은 표식
+ *   9999 알약 (탭 · 영향 종류 · 위험 등급 · 상태 · 칩 · 홈 비교 줄) — 안에 알약이 들면 알약끼리 동심 */
+:root { --r-mark: 4px; --r-control: 8px; --r-menu: 12px; --r-bar: 20px; --r-panel: 32px; --r-pill: 9999px; }
+.panel, .card, .graph-canvas { border-radius: var(--r-panel); padding: 24px; }
+.guide { border-radius: var(--r-panel); padding: 24px; }
+.view-filter, .graph-toolbar { border-radius: var(--r-bar); padding: 12px 16px; }
+.banner { border-radius: var(--r-bar); padding: 12px 16px; }
+.dd-menu { border-radius: var(--r-menu); padding: 4px; }
+.btn, .btn-primary, .btn:not(.btn-primary), .btn.icon-btn, .dd-box .dd-trigger, .dd-option,
+.feature, li.inline-evidence, .fnode, pre.diff, .register, .advanced, .tune-box, .level-bar,
+.view-filter .search, .register input, .compare input:not([type='radio']):not([type='checkbox']):not([type='range']) { border-radius: var(--r-control); }
+.type-tag, .register code { border-radius: var(--r-mark); }
+.status, .grade, .progress { border-radius: var(--r-pill); }
+.level-legend i { border-radius: 50%; }

@@ -7,6 +7,7 @@ export interface DropdownOption<T> { value: T; label: string; hint?: string; gro
  * 앱 공통 선택 상자. 기본 select 의 펼친 목록은 운영체제가 그려서 꾸밀 수 없으므로 목록을 직접 그린다.
  *  - variant 'pill' : 홈 비교 줄의 알약 (아이콘 · 값 · 화살표 전체가 한 버튼)
  *  - variant 'box'  : 필터 · 폼에 쓰는 테두리 상자 (기존 select 자리)
+ * 상자는 고른 값 너비, 펼친 목록은 상자보다 좁지 않게 (긴 항목이면 목록만 넓어진다).
  * 누르는 영역 = 오버 영역 = 초점 테두리. 키보드 : ↑ ↓ 이동, Enter · Space 고르기, Esc 닫기, Home · End.
  */
 export function Dropdown<T extends string | number>({
@@ -68,13 +69,7 @@ export function Dropdown<T extends string | number>({
               disabled={disabled} aria-label={label} aria-haspopup="listbox" aria-expanded={open}
               aria-controls={open ? id : undefined} aria-activedescendant={open ? `${id}-${active}` : undefined}>
         {icon && <Icon name={icon} />}
-        {/* 기본 select 처럼 가장 긴 항목 너비로 잡는다 (안 보이는 항목을 같은 칸에 겹쳐 둔다) → 펼친 목록과 너비가 같다 */}
-        <span className="dd-value">
-          {options.map((o) => (
-            <span key={String(o.value)} className={o === current ? undefined : 'dd-ghost'} aria-hidden={o === current ? undefined : true}>{o.label}</span>
-          ))}
-          {!current && <span>{empty ?? ''}</span>}
-        </span>
+        <span className="dd-value">{current?.label ?? empty ?? ''}</span>
         <Icon name="expand_more" className="dd-caret" />
       </button>
       {open && (

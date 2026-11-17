@@ -5,11 +5,12 @@ import {
 } from '../api';
 import { refLabel } from '../model';
 import { Icon } from './Icon';
+import { Dropdown } from './Dropdown';
 
 const LEVEL_COLOR: Record<string, string> = { LOW: '#1d7a3a', MEDIUM: '#946200', HIGH: '#b3262b', CRITICAL: '#5a1313' };
 
 /** 비교 범위 하나. compareRef 가 없으면 작업 트리(커밋 전 수정 포함)와 비교한다. */
-interface Range { key: string; baseRef: string; compareRef?: string; label: string }
+interface Range { key: string; baseRef: string; compareRef?: string; label: string; hint?: string }
 
 /**
  * 홈 (캔버스 "홈" 시안). 상단 메뉴 없이 로고 · 비교 한 줄 · 최근 분석만 둔다.
@@ -48,16 +49,18 @@ export function HomeView({ serverUp, analyses, onOpen, onSample, onFinished }: {
   // 범위 후보 : 이 프로젝트의 마지막 비교 → 최근 커밋 → HEAD, 그리고 커밋 전 수정분 (HEAD → 작업 트리)
   const ranges = useMemo<Range[]>(() => {
     const out: Range[] = [];
+    // 같은 비교가 짧은 해시 · 전체 해시로 두 번 나오지 않게 화면에 보이는 이름으로 거른다
     const seen = new Set<string>();
-    const add = (r: Range) => { if (!seen.has(r.key)) { seen.add(r.key); out.push(r); } };
+    const add = (r: Range) => { if (!seen.has(r.label)) { seen.add(r.label); out.push(r); } };
     const last = analyses.find((a) => a.projectId === projectId && a.baseRef && a.status.startsWith('COMPLETED') && a.dataCoupling);
     if (last?.baseRef) {
       const cmp = last.compareRef || undefined;
       add({ key: `${last.baseRef}|${cmp ?? ''}`, baseRef: last.baseRef, compareRef: cmp,
-            label: `${refLabel(last.baseRef)} → ${cmp ? refLabel(cmp) : '작업 트리'}` });
+            label: `${refLabel(last.baseRef)} → ${cmp ? refLabel(cmp) : '작업 트리'}`, hint: '마지막 비교' });
     }
-    commits.slice(1).forEach((c) => add({ key: `${c.sha}|HEAD`, baseRef: c.sha, compareRef: 'HEAD', label: `${c.shortSha} → HEAD` }));
-    add({ key: 'HEAD|', baseRef: 'HEAD', label: 'HEAD → 작업 트리' });
+    commits.slice(1).forEach((c) => add({ key: `${c.sha}|HEAD`, baseRef: c.sha, compareRef: 'HEAD',
+                                          label: `${c.shortSha} → HEAD`, hint: c.title }));
+    add({ key: 'HEAD|', baseRef: 'HEAD', label: 'HEAD → 작업 트리', hint: '커밋 전 수정분' });
     return out;
   }, [analyses, projectId, commits]);
   useEffect(() => { setRangeKey(ranges[0]?.key ?? ''); }, [ranges]);
@@ -100,20 +103,13 @@ export function HomeView({ serverUp, analyses, onOpen, onSample, onFinished }: {
       <h1 className="home-logo"><Icon name="account_tree" />Code Impact Analyzer</h1>
 
       <form className="home-bar" onSubmit={start} aria-label="비교">
-        <label className="home-pick">
-          <Icon name="folder" />
-          <select value={projectId ?? ''} onChange={(e) => setProjectId(Number(e.target.value))} disabled={disabled} aria-label="저장소">
-            {projects.length === 0 && <option value="">{serverUp ? '등록된 저장소 없음' : '서버 연결 안 됨'}</option>}
-            {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-          </select>
-        </label>
+        <Dropdown icon="folder" label="저장소" value={projectId} onChange={setProjectId} disabled={disabled}
+                  empty={serverUp ? '등록된 저장소 없음' : '서버 연결 안 됨'}
+                  options={projects.map((p) => ({ value: p.id, label: p.name, hint: p.rootPath }))} />
         <span className="home-sep" aria-hidden="true" />
-        <label className="home-pick">
-          <Icon name="compare_arrows" />
-          <select value={rangeKey} onChange={(e) => setRangeKey(e.target.value)} disabled={disabled || ranges.length === 0} aria-label="비교 범위">
-            {ranges.map((r) => <option key={r.key} value={r.key}>{r.label}</option>)}
-          </select>
-        </label>
+        <Dropdown icon="compare_arrows" label="비교 범위" value={rangeKey || null} onChange={setRangeKey}
+                  disabled={disabled || ranges.length === 0}
+                  options={ranges.map((r) => ({ value: r.key, label: r.label, hint: r.hint }))} />
         <button type="submit" className="home-go" disabled={disabled || !range} aria-label="분석 시작" title="분석 시작">
           <Icon name={busy ? 'hourglass_top' : 'arrow_forward'} />
         </button>

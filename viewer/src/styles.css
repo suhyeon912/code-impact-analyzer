@@ -735,3 +735,4 @@ select:disabled, input:disabled + select:disabled { background-color: var(--clou
 .type-tag, .register code { border-radius: var(--r-mark); }
 .status, .grade, .progress { border-radius: var(--r-pill); }
 .level-legend i { border-radius: 50%; }
+@media (max-width: 760px) { .compare-grid { grid-template-columns: minmax(0, 1fr); } .compare-grid .choice .dd.grow { flex: 1 1 100%; } .dd { max-width: 100%; } .dd.grow .dd-trigger { width: 100%; } }

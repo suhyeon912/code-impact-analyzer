@@ -550,7 +550,7 @@ select {
 .react-flow__handle.side-handle { opacity: 0; width: 4px; height: 4px; min-width: 0; min-height: 0; border: 0; }
 .side-hint { margin: 8px 0 0; line-height: 1.6; }
 .type-tag.flush { margin-left: 0; }
-.trend-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; justify-content: center; font-size: 12px; margin-top: 6px; }
+.trend-legend { display: flex; flex-wrap: wrap; gap: 6px 20px; justify-content: center; font-size: 13px; color: var(--charcoal, #3d3d3d); margin-top: 10px; }
 .trend-legend span { display: inline-flex; align-items: center; gap: 6px; }
 .trend-legend .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--caution); border: 2px solid var(--caution); box-sizing: border-box; }
 .trend-legend .dot.hollow { background: var(--paper); }

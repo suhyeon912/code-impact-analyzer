@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ApiError, getDashboard, type AnalysisListItem, type Dashboard } from '../api';
 import { fmtTime, refLabel } from '../model';
 import { Icon } from './Icon';
@@ -128,44 +128,67 @@ function LevelBar({ byLevel }: { byLevel: Record<string, number> }) {
   );
 }
 
-/** 순수 SVG 추이 그래프. 축은 0·50·100, 등급 경계(30·60·80)는 점선과 오른쪽 등급 이름, 점 색은 등급, 빈 점은 대조군. */
+/** 등급 구간: [하한, 상한, 이름]. 구간 폭은 달라도 그래프에서는 같은 높이로 그린다. */
+const BANDS: [number, number, string][] = [[0, 30, 'LOW'], [30, 60, 'MEDIUM'], [60, 80, 'HIGH'], [80, 100, 'CRITICAL']];
+
+/**
+ * 순수 SVG 추이 그래프. 세로축은 등급 구간마다 같은 높이(구간 안에서는 비례), 축 눈금은 경계값 0·30·60·80·100.
+ * 컨테이너 실제 폭으로 그려 글자가 늘어나지 않게 한다. 점 색은 등급, 빈 점은 대조군.
+ */
 function TrendChart({ items, onOpen }: { items: AnalysisListItem[]; onOpen: (id: number) => void }) {
-  if (items.length === 0) return <p className="muted">완료된 분석이 없습니다.</p>;
-  const W = 760, H = 220, L = 36, R = 74, T = 12, B = 28;
+  const boxRef = useRef<HTMLDivElement>(null);
+  const [W, setW] = useState(760);
+  useEffect(() => {
+    const el = boxRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) => setW(Math.max(320, Math.round(e.contentRect.width))));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  if (items.length === 0) return <div ref={boxRef}><p className="muted">완료된 분석이 없습니다.</p></div>;
+  const BAND_H = 40, T = 12, L = 40, R = 110;
+  const H = T + BAND_H * BANDS.length + 28;
+  const bottom = T + BAND_H * BANDS.length;
   const x = (i: number) => L + (items.length === 1 ? (W - L - R) / 2 : (i * (W - L - R)) / (items.length - 1));
-  const y = (v: number) => T + ((100 - v) * (H - T - B)) / 100;
+  const y = (v: number) => {
+    const c = Math.min(100, Math.max(0, v));
+    const k = BANDS.findIndex(([, hi]) => c <= hi);
+    const [lo, hi] = BANDS[k];
+    return bottom - k * BAND_H - ((c - lo) / (hi - lo)) * BAND_H;
+  };
   const line = items.map((a, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(a.riskTotal ?? 0).toFixed(1)}`).join(' ');
-  const bands: [number, string][] = [[30, 'LOW'], [60, 'MEDIUM'], [80, 'HIGH'], [100, 'CRITICAL']];
   const hasControl = items.some((a) => !a.dataCoupling);
   return (
-    <>
-    <svg viewBox={`0 0 ${W} ${H}`} className="trend" role="img" aria-label="Risk 추이">
-      {[0, 50, 100].map((v) => (
-        <g key={v}>
-          <line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke={v === 0 ? '#c2c2c2' : '#f0f0f0'} />
-          <text x={L - 6} y={y(v) + 4} textAnchor="end" fontSize="11" fill="#636363">{v}</text>
-        </g>
-      ))}
-      {bands.map(([v, name], i) => {
-        const lo = i === 0 ? 0 : bands[i - 1][0];
+    <div ref={boxRef}>
+    <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} className="trend" role="img"
+         aria-label="Risk 추이: 등급 구간마다 같은 높이">
+      {BANDS.map(([lo, hi, name], k) => {
+        const top = bottom - (k + 1) * BAND_H;
         return (
           <g key={name}>
-            {v < 100 && <line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke="#d9d9d9" strokeDasharray="3 3" />}
-            <text x={W - R + 8} y={y((lo + v) / 2) + 4} fontSize="10" fill={LEVEL_COLOR[name]} fontWeight="700">{name}</text>
+            <rect x={L} y={top} width={W - L - R} height={BAND_H} fill={LEVEL_COLOR[name]} fillOpacity={0.035} />
+            <line x1={L} x2={W - R} y1={top} y2={top} stroke={hi === 100 ? '#e8e8e8' : '#d9d9d9'} strokeDasharray={hi === 100 ? undefined : '3 3'} />
+            <text x={L - 8} y={top + 4} textAnchor="end" fontSize="12" fill="#636363">{hi}</text>
+            <text x={W - R + 14} y={top + BAND_H / 2 + 4} fontSize="12" fill={LEVEL_COLOR[name]} fontWeight="700">{name}</text>
+            {lo === 0 && <>
+              <line x1={L} x2={W - R} y1={bottom} y2={bottom} stroke="#c2c2c2" />
+              <text x={L - 8} y={bottom + 4} textAnchor="end" fontSize="12" fill="#636363">0</text>
+            </>}
           </g>
         );
       })}
-      <path d={line} fill="none" stroke="#c2c2c2" strokeWidth="1.5" />
+      <path d={line} fill="none" stroke="#c2c2c2" strokeWidth="2" />
       {items.map((a, i) => (
         <g key={a.id} className="trend-pt" onClick={() => onOpen(a.id)}>
-          <circle cx={x(i)} cy={y(a.riskTotal ?? 0)} r="6" fill={a.dataCoupling ? LEVEL_COLOR[a.riskLevel ?? 'LOW'] : '#fff'}
-                  stroke={LEVEL_COLOR[a.riskLevel ?? 'LOW']} strokeWidth="2" />
-          <text x={x(i)} y={H - 8} textAnchor="middle" fontSize="11" fill="#636363">#{a.id}</text>
+          <circle cx={x(i)} cy={y(a.riskTotal ?? 0)} r="12" fill="transparent" />
+          <circle cx={x(i)} cy={y(a.riskTotal ?? 0)} r="5" fill={a.dataCoupling ? LEVEL_COLOR[a.riskLevel ?? 'LOW'] : '#fff'}
+                  stroke={a.dataCoupling ? '#fff' : LEVEL_COLOR[a.riskLevel ?? 'LOW']} strokeWidth="2" />
+          <text x={x(i)} y={H - 6} textAnchor="middle" fontSize="12" fill="#636363">#{a.id}</text>
           <title>{`#${a.id} ${a.projectName} · ${a.riskLevel} ${a.riskTotal?.toFixed(1)}${a.dataCoupling ? '' : ' · 대조군'} · ${fmtTime(a.createdAt)}`}</title>
         </g>
       ))}
     </svg>
-    <div className="trend-legend muted"><span><i className="dot" />기본 실행</span>{hasControl && <span><i className="dot hollow" />대조군 (데이터 결합 끔)</span>}<span>점선 = 위험 등급 경계 (30 · 60 · 80)</span></div>
-    </>
+    <div className="trend-legend"><span><i className="dot" />기본 실행</span>{hasControl && <span><i className="dot hollow" />대조군 (데이터 결합 끔)</span>}<span className="muted">등급 구간(0–30 · 30–60 · 60–80 · 80–100)은 폭이 달라도 같은 높이로 그림</span></div>
+    </div>
   );
 }

@@ -154,7 +154,8 @@ function TrendChart({ items, onOpen }: { items: AnalysisListItem[]; onOpen: (id:
   }, []);
   if (items.length === 0) return <div ref={boxRef}><p className="muted">완료된 분석이 없습니다.</p></div>;
   const rows = [...items].reverse();               // 위가 최신
-  const LBL = 110, VAL = 70, T = 26, ROW = 28, BAR = 16;
+  const narrow = W < 560;                          // 휴대폰 폭 : 이름 칸을 줄이고 좁은 구간은 등급 첫 글자만
+  const LBL = narrow ? 72 : 110, VAL = narrow ? 48 : 70, T = 26, ROW = 28, BAR = 16;
   const x0 = LBL + 20, x1 = W - VAL;
   const x = (v: number) => x0 + (Math.min(100, Math.max(0, v)) / 100) * (x1 - x0);
   const H = T + rows.length * ROW + 26;
@@ -165,7 +166,9 @@ function TrendChart({ items, onOpen }: { items: AnalysisListItem[]; onOpen: (id:
            aria-label={`Risk 점 띠: ${rows.map((a) => `#${a.id} ${a.riskTotal?.toFixed(1)}`).join(', ')}`}>
         {BANDS.map(([lo, hi, name]) => (
           <g key={name}>
-            <text x={(x(lo) + x(hi)) / 2} y={14} textAnchor="middle" fontSize="12" fontWeight="700" fill={LEVEL_COLOR[name]}>{name}</text>
+            <text x={(x(lo) + x(hi)) / 2} y={14} textAnchor="middle" fontSize="12" fontWeight="700" fill={LEVEL_COLOR[name]}>
+              {x(hi) - x(lo) < name.length * 8 + 8 ? name[0] : name}<title>{`${name} ${lo}–${hi}`}</title>
+            </text>
             {lo > 0 && <line x1={x(lo)} x2={x(lo)} y1={T - 4} y2={T + rows.length * ROW} stroke="#d9d9d9" strokeDasharray="3 3" />}
             <text x={x(lo)} y={H - 6} textAnchor="middle" fontSize="12" fill="#636363">{lo}</text>
             {hi === 100 && <text x={x(100)} y={H - 6} textAnchor="middle" fontSize="12" fill="#636363">100</text>}

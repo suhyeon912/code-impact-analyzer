@@ -701,3 +701,17 @@ select:disabled, input:disabled + select:disabled { background-color: var(--clou
 .guide-steps li > span b { color: var(--charcoal); }
 .guide-chip { display: inline-flex; padding: 1px 8px; border-radius: 9999px; background: var(--cloud); color: var(--charcoal); font-size: 12px; font-weight: 700; white-space: nowrap; }
 .guide-actions { display: flex; justify-content: flex-end; gap: 8px; padding-top: 16px; border-top: 1px solid var(--fog); }
+
+/* ── 13. 좁은 화면 : 표는 글자를 쪼개지 않고 패널 안에서 가로로 밀어 보기, 긴 이름은 줄바꿈 ── */
+.step-name, .step-meta { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+  .dash-top { grid-template-columns: minmax(0, 1fr); }
+  /* 패널에 overflow 를 주면 펼친 선택 목록이 잘리므로 표 자체를 가로 스크롤 상자로 */
+  table.list { display: block; max-width: 100%; overflow-x: auto; }
+  .dash-top .panel { min-width: 0; }
+  .list th, .list td { white-space: nowrap; word-break: keep-all; }
+  .dash-top .list td.name { white-space: normal; }
+}
+@media (max-width: 760px) { .report-body { grid-template-columns: minmax(0, 1fr) !important; } .report-main, .report-side, .panel { min-width: 0; } }
+@media (max-width: 760px) { .changes .path, p.path { overflow-wrap: anywhere; } ul.symbols li { flex-wrap: wrap; min-width: 0; } ul.symbols li > * { min-width: 0; overflow-wrap: anywhere; } }
+@media (max-width: 760px) { .main-tabs { margin-left: 0; max-width: 100%; overflow-x: auto; } .main-tabs button { white-space: nowrap; word-break: keep-all; padding-left: 12px; padding-right: 12px; } }

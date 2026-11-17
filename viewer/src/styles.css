@@ -592,25 +592,59 @@ select:disabled, input:disabled + select:disabled { background-color: var(--clou
   .home-sep { display: none; }
 }
 
-/* ── 10. 알약 선택 상자 (Dropdown) : 누르는 영역 = 오버 영역 = 초점 테두리, 펼친 목록도 같은 디자인 ── */
-.dd { position: relative; min-width: 0; }
-.dd-trigger { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; max-width: 300px; padding: 12px 10px 12px 12px; box-sizing: border-box; line-height: 20px; border: 0; border-radius: 9999px;
-  background: transparent; color: var(--ink); font: inherit; font-size: 15px; cursor: pointer; }
-.dd-trigger > .icon { color: var(--graphite); }
-.dd-trigger:hover:not(:disabled), .dd-trigger.open { background: #f0f0f0; }
+/* ── 10. 선택 상자 (Dropdown) : 기본 select 대신. 누르는 영역 = 오버 영역 = 초점 테두리, 펼친 목록도 같은 디자인 ── */
+.dd { position: relative; min-width: 0; display: inline-flex; }
+.dd.grow { flex: 1 1 auto; }
+.dd-trigger { display: inline-flex; align-items: center; gap: 6px; box-sizing: border-box; max-width: 100%; border: 0; background: transparent;
+  color: var(--ink); font: inherit; cursor: pointer; text-align: left; flex-wrap: nowrap !important; }
+.dd-value { display: grid; min-width: 0; }
+.dd-value > span { grid-area: 1 / 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dd-ghost { visibility: hidden; }
+.dd-caret { margin-left: auto; color: var(--graphite); transition: transform 0.15s; }
+.dd-trigger.open .dd-caret { transform: rotate(180deg); }
 .dd-trigger:focus-visible { outline: 2px solid var(--primary); outline-offset: 0; }
 .dd-trigger:disabled { color: var(--graphite); cursor: default; }
-.dd-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dd-trigger.open .dd-caret { transform: rotate(180deg); }
-.dd-menu { position: absolute; top: calc(100% + 6px); left: 0; z-index: 30; min-width: 100%; width: max-content; max-width: 360px; max-height: 300px; overflow-y: auto;
-  margin: 0; padding: 6px; list-style: none; box-sizing: border-box; background: var(--paper); border: 1px solid var(--fog); border-radius: 12px;
-  box-shadow: 0 8px 24px rgba(26, 26, 26, 0.12); }
-.dd-option { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 8px; color: var(--ink); font-size: 14px; cursor: pointer; }
+/* 알약 : 홈 비교 줄 */
+.dd-pill .dd-trigger { min-height: 44px; max-width: 300px; padding: 12px 8px 12px 12px; line-height: 20px; border-radius: 9999px; font-size: 15px; }
+.dd-pill .dd-trigger > .icon:first-child { color: var(--graphite); }
+.dd-pill .dd-trigger:hover:not(:disabled), .dd-pill .dd-trigger.open { background: #f0f0f0; }
+/* 상자 : 필터 · 폼 (기존 select 자리) */
+.dd-box .dd-trigger { min-height: 32px; padding: 5px 6px 5px 12px; line-height: 20px; border: 1px solid var(--steel); border-radius: 6px;
+  background: var(--paper); font-size: 13px; font-weight: 400; }
+.dd-box.grow .dd-trigger { width: 100%; }
+.dd-box .dd-trigger:hover:not(:disabled) { border-color: var(--charcoal); }
+.dd-box .dd-trigger.open { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-tint); }
+.dd-box .dd-trigger:disabled { background: var(--cloud); border-color: var(--fog); }
+.compare .dd-box .dd-trigger { min-height: 34px; padding-top: 6px; padding-bottom: 6px; }
+.view-filter .field { display: flex; align-items: center; gap: 8px; font-weight: 700; color: var(--ink); }
+/* 제목 안 짧은 상자 (대시보드 "최근 30일") */
+.dd-inline .dd-trigger { min-height: 28px; padding: 3px 6px 3px 12px; font-size: 14px; font-weight: 700; }
+.dd-inline .dd-menu { font-weight: 700; }
+.sub-bar .analysis-pick .dd-trigger { max-width: 400px; }
+/* 펼친 목록 */
+.dd-menu { position: absolute; top: calc(100% + 6px); left: 0; z-index: 40; width: 100%; max-height: 320px; overflow-y: auto;
+  margin: 0; padding: 4px; list-style: none; box-sizing: border-box; background: var(--paper); border: 1px solid var(--fog); border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(26, 26, 26, 0.12); font-weight: 400; }
+.dd-menu.right { left: auto; right: 0; }
+.dd-group { padding: 8px 10px 4px; font-size: 11px; font-weight: 700; color: var(--graphite); }
+.dd-menu li + li .dd-group { margin-top: 4px; border-top: 1px solid var(--fog); padding-top: 10px; }
+/* 목록 글자 = 상자 글자 (크기 · 굵기) → 같은 너비에 들어간다 */
+.dd-menu .dd-option { font-size: inherit; }
+.dd-box .dd-menu { font-size: 13px; }
+.dd-pill .dd-menu { font-size: 15px; }
+.dd-inline .dd-menu { font-size: 14px; }
+.dd-option { position: relative; display: flex; align-items: center; gap: 8px; padding: 8px 27px 8px 8px; border-radius: 8px; color: var(--ink); font-size: 14px; line-height: 1.35; cursor: pointer; flex-wrap: nowrap !important; }
 .dd-option.active { background: #f0f0f0; }
-.dd-option.selected { color: var(--primary); font-weight: 700; }
-.dd-text { display: flex; flex-direction: column; min-width: 0; }
-.dd-text small { font-size: 12px; font-weight: 400; color: var(--graphite); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 300px; }
-.dd-check { margin-left: auto; color: var(--primary); }
+.dd-option.selected { color: var(--primary); background: var(--primary-tint); }
+.dd-option.selected.active { background: #dce9fd; }
+.dd-text { display: flex; flex-direction: column; min-width: 0; flex: 1 1 auto; }
+.dd-text > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dd-text small { font-size: 12px; font-weight: 400; color: var(--graphite); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 가운데 정렬 : 고른 값과 목록 글자를 가운데에. 항목 오른쪽 여백(30)은 상자의 화살표 자리와 같아 글자 위치가 위아래로 맞는다.
+ * 폭을 꽉 채우는 폼 상자(.grow)는 긴 글이라 왼쪽 정렬 유지 */
+.dd:not(.grow) .dd-value { flex: 1 1 auto; }
+.dd:not(.grow) .dd-value > span { text-align: center; }
+.dd:not(.grow) .dd-text { align-items: center; text-align: center; }
 
 /* ── 11. 아이콘 + 글자 정렬 ──────────────────────────────────────────────
  * 글꼴의 위아래 여백값(뷰어 · 글꼴 파일마다 다르다) 대신 글자 기준선에 아이콘을 맞춘 뒤
@@ -623,5 +657,47 @@ select:disabled, input:disabled + select:disabled { background-color: var(--clou
   position: relative; top: 0.2em; margin-top: -0.2em; margin-bottom: 0.2em; vertical-align: 0;
 }
 .home .home-logo > .icon.icon { top: 0.17em; margin-top: -0.17em; margin-bottom: 0.17em; }
-.dd-option, .dd-trigger { flex-wrap: nowrap !important; }
 .link.inline.tune-toggle { margin-left: auto; font-size: 13px; }
+
+/* ── 12. 시안 반영 : 위험 등급 알약 · 등급 분포 막대 · 범례 · 사용 방법 ─────────────── */
+/* 위험 등급 : 등급 색 연한 바탕 + 진한 글자 알약 (높이 22 고정) */
+.risk-chip { display: inline-flex; align-items: center; justify-content: center; height: 22px; padding: 0 10px; box-sizing: border-box;
+  border-radius: 9999px; line-height: 14px; white-space: nowrap; font-weight: 700; font-size: 12px; }
+.risk-chip.risk-LOW { color: #155d2c; background: #e7f5ec; }
+.risk-chip.risk-MEDIUM { color: #6b4400; background: #fff4d6; }
+.risk-chip.risk-HIGH { color: #8f1d22; background: #fdecec; }
+.risk-chip.risk-CRITICAL { color: var(--paper); background: var(--bloom-wine); }
+/* 카드 제목 줄 : 제목 왼쪽, 범례 오른쪽 */
+.panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; margin-bottom: 12px; }
+.panel-head h3 { margin: 0; }
+.level-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 6px 0 0; padding: 0; list-style: none; font-size: 12px; color: var(--graphite); }
+.level-legend li { display: inline-flex; align-items: center; gap: 5px; }
+.level-legend i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin: 0; vertical-align: 0; }
+/* 등급 분포 막대 : 24px, 건수를 칸 안에 */
+.level-bar { display: flex; gap: 2px; height: 24px; border-radius: 6px; overflow: hidden; background: var(--fog); }
+.level-bar span { display: flex; align-items: center; justify-content: center; min-width: 0; overflow: hidden; white-space: nowrap;
+  color: var(--paper); font-size: 12px; font-weight: 700; }
+/* 홈 오른쪽 위 사용 방법 (글자 + 아이콘, 테두리 없음) */
+.app:has(.home) { position: relative; }
+.home-help { position: absolute; top: 20px; right: 24px; display: inline-flex; gap: 6px; padding: 8px 12px; border: 0; border-radius: 9999px;
+  background: transparent; color: var(--charcoal); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.home-help:hover { background: #f0f0f0; color: var(--ink); }
+.home-help .icon { color: var(--graphite); }
+/* 사용 방법 대화상자 */
+.guide-backdrop { position: fixed; inset: 0; z-index: 100; display: flex; align-items: flex-start; justify-content: center; padding: 96px 24px 24px;
+  background: rgba(26, 26, 26, 0.4); overflow-y: auto; }
+.guide { position: relative; width: 100%; max-width: 600px; box-sizing: border-box; padding: 28px 32px 24px; background: var(--paper);
+  border-radius: 20px; box-shadow: 0 16px 48px rgba(26, 26, 26, 0.18); }
+.guide .btn.icon-btn.guide-x { position: absolute; top: 16px; right: 16px; }
+.guide h2 { display: flex; gap: 8px; margin: 0 0 6px; font-size: 20px; color: var(--ink); }
+.guide h2 .icon { font-size: 24px; color: var(--primary); }
+.guide-lead { margin: 0 0 18px; font-size: 14px; color: var(--graphite); }
+.guide-steps { margin: 0; padding: 0; list-style: none; counter-reset: step; }
+.guide-steps li { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 4px 14px; padding: 16px 0; border-top: 1px solid var(--fog); counter-increment: step; }
+.guide-steps li::before { content: counter(step); grid-row: span 2; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px;
+  border-radius: 50%; background: var(--primary-tint); color: var(--primary); font-weight: 700; font-size: 14px; }
+.guide-steps li > b { font-size: 15px; color: var(--ink); }
+.guide-steps li > span { font-size: 13px; color: var(--graphite); line-height: 1.6; }
+.guide-steps li > span b { color: var(--charcoal); }
+.guide-chip { display: inline-flex; padding: 1px 8px; border-radius: 9999px; background: var(--cloud); color: var(--charcoal); font-size: 12px; font-weight: 700; white-space: nowrap; }
+.guide-actions { display: flex; justify-content: flex-end; gap: 8px; padding-top: 16px; border-top: 1px solid var(--fog); }

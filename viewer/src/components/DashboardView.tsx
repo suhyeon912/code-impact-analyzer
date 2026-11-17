@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ApiError, getDashboard, type AnalysisListItem, type Dashboard } from '../api';
 import { fmtTime, refLabel } from '../model';
 import { Icon } from './Icon';
+import { Dropdown } from './Dropdown';
 
 const LEVELS = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'] as const;
 // 위험 등급 색 : styles.css 의 --risk-* 와 같은 값 (색 역할 4)
@@ -51,13 +52,18 @@ export function DashboardView({ serverUp, onOpen, onNew }: { serverUp: boolean; 
           </table>
         </section>
         <section className="panel">
-          <h3>
-            최근
-            <select value={days} onChange={(e) => setDays(Number(e.target.value))} className="inline-select">
-              {[7, 30, 90].map((d) => <option key={d} value={d}>{d}일</option>)}
-            </select>
-            분석 {p.analyses}건
-          </h3>
+          {/* 제목 줄 오른쪽에 등급 범례, 건수는 아래 막대 칸 안에 */}
+          <div className="panel-head">
+            <h3>
+              최근
+              <Dropdown label="기간" value={days} onChange={setDays} className="dd-inline"
+                        options={[7, 30, 90].map((d) => ({ value: d, label: `${d}일` }))} />
+              분석 {p.analyses}건
+            </h3>
+            <ul className="level-legend" aria-label="등급 범례">
+              {LEVELS.map((l) => <li key={l}><i style={{ background: LEVEL_COLOR[l] }} />{l}</li>)}
+            </ul>
+          </div>
           <div className="stat-row">
             <div><span className="stat">{p.avgRisk?.toFixed(1) ?? '-'}</span><span className="muted">평균 Risk</span></div>
             <div><span className={`stat ${serious ? 'warn' : ''}`}>{serious}</span><span className="muted">HIGH 이상</span></div>
@@ -69,7 +75,7 @@ export function DashboardView({ serverUp, onOpen, onNew }: { serverUp: boolean; 
       </div>
 
       <section className="panel">
-        <h3><Icon name="show_chart" />Risk 추이 <span className="muted hint">완료된 분석 최근 {data.trend.length}건</span></h3>
+        <h3><Icon name="linear_scale" />Risk 추이 <span className="muted hint">완료된 분석 최근 {data.trend.length}건 · 위가 최신</span></h3>
         <TrendChart items={data.trend} onOpen={onOpen} />
       </section>
 
@@ -113,27 +119,28 @@ export function Compare({ a }: { a: AnalysisListItem }) {
   );
 }
 
+/** 등급 분포 막대 : 칸 안에 건수를 바로 적는다 (0건 등급은 칸 없음, 좁은 칸은 숫자만). 범례는 카드 오른쪽 위. */
 function LevelBar({ byLevel }: { byLevel: Record<string, number> }) {
   const total = LEVELS.reduce((n, l) => n + (byLevel[l] ?? 0), 0);
   if (!total) return null;
   return (
-    <div>
-      <div className="level-bar">
-        {LEVELS.map((l) => byLevel[l] ? <span key={l} style={{ flex: byLevel[l], background: LEVEL_COLOR[l] }} title={`${l} ${byLevel[l]}건`} /> : null)}
-      </div>
-      <div className="level-legend">
-        {LEVELS.map((l) => <span key={l}><i style={{ background: LEVEL_COLOR[l] }} />{l} {byLevel[l] ?? 0}</span>)}
-      </div>
+    <div className="level-bar" role="img" aria-label={`등급 분포: ${LEVELS.map((l) => `${l} ${byLevel[l] ?? 0}`).join(', ')}`}>
+      {LEVELS.map((l) => byLevel[l] ? (
+        <span key={l} style={{ flex: byLevel[l], background: LEVEL_COLOR[l] }} title={`${l} ${byLevel[l]}건`}>
+          {byLevel[l] / total >= 0.3 ? `${l} ${byLevel[l]}건` : byLevel[l]}
+        </span>
+      ) : null)}
     </div>
   );
 }
 
-/** 등급 구간: [하한, 상한, 이름]. 구간 폭은 달라도 그래프에서는 같은 높이로 그린다. */
+/** 등급 구간 [하한, 상한, 이름] : 실제 점수 폭 그대로 (30 · 30 · 20 · 20) */
 const BANDS: [number, number, string][] = [[0, 30, 'LOW'], [30, 60, 'MEDIUM'], [60, 80, 'HIGH'], [80, 100, 'CRITICAL']];
 
 /**
- * 순수 SVG 추이 그래프. 세로축은 등급 구간마다 같은 높이(구간 안에서는 비례), 축 눈금은 경계값 0·30·60·80·100.
- * 컨테이너 실제 폭으로 그려 글자가 늘어나지 않게 한다. 점 색은 등급, 빈 점은 대조군.
+ * Risk 점 띠 : 분석 한 건 = 한 줄 (위가 최신). 0~100 실제 눈금 위에 등급 구간을 실제 폭으로 깔고 점수를 점으로 찍는다.
+ * 등급마다 높이를 같게 한 선 그래프는 눈금이 휘어 점 사이 거리가 실제 점수 차와 달라지므로 쓰지 않는다.
+ * 컨테이너 실제 폭으로 그려 글자가 늘어나지 않게 한다. 점 색은 등급, 빈 점은 대조군. 줄을 누르면 그 분석을 연다.
  */
 function TrendChart({ items, onOpen }: { items: AnalysisListItem[]; onOpen: (id: number) => void }) {
   const boxRef = useRef<HTMLDivElement>(null);
@@ -141,54 +148,49 @@ function TrendChart({ items, onOpen }: { items: AnalysisListItem[]; onOpen: (id:
   useEffect(() => {
     const el = boxRef.current;
     if (!el) return;
-    const ro = new ResizeObserver(([e]) => setW(Math.max(320, Math.round(e.contentRect.width))));
+    const ro = new ResizeObserver(([e]) => setW(Math.max(360, Math.round(e.contentRect.width))));
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
   if (items.length === 0) return <div ref={boxRef}><p className="muted">완료된 분석이 없습니다.</p></div>;
-  const BAND_H = 40, T = 12, L = 40, R = 110;
-  const H = T + BAND_H * BANDS.length + 28;
-  const bottom = T + BAND_H * BANDS.length;
-  const x = (i: number) => L + (items.length === 1 ? (W - L - R) / 2 : (i * (W - L - R)) / (items.length - 1));
-  const y = (v: number) => {
-    const c = Math.min(100, Math.max(0, v));
-    const k = BANDS.findIndex(([, hi]) => c <= hi);
-    const [lo, hi] = BANDS[k];
-    return bottom - k * BAND_H - ((c - lo) / (hi - lo)) * BAND_H;
-  };
-  const line = items.map((a, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(a.riskTotal ?? 0).toFixed(1)}`).join(' ');
+  const rows = [...items].reverse();               // 위가 최신
+  const LBL = 110, VAL = 70, T = 26, ROW = 28, BAR = 16;
+  const x0 = LBL + 20, x1 = W - VAL;
+  const x = (v: number) => x0 + (Math.min(100, Math.max(0, v)) / 100) * (x1 - x0);
+  const H = T + rows.length * ROW + 26;
   const hasControl = items.some((a) => !a.dataCoupling);
   return (
     <div ref={boxRef}>
-    <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} className="trend" role="img"
-         aria-label="Risk 추이: 등급 구간마다 같은 높이">
-      {BANDS.map(([lo, hi, name], k) => {
-        const top = bottom - (k + 1) * BAND_H;
-        return (
+      <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} className="trend" role="img"
+           aria-label={`Risk 점 띠: ${rows.map((a) => `#${a.id} ${a.riskTotal?.toFixed(1)}`).join(', ')}`}>
+        {BANDS.map(([lo, hi, name]) => (
           <g key={name}>
-            <rect x={L} y={top} width={W - L - R} height={BAND_H} fill={LEVEL_COLOR[name]} fillOpacity={0.035} />
-            <line x1={L} x2={W - R} y1={top} y2={top} stroke={hi === 100 ? '#e8e8e8' : '#d9d9d9'} strokeDasharray={hi === 100 ? undefined : '3 3'} />
-            <text x={L - 8} y={top + 4} textAnchor="end" fontSize="12" fill="#636363">{hi}</text>
-            <text x={W - R + 14} y={top + BAND_H / 2 + 4} fontSize="12" fill={LEVEL_COLOR[name]} fontWeight="700">{name}</text>
-            {lo === 0 && <>
-              <line x1={L} x2={W - R} y1={bottom} y2={bottom} stroke="#c2c2c2" />
-              <text x={L - 8} y={bottom + 4} textAnchor="end" fontSize="12" fill="#636363">0</text>
-            </>}
+            <text x={(x(lo) + x(hi)) / 2} y={14} textAnchor="middle" fontSize="12" fontWeight="700" fill={LEVEL_COLOR[name]}>{name}</text>
+            {lo > 0 && <line x1={x(lo)} x2={x(lo)} y1={T - 4} y2={T + rows.length * ROW} stroke="#d9d9d9" strokeDasharray="3 3" />}
+            <text x={x(lo)} y={H - 6} textAnchor="middle" fontSize="12" fill="#636363">{lo}</text>
+            {hi === 100 && <text x={x(100)} y={H - 6} textAnchor="middle" fontSize="12" fill="#636363">100</text>}
           </g>
-        );
-      })}
-      <path d={line} fill="none" stroke="#c2c2c2" strokeWidth="2" />
-      {items.map((a, i) => (
-        <g key={a.id} className="trend-pt" onClick={() => onOpen(a.id)}>
-          <circle cx={x(i)} cy={y(a.riskTotal ?? 0)} r="12" fill="transparent" />
-          <circle cx={x(i)} cy={y(a.riskTotal ?? 0)} r="5" fill={a.dataCoupling ? LEVEL_COLOR[a.riskLevel ?? 'LOW'] : '#fff'}
-                  stroke={a.dataCoupling ? '#fff' : LEVEL_COLOR[a.riskLevel ?? 'LOW']} strokeWidth="2" />
-          <text x={x(i)} y={H - 6} textAnchor="middle" fontSize="12" fill="#636363">#{a.id}</text>
-          <title>{`#${a.id} ${a.projectName} · ${a.riskLevel} ${a.riskTotal?.toFixed(1)}${a.dataCoupling ? '' : ' · 대조군'} · ${fmtTime(a.createdAt)}`}</title>
-        </g>
-      ))}
-    </svg>
-    <div className="trend-legend"><span><i className="dot" />기본 실행</span>{hasControl && <span><i className="dot hollow" />대조군 (데이터 결합 끔)</span>}<span className="muted">등급 구간(0–30 · 30–60 · 60–80 · 80–100)은 폭이 달라도 같은 높이로 그림</span></div>
+        ))}
+        {rows.map((a, i) => {
+          const cy = T + i * ROW + ROW / 2;
+          const color = LEVEL_COLOR[a.riskLevel ?? 'LOW'];
+          return (
+            <g key={a.id} className="trend-pt" onClick={() => onOpen(a.id)}>
+              <rect x={0} y={cy - ROW / 2} width={W} height={ROW} fill="transparent" />
+              <text x={LBL} y={cy + 4} textAnchor="end" fontSize="12" fill="#3d3d3d">#{a.id}{a.dataCoupling ? '' : ' 대조군'}</text>
+              {BANDS.map(([lo, hi, name]) => (
+                <rect key={name} x={x(lo) + (lo ? 1 : 0)} y={cy - BAR / 2} width={x(hi) - x(lo) - (lo ? 1 : 0) - (hi < 100 ? 1 : 0)}
+                      height={BAR} rx={3} fill={LEVEL_COLOR[name]} fillOpacity={name === 'MEDIUM' ? 0.14 : 0.12} />
+              ))}
+              <circle cx={x(a.riskTotal ?? 0)} cy={cy} r="6" fill={a.dataCoupling ? color : '#fff'}
+                      stroke={a.dataCoupling ? '#fff' : color} strokeWidth="2" />
+              <text x={x1 + 14} y={cy + 4} fontSize="12" fontWeight="700" fill={color}>{a.riskTotal?.toFixed(1)}</text>
+              <title>{`#${a.id} ${a.projectName} · ${a.riskLevel} ${a.riskTotal?.toFixed(1)}${a.dataCoupling ? '' : ' · 대조군'} · ${fmtTime(a.createdAt)}`}</title>
+            </g>
+          );
+        })}
+      </svg>
+      <div className="trend-legend"><span><i className="dot" />기본 실행</span>{hasControl && <span><i className="dot hollow" />대조군 (데이터 결합 끔)</span>}<span className="muted">띠는 실제 점수 눈금 (LOW 0–30 · MEDIUM 30–60 · HIGH 60–80 · CRITICAL 80–100)</span></div>
     </div>
   );
 }

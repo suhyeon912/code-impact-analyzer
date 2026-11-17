@@ -10,6 +10,7 @@ import { CompareView } from './components/CompareView';
 import { HistoryView } from './components/HistoryView';
 import { DashboardView } from './components/DashboardView';
 import { HomeView } from './components/HomeView';
+import { Dropdown } from './components/Dropdown';
 import { type AnalysisTab, type Route, formatRoute, parseRoute } from './route';
 import { Icon } from './components/Icon';
 
@@ -131,21 +132,15 @@ export function App() {
 
       {route.view === 'analysis' && (
         <div className="sub-bar">
-          <select value={source} onChange={(e) => go({ view: 'analysis', source: e.target.value, tab })} aria-label="분석 선택">
-            {completed.length > 0 && (
-              <optgroup label="분석 결과 (서버)">
-                {completed.map((a) => (
-                  <option key={a.id} value={`api:${a.id}`}>
-                    #{a.id} {a.projectName} · {fmtTime(a.finishedAt ?? a.createdAt)}{a.riskLevel ? ` · ${a.riskLevel} ${a.riskTotal?.toFixed(1)}` : ''}
-                  </option>
-                ))}
-              </optgroup>
-            )}
-            <optgroup label="예제 데이터">
-              {SAMPLES.map((d) => <option key={d.id} value={d.id}>{d.label}</option>)}
-            </optgroup>
-            {uploaded && <option value="file">불러온 파일</option>}
-          </select>
+          <Dropdown label="분석 선택" value={source} onChange={(v) => go({ view: 'analysis', source: v, tab })} className="analysis-pick"
+                    options={[
+                      ...completed.map((a) => ({
+                        value: `api:${a.id}`, group: '분석 결과 (서버)',
+                        label: `#${a.id} ${a.projectName} · ${fmtTime(a.finishedAt ?? a.createdAt)}${a.riskLevel ? ` · ${a.riskLevel} ${a.riskTotal?.toFixed(1)}` : ''}`,
+                      })),
+                      ...SAMPLES.map((d) => ({ value: d.id, label: d.label, group: '예제 데이터' })),
+                      ...(uploaded ? [{ value: 'file', label: '불러온 파일', group: '파일' }] : []),
+                    ]} />
           {out && (
             <div className="context" title={repo ? `${repoName(out)} · ${refLabel(repo.baseRef)} → ${refLabel(repo.compareRef)}` : repoName(out)}>
               <strong>{repoName(out)}</strong>

@@ -5,6 +5,7 @@ import { ApiError, recalculateRisk } from '../api';
 import type { RiskScore } from '../types';
 import { EvidencePath } from './EvidencePath';
 import { Icon } from './Icon';
+import { Dropdown } from './Dropdown';
 
 const SUB_LABEL: Record<string, string> = {
   change: '변경 규모', dependency: '의존 범위', data: '데이터 영향', api: 'API 계약', test: '테스트 부재',
@@ -263,13 +264,11 @@ export function ImpactReport({ out, nodes, analysisId, onNavigate }: {
           <input type="range" min={0.15} max={0.95} step={0.05} value={minConf} onChange={(e) => setMinConf(Number(e.target.value))} />
           <span className="conf">{minConf.toFixed(2)}</span>
         </label>
-        <label title="같은 테이블을 쓰는 SQL 중 신뢰도 상위 N 개에서 이어진 대상만 표시">
+        <div className="field" title="같은 테이블을 쓰는 SQL 중 신뢰도 상위 N 개에서 이어진 대상만 표시">
           데이터 결합
-          <select value={topN} onChange={(e) => setTopN(Number(e.target.value))}>
-            <option value={0}>전체</option>
-            {[1, 3, 5, 10].map((n) => <option key={n} value={n}>공유 SQL 상위 {n}개</option>)}
-          </select>
-        </label>
+          <Dropdown label="데이터 결합 범위" value={topN} onChange={setTopN}
+                    options={[{ value: 0, label: '전체' }, ...[1, 3, 5, 10].map((n) => ({ value: n, label: `공유 SQL 상위 ${n}개` }))]} />
+        </div>
         {filtered
           ? <span className="muted">숨긴 대상 {allCode.length + allCoupled.length - code.length - coupled.length}건 <button className="link inline" onClick={() => { setMinConf(0.15); setTopN(0); setQuery(''); }}><Icon name="filter_alt_off" />모두 보기</button></span>
           : null}

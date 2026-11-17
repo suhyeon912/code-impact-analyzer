@@ -3,6 +3,7 @@ import { ApiError, deleteAnalysis, isFinished, listProjects, searchAnalyses, typ
 import { fmtTime } from '../model';
 import { Compare } from './DashboardView';
 import { Icon } from './Icon';
+import { Dropdown } from './Dropdown';
 
 const STATUS_LABEL: Record<string, string> = { COMPLETED: '완료', FAILED: '실패', PENDING: '대기' };
 const PAGE = 20;
@@ -48,20 +49,12 @@ export function HistoryView({ serverUp, current, onOpen, onChanged }: {
   return (
     <section className="panel history">
       <div className="filters">
-        <select value={filter.projectId ?? ''} onChange={(e) => set({ projectId: e.target.value ? Number(e.target.value) : undefined })}>
-          <option value="">프로젝트 전체</option>
-          {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-        </select>
-        <select value={filter.level ?? ''} onChange={(e) => set({ level: e.target.value || undefined })}>
-          <option value="">Risk 전체</option>
-          {['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'].map((l) => <option key={l} value={l}>{l}</option>)}
-        </select>
-        <select value={filter.days ?? ''} onChange={(e) => set({ days: e.target.value ? Number(e.target.value) : undefined })}>
-          <option value="7">최근 7일</option>
-          <option value="30">최근 30일</option>
-          <option value="90">최근 90일</option>
-          <option value="">전체 기간</option>
-        </select>
+        <Dropdown label="프로젝트" value={filter.projectId ?? 0} onChange={(v) => set({ projectId: v || undefined })}
+                  options={[{ value: 0, label: '프로젝트 전체' }, ...projects.map((p) => ({ value: p.id, label: p.name, hint: p.rootPath }))]} />
+        <Dropdown label="Risk 등급" value={filter.level ?? ''} onChange={(v) => set({ level: v || undefined })}
+                  options={[{ value: '', label: 'Risk 전체' }, ...['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'].map((l) => ({ value: l, label: l }))]} />
+        <Dropdown label="기간" value={filter.days ?? 0} onChange={(v) => set({ days: v || undefined })}
+                  options={[{ value: 7, label: '최근 7일' }, { value: 30, label: '최근 30일' }, { value: 90, label: '최근 90일' }, { value: 0, label: '전체 기간' }]} />
         <span className="muted count">{total}건</span>
       </div>
       {error && <div className="banner warn">{error}</div>}

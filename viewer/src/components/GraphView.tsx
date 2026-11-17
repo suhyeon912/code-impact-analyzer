@@ -5,6 +5,7 @@ import type { AnalysisOutput, GraphNode, Impacted, Kind } from '../types';
 import { KIND_LABEL, LAYERS, LAYER_LABEL, displayName, isCouplingRelation, layerOf, limitCoupled, location, type Layer } from '../model';
 import { EvidencePath } from './EvidencePath';
 import { Icon } from './Icon';
+import { Dropdown } from './Dropdown';
 
 /** 데이터 결합 선 · 라벨 색 : styles.css 의 --coupled (색 역할 2) */
 const COUPLED = '#c4501c';
@@ -201,12 +202,8 @@ export function GraphView({ out, nodes, focus, onFocus }: {
             <span className={`kind-tag kind-${k}`}>{KIND_LABEL[k]}</span>
           </label>
         ))}
-        <label>
-          <select value={topN} onChange={(e) => setTopN(Number(e.target.value))} aria-label="데이터 결합 범위">
-            <option value={0}>데이터 결합 전체</option>
-            {[1, 3, 5, 10].map((n) => <option key={n} value={n}>공유 SQL 상위 {n}개</option>)}
-          </select>
-        </label>
+        <Dropdown label="데이터 결합 범위" value={topN} onChange={setTopN}
+                  options={[{ value: 0, label: '데이터 결합 전체' }, ...[1, 3, 5, 10].map((n) => ({ value: n, label: `공유 SQL 상위 ${n}개` }))]} />
         <label className="check">
           <input type="checkbox" checked={showIsolated} onChange={(e) => setShowIsolated(e.target.checked)} />
           연결 없는 노드 {counts.hidden > 0 && !showIsolated ? `(${counts.hidden})` : ''}

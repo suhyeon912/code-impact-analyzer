@@ -5,6 +5,7 @@ import {
 } from '../api';
 import { fmtTime, shortSha } from '../model';
 import { Icon } from './Icon';
+import { Dropdown } from './Dropdown';
 
 /** 진행 단계 표시 (docs/10-frontend.md 10.4). 서버 상태 값을 화면 단계로 묶는다. */
 const STEPS: { label: string; statuses: string[] }[] = [
@@ -91,6 +92,14 @@ export function CompareView({ serverUp, onFinished }: { serverUp: boolean; onFin
   const branches = useMemo(
     () => (refs ? (refs.commonBranches.length ? refs.commonBranches : refs.repositories[0]?.branches ?? []) : []),
     [refs]);
+  // 저장소가 여럿이면 같은 해시가 저장소마다 나올 수 있어 첫 번째만 남긴다 (목록 키 · 선택 값이 해시)
+  const commitOptions = useMemo(() => {
+    const seen = new Set<string>();
+    return commits.filter((c) => !seen.has(c.sha) && seen.add(c.sha)).map((c) => ({
+      value: c.sha, label: `${c.shortSha} ${c.title}`,
+      hint: `${refs && refs.repositories.length > 1 ? `${c.repository} · ` : ''}${c.author} · ${fmtTime(c.time)}`,
+    }));
+  }, [commits, refs]);
   const project = projects.find((p) => p.id === projectId);
   const dirty = refs?.repositories.filter((r) => !r.clean) ?? [];
   const busy = !!running && !isFinished(running.status);
@@ -131,10 +140,9 @@ export function CompareView({ serverUp, onFinished }: { serverUp: boolean; onFin
       <section className="panel">
         <h3><Icon name="folder_open" />저장소</h3>
         <div className="row">
-          <select className="grow" value={projectId ?? ''} onChange={(e) => setProjectId(Number(e.target.value))} disabled={busy}>
-            {projects.length === 0 && <option value="">{loaded ? '등록된 프로젝트가 없습니다' : '불러오는 중…'}</option>}
-            {projects.map((p) => <option key={p.id} value={p.id}>{p.name} — {p.rootPath}</option>)}
-          </select>
+          <Dropdown className="grow" label="프로젝트" value={projectId} onChange={setProjectId} disabled={busy}
+                    empty={loaded ? '등록된 프로젝트가 없습니다' : '불러오는 중…'}
+                    options={projects.map((p) => ({ value: p.id, label: `${p.name} — ${p.rootPath}` }))} />
           <button className="btn" onClick={() => setShowRegister((v) => !v)} disabled={busy}><Icon name="create_new_folder" />새 저장소</button>
           {project && <button className="btn btn-ghost" onClick={remove} disabled={busy}><Icon name="folder_delete" />등록 해제</button>}
         </div>
@@ -167,17 +175,11 @@ export function CompareView({ serverUp, onFinished }: { serverUp: boolean; onFin
             <span className="label">Base</span>
             <div className="choice">
               <label><input type="radio" checked={baseMode === 'branch'} onChange={() => setBaseMode('branch')} disabled={busy} /> 브랜치</label>
-              <select value={baseBranch} onChange={(e) => setBaseBranch(e.target.value)} disabled={busy || baseMode !== 'branch'}>
-                {branches.map((b) => <option key={b} value={b}>{b}</option>)}
-              </select>
+              <Dropdown label="Base 브랜치" value={baseBranch} onChange={setBaseBranch} disabled={busy || baseMode !== 'branch'}
+                        options={branches.map((b) => ({ value: b, label: b }))} />
               <label><input type="radio" checked={baseMode === 'commit'} onChange={() => setBaseMode('commit')} disabled={busy} /> 커밋</label>
-              <select className="grow" value={baseCommit} onChange={(e) => setBaseCommit(e.target.value)} disabled={busy || baseMode !== 'commit'}>
-                {commits.map((c) => (
-                  <option key={c.repository + c.sha} value={c.sha}>
-                    {c.shortSha} {c.title}{refs.repositories.length > 1 ? ` [${c.repository}]` : ''} · {fmtTime(c.time)}
-                  </option>
-                ))}
-              </select>
+              <Dropdown className="grow" label="Base 커밋" value={baseCommit} onChange={setBaseCommit} disabled={busy || baseMode !== 'commit'}
+                        options={commitOptions} />
             </div>
 
             <span className="label">Compare</span>
@@ -185,13 +187,8 @@ export function CompareView({ serverUp, onFinished }: { serverUp: boolean; onFin
               <label><input type="radio" checked={compareMode === 'worktree'} onChange={() => setCompareMode('worktree')} disabled={busy} /> 작업 트리 (커밋 전 수정 포함)</label>
               <label><input type="radio" checked={compareMode === 'head'} onChange={() => setCompareMode('head')} disabled={busy} /> 현재 커밋 (HEAD)</label>
               <label><input type="radio" checked={compareMode === 'commit'} onChange={() => setCompareMode('commit')} disabled={busy} /> 과거 커밋</label>
-              <select className="grow" value={compareCommit} onChange={(e) => setCompareCommit(e.target.value)} disabled={busy || compareMode !== 'commit'}>
-                {commits.map((c) => (
-                  <option key={c.repository + c.sha} value={c.sha}>
-                    {c.shortSha} {c.title}{refs.repositories.length > 1 ? ` [${c.repository}]` : ''} · {fmtTime(c.time)}
-                  </option>
-                ))}
-              </select>
+              <Dropdown className="grow" label="Compare 커밋" value={compareCommit} onChange={setCompareCommit} disabled={busy || compareMode !== 'commit'}
+                        options={commitOptions} />
             </div>
           </div>
           <p className="muted hint">

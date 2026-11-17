@@ -165,11 +165,12 @@ export function App() {
         {error && route.view === 'analysis' && <div className="banner warn"><Icon name="error" />{error}</div>}
         {route.view === 'home' ? (
           <HomeView serverUp={serverUp} analyses={analyses} onOpen={openAnalysis} onFinished={finished}
+                    onRegister={() => go({ view: 'compare', register: true })}
                     onSample={() => go({ view: 'analysis', source: SAMPLES[0].id, tab: 'report' })} />
         ) : route.view === 'dashboard' ? (
           <DashboardView serverUp={!!serverUp} onOpen={openAnalysis} onNew={() => go({ view: 'compare' })} />
         ) : route.view === 'compare' ? (
-          <CompareView serverUp={!!serverUp} onFinished={finished} />
+          <CompareView serverUp={!!serverUp} onFinished={finished} openRegister={route.view === 'compare' && !!route.register} />
         ) : route.view === 'history' ? (
           <HistoryView serverUp={!!serverUp} current={lastSource} onOpen={openAnalysis} onChanged={() => refresh()} />
         ) : loading ? <p className="muted">불러오는 중…</p> : !out ? null : (

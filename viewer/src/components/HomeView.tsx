@@ -7,6 +7,9 @@ import { refLabel } from '../model';
 import { Icon } from './Icon';
 import { Dropdown } from './Dropdown';
 
+/** 저장소 목록 맨 아래 [+ 새 저장소 등록] 항목의 값. 고르면 새 분석 화면의 등록 폼을 연다. */
+const NEW_REPO = -1;
+
 const LEVEL_COLOR: Record<string, string> = { LOW: '#1d7a3a', MEDIUM: '#946200', HIGH: '#b3262b', CRITICAL: '#5a1313' };
 
 /** 비교 범위 하나. compareRef 가 없으면 작업 트리(커밋 전 수정 포함)와 비교한다. */
@@ -16,12 +19,13 @@ interface Range { key: string; baseRef: string; compareRef?: string; label: stri
  * 홈 (캔버스 "홈" 시안). 상단 메뉴 없이 로고 · 비교 한 줄 · 최근 분석만 둔다.
  * 세부 설정(기준 브랜치 · 고급 설정)은 새 분석 화면에서 한다.
  */
-export function HomeView({ serverUp, analyses, onOpen, onSample, onFinished }: {
+export function HomeView({ serverUp, analyses, onOpen, onSample, onFinished, onRegister }: {
   serverUp: boolean | null;
   analyses: AnalysisListItem[];
   onOpen: (id: number) => void;
   onSample: () => void;
   onFinished: (id: number) => void;
+  onRegister: () => void;
 }) {
   const [projects, setProjects] = useState<Project[]>([]);
   const [projectId, setProjectId] = useState<number | null>(null);
@@ -104,9 +108,11 @@ export function HomeView({ serverUp, analyses, onOpen, onSample, onFinished }: {
       <h1 className="home-logo"><Icon name="account_tree" />Code Impact Analyzer</h1>
 
       <form className="home-bar" onSubmit={start} aria-label="비교">
-        <Dropdown variant="pill" icon="folder" label="저장소" value={projectId} onChange={setProjectId} disabled={disabled}
+        <Dropdown variant="pill" icon="folder" label="저장소" value={projectId}
+                  onChange={(v) => (v === NEW_REPO ? onRegister() : setProjectId(v))} disabled={!serverUp || busy}
                   empty={serverUp ? '등록된 저장소 없음' : '서버 연결 안 됨'}
-                  options={projects.map((p) => ({ value: p.id, label: p.name, hint: p.rootPath }))} />
+                  options={[...projects.map((p) => ({ value: p.id, label: p.name, hint: p.rootPath })),
+                           { value: NEW_REPO, label: '+ 새 저장소 등록', hint: '폴더 경로를 등록하고 비교', group: projects.length ? ' ' : undefined }]} />
         <span className="home-sep" aria-hidden="true" />
         <Dropdown variant="pill" icon="compare_arrows" label="비교 범위" value={rangeKey || null} onChange={setRangeKey}
                   disabled={disabled || ranges.length === 0}

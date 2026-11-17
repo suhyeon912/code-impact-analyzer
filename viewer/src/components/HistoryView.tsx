@@ -63,8 +63,10 @@ export function HistoryView({ serverUp, current, onOpen, onChanged }: {
           <thead><tr><th>#</th><th>프로젝트</th><th>비교</th><th>Risk</th><th>변경 / 영향</th><th>일시</th><th className="actions-cell" /></tr></thead>
           <tbody>
             {rows.map((a) => (
-              <tr key={a.id} className={current === `api:${a.id}` ? 'sel' : ''}>
-                <td>{a.id}</td>
+              // 고정 강조 대신 행 전체를 누르면 결과가 열린다 (오버 시에만 바탕). 지금 연 분석은 # 옆 점으로만 표시
+              <tr key={a.id} className={a.status.startsWith('COMPLETED') ? 'row-link' : ''}
+                  onClick={a.status.startsWith('COMPLETED') ? () => onOpen(a.id) : undefined}>
+                <td>{a.id}{current === `api:${a.id}` && <span className="open-dot" title="지금 연 분석" aria-label="지금 연 분석" />}</td>
                 <td className="name">{a.projectName}</td>
                 <td><Compare a={a} /></td>
                 <td>{a.riskLevel
@@ -72,7 +74,7 @@ export function HistoryView({ serverUp, current, onOpen, onChanged }: {
                   : <span className={`status status-${a.status}`}>{STATUS_LABEL[a.status] ?? `${a.status} ${a.progress}%`}</span>}</td>
                 <td>{a.status.startsWith('COMPLETED') ? `${a.changedFiles} / ${a.impactedNodes}` : '-'}</td>
                 <td className="muted">{fmtTime(a.createdAt)}</td>
-                <td className="actions-cell">
+                <td className="actions-cell" onClick={(e) => e.stopPropagation()}>
                   <div className="row-actions">
                     {a.status.startsWith('COMPLETED') && <button className="btn icon-btn" data-tip="결과 보기" aria-label="결과 보기" onClick={() => onOpen(a.id)}><Icon name="open_in_new" /></button>}
                     {isFinished(a.status) && <button className="btn btn-ghost icon-btn danger" data-tip="삭제" aria-label="삭제" onClick={() => remove(a.id)}><Icon name="delete" /></button>}

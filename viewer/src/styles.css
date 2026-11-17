@@ -638,9 +638,9 @@ select:disabled, input:disabled + select:disabled { background-color: var(--clou
 .dd-text { display: flex; flex-direction: column; min-width: 0; flex: 1 1 auto; }
 .dd-text > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dd-text small { font-size: 12px; font-weight: 400; color: var(--graphite); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* 목록 규칙 : 목록 너비는 상자보다 좁지 않게 (min-width 100%), 긴 항목은 목록만 넓어진다. 목록 글자는 가운데.
+/* 목록 규칙 : 목록 너비는 상자보다 좁지 않게 (min-width 100%), 긴 항목은 목록만 넓어진다. 목록 글자는 왼쪽 정렬.
  * 폭을 꽉 채우는 폼 상자(.grow)는 긴 글이라 왼쪽 정렬 유지 */
-.dd:not(.grow) .dd-text { align-items: center; text-align: center; }
+.dd-text { align-items: flex-start; text-align: left; }
 
 /* ── 11. 아이콘 + 글자 정렬 ──────────────────────────────────────────────
  * 글꼴의 위아래 여백값(뷰어 · 글꼴 파일마다 다르다) 대신 글자 기준선에 아이콘을 맞춘 뒤
@@ -736,3 +736,25 @@ select:disabled, input:disabled + select:disabled { background-color: var(--clou
 .status, .grade, .progress { border-radius: var(--r-pill); }
 .level-legend i { border-radius: 50%; }
 @media (max-width: 760px) { .compare-grid { grid-template-columns: minmax(0, 1fr); } .compare-grid .choice .dd.grow { flex: 1 1 100%; } .dd { max-width: 100%; } .dd.grow .dd-trigger { width: 100%; } }
+
+/* ── 15. 대화상자 화면 가운데 · 홈 세로 가운데 · 차트 말풍선 · 이력 행 ───────────── */
+/* 가운데 정렬 : 공간이 있으면 화면 정중앙, 창이 낮으면 위부터 보이고 스크롤 (margin auto) */
+.guide-backdrop { align-items: flex-start; padding: 24px; }
+.guide-backdrop > .guide { margin: auto 0; }
+.home { min-height: calc(100vh - 48px); box-sizing: border-box; justify-content: center; padding: 0 0 6vh; }
+/* 차트 말풍선 : 아이콘 버튼 말풍선과 같은 검정 바탕, 점 위 12px */
+.chart-tip-host { position: relative; }
+.chart-tip { position: absolute; z-index: 20; transform: translate(-50%, -100%); display: flex; flex-direction: column; gap: 2px;
+  padding: 8px 12px; border-radius: var(--r-control); background: var(--ink); color: var(--paper); font-size: 12px; line-height: 1.4;
+  white-space: nowrap; pointer-events: none; box-shadow: 0 4px 14px rgba(26, 26, 26, 0.24); }
+.chart-tip::after { content: ''; position: absolute; left: 50%; bottom: -5px; transform: translateX(-50%); border: 5px solid transparent; border-top-color: var(--ink); border-bottom: 0; }
+.chart-tip b { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; }
+.chart-tip b i { width: 8px; height: 8px; border-radius: 50%; box-shadow: 0 0 0 1.5px var(--paper); }
+.chart-tip span { color: #c2c2c2; }
+.chart-tip .tip-hint { color: #8fb3f5; font-size: 11px; }
+.trend-pt.on circle:last-of-type { stroke-width: 3; }
+.trend-pt.on text { font-weight: 700; }
+/* 분석 이력 : 고정 강조 없음, 행 전체가 결과 열기 (오버 바탕), 지금 연 분석은 # 옆 파란 점 */
+tr.row-link { cursor: pointer; }
+tr.row-link:hover { background: var(--cloud); }
+.open-dot { display: inline-block; width: 6px; height: 6px; margin-left: 6px; border-radius: 50%; background: var(--primary); vertical-align: 2px; }

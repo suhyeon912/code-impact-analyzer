@@ -21,11 +21,12 @@ type RefMode = 'branch' | 'commit';
  * 저장소 · 비교 (M01 저장소 등록·선택, M02 비교 기준 선택). docs/10-frontend.md 10.4.
  * 등록 단위는 Git 저장소들이 들어 있는 프로젝트 폴더다.
  */
-export function CompareView({ serverUp, onFinished }: { serverUp: boolean; onFinished: (id: number) => void }) {
+export function CompareView({ serverUp, onFinished, openRegister }: { serverUp: boolean; onFinished: (id: number) => void; openRegister?: boolean }) {
   const [projects, setProjects] = useState<Project[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [projectId, setProjectId] = useState<number | null>(null);
-  const [showRegister, setShowRegister] = useState(false);
+  const [showRegister, setShowRegister] = useState(!!openRegister);
+  useEffect(() => { if (openRegister) setShowRegister(true); }, [openRegister]);
   const [refs, setRefs] = useState<{ repositories: RepositoryRefs[]; commonBranches: string[] } | null>(null);
   const [commits, setCommits] = useState<Commit[]>([]);
 
@@ -254,7 +255,7 @@ function RegisterForm({ onDone }: { onDone: (p: Project) => void }) {
   return (
     <form className="register" onSubmit={submit}>
       <label className="grow">프로젝트 폴더
-        <input value={rootPath} onChange={(e) => setRootPath(e.target.value)} placeholder="/workspace/my-project 또는 D:/work/my-project" required />
+        <input autoFocus value={rootPath} onChange={(e) => setRootPath(e.target.value)} placeholder="/workspace/my-project 또는 D:/work/my-project" required />
         <span className="muted hint">폴더 아래(깊이 3 이내)의 Git 저장소를 모두 찾아 함께 분석합니다.<br />
           경로는 <b>서버 기준</b>입니다. <code>docker compose up</code> 으로 실행했다면 프로젝트를 <code>workspace</code> 폴더에 넣고 <code>/workspace/폴더이름</code> 으로 입력합니다.</span>
       </label>

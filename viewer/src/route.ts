@@ -3,6 +3,7 @@
 //   #/                                  홈 (로고 + 비교 한 줄 + 최근 분석)
 //   #/dashboard                         대시보드
 //   #/new                               새 분석 (저장소 · 비교)
+//   #/new?register                      새 분석 + 저장소 등록 폼 열림 (홈의 [+ 새 저장소 등록])
 //   #/history                           분석 이력
 //   #/analysis/12/report                분석 12 의 영향 보고 (graph · changes · tests)
 //   #/analysis/12/graph?focus=<노드 키>  그 노드를 지나는 경로만 본 그래프
@@ -11,7 +12,8 @@
 
 export type AnalysisTab = 'report' | 'graph' | 'changes' | 'tests';
 export type Route =
-  | { view: 'home' | 'dashboard' | 'compare' | 'history' }
+  | { view: 'home' | 'dashboard' | 'history' }
+  | { view: 'compare'; register?: boolean }
   | { view: 'analysis'; source: string; tab: AnalysisTab; focus?: string };
 
 const TABS: AnalysisTab[] = ['report', 'graph', 'changes', 'tests'];
@@ -23,7 +25,7 @@ export function parseRoute(hash: string): Route {
   const [head, a, b] = pathPart.split('/');
   switch (head) {
     case 'dashboard': return { view: 'dashboard' };
-    case 'new': return { view: 'compare' };
+    case 'new': return { view: 'compare', register: new URLSearchParams(query).has('register') };
     case 'history': return { view: 'history' };
     case 'analysis': return /^\d+$/.test(a ?? '') ? { view: 'analysis', source: `api:${a}`, tab: asTab(b), focus } : { view: 'home' };
     case 'sample': return { view: 'analysis', source: `sample:${a || 'default'}`, tab: asTab(b), focus };
@@ -33,7 +35,7 @@ export function parseRoute(hash: string): Route {
 }
 
 export function formatRoute(r: Route): string {
-  if (r.view === 'compare') return '#/new';
+  if (r.view === 'compare') return r.register ? '#/new?register' : '#/new';
   if (r.view === 'history') return '#/history';
   if (r.view === 'home') return '#/';
   if (r.view !== 'analysis') return '#/dashboard';

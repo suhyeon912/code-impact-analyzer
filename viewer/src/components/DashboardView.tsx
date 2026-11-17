@@ -121,15 +121,29 @@ export function Compare({ a }: { a: AnalysisListItem }) {
 
 /** 등급 분포 막대 : 칸 안에 건수를 바로 적는다 (0건 등급은 칸 없음, 좁은 칸은 숫자만). 범례는 카드 오른쪽 위. */
 function LevelBar({ byLevel }: { byLevel: Record<string, number> }) {
+  const [tip, setTip] = useState<{ x: number; level: string } | null>(null);
   const total = LEVELS.reduce((n, l) => n + (byLevel[l] ?? 0), 0);
   if (!total) return null;
+  const show = (e: React.MouseEvent<HTMLSpanElement>, level: string) => {
+    const box = e.currentTarget.parentElement!.getBoundingClientRect(), r = e.currentTarget.getBoundingClientRect();
+    setTip({ x: r.left - box.left + r.width / 2, level });
+  };
   return (
-    <div className="level-bar" role="img" aria-label={`등급 분포: ${LEVELS.map((l) => `${l} ${byLevel[l] ?? 0}`).join(', ')}`}>
-      {LEVELS.map((l) => byLevel[l] ? (
-        <span key={l} style={{ flex: byLevel[l], background: LEVEL_COLOR[l] }} title={`${l} ${byLevel[l]}건`}>
-          {byLevel[l] / total >= 0.3 ? `${l} ${byLevel[l]}건` : byLevel[l]}
-        </span>
-      ) : null)}
+    <div className="chart-tip-host">
+      <div className="level-bar" role="img" aria-label={`등급 분포: ${LEVELS.map((l) => `${l} ${byLevel[l] ?? 0}`).join(', ')}`}
+           onMouseLeave={() => setTip(null)}>
+        {LEVELS.map((l) => byLevel[l] ? (
+          <span key={l} style={{ flex: byLevel[l], background: LEVEL_COLOR[l] }} onMouseEnter={(e) => show(e, l)}>
+            {byLevel[l] / total >= 0.3 ? `${l} ${byLevel[l]}건` : byLevel[l]}
+          </span>
+        ) : null)}
+      </div>
+      {tip && (
+        <div className="chart-tip" style={{ left: tip.x, top: -8 }} role="tooltip">
+          <b><i style={{ background: LEVEL_COLOR[tip.level] }} />{tip.level}</b>
+          <span>{byLevel[tip.level]}건 · {Math.round((byLevel[tip.level] / total) * 100)}%</span>
+        </div>
+      )}
     </div>
   );
 }
@@ -145,6 +159,7 @@ const BANDS: [number, number, string][] = [[0, 30, 'LOW'], [30, 60, 'MEDIUM'], [
 function TrendChart({ items, onOpen }: { items: AnalysisListItem[]; onOpen: (id: number) => void }) {
   const boxRef = useRef<HTMLDivElement>(null);
   const [W, setW] = useState(760);
+  const [hover, setHover] = useState<number | null>(null);   // 마우스가 올라간 줄 (말풍선)
   useEffect(() => {
     const el = boxRef.current;
     if (!el) return;
@@ -160,14 +175,16 @@ function TrendChart({ items, onOpen }: { items: AnalysisListItem[]; onOpen: (id:
   const x = (v: number) => x0 + (Math.min(100, Math.max(0, v)) / 100) * (x1 - x0);
   const H = T + rows.length * ROW + 26;
   const hasControl = items.some((a) => !a.dataCoupling);
+  const hv = hover != null ? rows[hover] : null;
   return (
-    <div ref={boxRef}>
+    <div ref={boxRef} className="chart-tip-host" onMouseLeave={() => setHover(null)}>
       <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} className="trend" role="img"
            aria-label={`Risk 점 띠: ${rows.map((a) => `#${a.id} ${a.riskTotal?.toFixed(1)}`).join(', ')}`}>
         {BANDS.map(([lo, hi, name]) => (
           <g key={name}>
-            <text x={(x(lo) + x(hi)) / 2} y={14} textAnchor="middle" fontSize="12" fontWeight="700" fill={LEVEL_COLOR[name]}>
-              {x(hi) - x(lo) < name.length * 8 + 8 ? name[0] : name}<title>{`${name} ${lo}–${hi}`}</title>
+            <text x={(x(lo) + x(hi)) / 2} y={14} textAnchor="middle" fontSize="12" fontWeight="700" fill={LEVEL_COLOR[name]}
+                  aria-label={`${name} ${lo}–${hi}`}>
+              {x(hi) - x(lo) < name.length * 8 + 8 ? name[0] : name}
             </text>
             {lo > 0 && <line x1={x(lo)} x2={x(lo)} y1={T - 4} y2={T + rows.length * ROW} stroke="#d9d9d9" strokeDasharray="3 3" />}
             <text x={x(lo)} y={H - 6} textAnchor="middle" fontSize="12" fill="#636363">{lo}</text>
@@ -178,7 +195,7 @@ function TrendChart({ items, onOpen }: { items: AnalysisListItem[]; onOpen: (id:
           const cy = T + i * ROW + ROW / 2;
           const color = LEVEL_COLOR[a.riskLevel ?? 'LOW'];
           return (
-            <g key={a.id} className="trend-pt" onClick={() => onOpen(a.id)}>
+            <g key={a.id} className={`trend-pt${hover === i ? ' on' : ''}`} onClick={() => onOpen(a.id)} onMouseEnter={() => setHover(i)}>
               <rect x={0} y={cy - ROW / 2} width={W} height={ROW} fill="transparent" />
               <text x={LBL} y={cy + 4} textAnchor="end" fontSize="12" fill="#3d3d3d">#{a.id}{a.dataCoupling ? '' : ' 대조군'}</text>
               {BANDS.map(([lo, hi, name]) => (
@@ -188,11 +205,18 @@ function TrendChart({ items, onOpen }: { items: AnalysisListItem[]; onOpen: (id:
               <circle cx={x(a.riskTotal ?? 0)} cy={cy} r="6" fill={a.dataCoupling ? color : '#fff'}
                       stroke={a.dataCoupling ? '#fff' : color} strokeWidth="2" />
               <text x={x1 + 14} y={cy + 4} fontSize="12" fontWeight="700" fill={color}>{a.riskTotal?.toFixed(1)}</text>
-              <title>{`#${a.id} ${a.projectName} · ${a.riskLevel} ${a.riskTotal?.toFixed(1)}${a.dataCoupling ? '' : ' · 대조군'} · ${fmtTime(a.createdAt)}`}</title>
             </g>
           );
         })}
       </svg>
+      {hv && (
+        <div className="chart-tip" role="tooltip"
+             style={{ left: x(hv.riskTotal ?? 0), top: T + (hover ?? 0) * ROW + ROW / 2 - 12 }}>
+          <b><i style={{ background: LEVEL_COLOR[hv.riskLevel ?? 'LOW'] }} />#{hv.id} {hv.riskLevel} {hv.riskTotal?.toFixed(1)}</b>
+          <span>{hv.projectName} · {fmtTime(hv.createdAt)}{hv.dataCoupling ? '' : ' · 대조군'}</span>
+          <span className="tip-hint">누르면 결과 열기</span>
+        </div>
+      )}
       <div className="trend-legend"><span><i className="dot" />기본 실행</span>{hasControl && <span><i className="dot hollow" />대조군 (데이터 결합 끔)</span>}<span className="muted">띠는 실제 점수 눈금 (LOW 0–30 · MEDIUM 30–60 · HIGH 60–80 · CRITICAL 80–100)</span></div>
     </div>
   );

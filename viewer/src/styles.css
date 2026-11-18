@@ -640,6 +640,14 @@ select:disabled, input:disabled + select:disabled { background-color: var(--clou
 /* 긴 경로 같은 보조 글은 목록 최대 너비에서 말줄임 (가로 스크롤 없음) */
 .dd-text > * { max-width: 100%; }
 .dd-menu { overflow-x: hidden; }
+/* 예외 : 홈 저장소 목록 (scrollX). 경로를 끝까지 보여 주고, 넘치면 항목 영역만 가로 스크롤 — 막대는 그 영역 바로 아래.
+ * 「+ 새 저장소 등록」(pinned) 은 구분선 아래 고정 */
+.dd-menu.dd-split { display: flex; flex-direction: column; overflow: hidden; }
+.dd-scroll { overflow: auto; min-height: 0; flex: 1 1 auto; }
+.dd-scroll-inner, .dd-pinned { margin: 0; padding: 0; list-style: none; }
+.dd-scroll-inner { width: max-content; min-width: 100%; }
+.dd-scroll .dd-text > *, .dd-scroll .dd-text small { max-width: none; overflow: visible; text-overflow: clip; }
+.dd-pinned { flex: none; margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--fog); }
 
 /* ── 11. 아이콘 + 글자 정렬 ──────────────────────────────────────────────
  * 글꼴의 위아래 여백값(뷰어 · 글꼴 파일마다 다르다) 대신 글자 기준선에 아이콘을 맞춘 뒤

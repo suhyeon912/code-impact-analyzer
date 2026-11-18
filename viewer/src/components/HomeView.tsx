@@ -108,11 +108,11 @@ export function HomeView({ serverUp, analyses, onOpen, onSample, onFinished, onR
       <h1 className="home-logo"><Icon name="account_tree" />Code Impact Analyzer</h1>
 
       <form className="home-bar" onSubmit={start} aria-label="비교">
-        <Dropdown variant="pill" icon="folder" label="저장소" value={projectId}
+        <Dropdown variant="pill" icon="folder" label="저장소" value={projectId} scrollX
                   onChange={(v) => (v === NEW_REPO ? onRegister() : setProjectId(v))} disabled={!serverUp || busy}
                   empty={serverUp ? '등록된 저장소 없음' : '서버 연결 안 됨'}
                   options={[...projects.map((p) => ({ value: p.id, label: p.name, hint: p.rootPath })),
-                           { value: NEW_REPO, label: '+ 새 저장소 등록', hint: '폴더 경로를 등록하고 비교', group: projects.length ? ' ' : undefined }]} />
+                           { value: NEW_REPO, label: '+ 새 저장소 등록', hint: '폴더 경로를 등록하고 비교', pinned: true }]} />
         <span className="home-sep" aria-hidden="true" />
         <Dropdown variant="pill" icon="compare_arrows" label="비교 범위" value={rangeKey || null} onChange={setRangeKey}
                   disabled={disabled || ranges.length === 0}

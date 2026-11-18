@@ -3,6 +3,7 @@ package com.gradproject.impact.repository;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -63,11 +64,27 @@ public class ProjectStore {
         return jdbc.query(SELECT + " WHERE p.id = ?", (rs, i) -> row(rs), id).stream().findFirst();
     }
 
-    /** 분석 기록이 있으면 지우지 않는다. 분석 이력이 근거 자료이기 때문이다. */
+    /**
+     * 분석 기록이 있으면 지우지 않는다. 분석 이력이 근거 자료이기 때문이다.
+     * 분석을 모두 지운 뒤에도 남는 그래프 스냅샷과 저장소 행이 프로젝트를 참조하므로 함께 정리한다.
+     * 다른 분석이 아직 쓰는 저장소 행은 지우지 않고 소속만 비운다.
+     */
+    @Transactional
     public boolean deleteIfUnused(long id) {
-        return jdbc.update("""
-                DELETE FROM project p WHERE p.id = ?
-                   AND NOT EXISTS (SELECT 1 FROM analysis a WHERE a.project_id = p.id)""", id) > 0;
+        Integer used = jdbc.queryForObject("SELECT count(*) FROM analysis WHERE project_id = ?", Integer.class, id);
+        if (used != null && used > 0) {
+            return false;
+        }
+        jdbc.update("""
+                DELETE FROM graph_snapshot s
+                 WHERE (s.project_id = ? OR s.repository_id IN (SELECT r.id FROM repository r WHERE r.project_id = ?))
+                   AND NOT EXISTS (SELECT 1 FROM analysis a WHERE a.snapshot_id = s.id)""", id, id);
+        jdbc.update("""
+                DELETE FROM repository r WHERE r.project_id = ?
+                   AND NOT EXISTS (SELECT 1 FROM analysis_repository ar WHERE ar.repository_id = r.id)
+                   AND NOT EXISTS (SELECT 1 FROM graph_snapshot s WHERE s.repository_id = r.id)""", id);
+        jdbc.update("UPDATE repository SET project_id = NULL WHERE project_id = ?", id);
+        return jdbc.update("DELETE FROM project WHERE id = ?", id) > 0;
     }
 
     /** 같은 경로의 저장소는 한 행으로 유지한다. 다른 프로젝트로 옮겨 분석하면 소속을 갱신한다. */

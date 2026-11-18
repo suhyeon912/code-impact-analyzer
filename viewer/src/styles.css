@@ -641,6 +641,9 @@ select:disabled, input:disabled + select:disabled { background-color: var(--clou
 /* 목록 규칙 : 목록 너비는 상자보다 좁지 않게 (min-width 100%), 긴 항목은 목록만 넓어진다. 목록 글자는 왼쪽 정렬.
  * 폭을 꽉 채우는 폼 상자(.grow)는 긴 글이라 왼쪽 정렬 유지 */
 .dd-text { align-items: flex-start; text-align: left; }
+/* 긴 경로 같은 보조 글은 목록 최대 너비에서 말줄임 (가로 스크롤 없음) */
+.dd-text > * { max-width: 100%; }
+.dd-menu { overflow-x: hidden; }
 
 /* ── 11. 아이콘 + 글자 정렬 ──────────────────────────────────────────────
  * 글꼴의 위아래 여백값(뷰어 · 글꼴 파일마다 다르다) 대신 글자 기준선에 아이콘을 맞춘 뒤

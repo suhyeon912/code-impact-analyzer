@@ -3,6 +3,7 @@ import { ApiError, getDashboard, type AnalysisListItem, type Dashboard } from '.
 import { fmtTime, refLabel } from '../model';
 import { Icon } from './Icon';
 import { Dropdown } from './Dropdown';
+import { Loading } from './Loading';
 
 const LEVELS = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'] as const;
 // 위험 등급 색 : styles.css 의 --risk-* 와 같은 값 (색 역할 4)
@@ -21,7 +22,7 @@ export function DashboardView({ serverUp, onOpen, onNew }: { serverUp: boolean; 
 
   if (!serverUp) return <p className="muted">분석 서버에 연결되지 않아 대시보드를 표시할 수 없습니다.</p>;
   if (error) return <div className="banner warn">{error}</div>;
-  if (!data) return <p className="muted">불러오는 중…</p>;
+  if (!data) return <Loading />;
   if (data.projects.length === 0) {
     return (
       <section className="panel empty-state">

@@ -4,6 +4,7 @@ import { fmtTime } from '../model';
 import { Compare } from './DashboardView';
 import { Icon } from './Icon';
 import { Dropdown } from './Dropdown';
+import { Loading } from './Loading';
 
 const STATUS_LABEL: Record<string, string> = { COMPLETED: '완료', FAILED: '실패', PENDING: '대기' };
 const PAGE = 20;
@@ -22,12 +23,14 @@ export function HistoryView({ serverUp, current, onOpen, onChanged }: {
   const [total, setTotal] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
+  const [loaded, setLoaded] = useState(false);   // 첫 결과 전에는 「없습니다」 대신 불러오는 중
 
   useEffect(() => { if (serverUp) listProjects().then(setProjects).catch(() => {}); }, [serverUp]);
   useEffect(() => {
     if (!serverUp) return;
     searchAnalyses(filter, page, PAGE)
       .then((r) => { setRows(r.content); setTotal(r.page.totalElements); setError(null); })
+      .finally(() => setLoaded(true))
       .catch((e) => setError(e instanceof ApiError ? e.message : String(e)));
   }, [serverUp, filter, page, reload]);
 
@@ -58,7 +61,7 @@ export function HistoryView({ serverUp, current, onOpen, onChanged }: {
         <span className="muted count">{total}건</span>
       </div>
       {error && <div className="banner warn">{error}</div>}
-      {rows.length === 0 ? <p className="muted">조건에 맞는 분석이 없습니다.</p> : (
+      {!loaded ? <Loading /> : rows.length === 0 ? <p className="muted">조건에 맞는 분석이 없습니다.</p> : (
         <table className="list">
           <thead><tr><th>#</th><th>프로젝트</th><th>비교</th><th>Risk</th><th>변경 / 영향</th><th>일시</th><th className="actions-cell" /></tr></thead>
           <tbody>

@@ -13,6 +13,7 @@ import { HomeView } from './components/HomeView';
 import { Dropdown } from './components/Dropdown';
 import { type AnalysisTab, type Route, formatRoute, parseRoute } from './route';
 import { Icon } from './components/Icon';
+import { Loading } from './components/Loading';
 
 // 서버에 연결되지 않을 때 보여 주는 예제 데이터 (엔진 CLI 가 내보낸 JSON)
 const SAMPLES = [
@@ -41,6 +42,7 @@ export function App() {
   const [lastSource, setLastSource] = useState<string>('');   // "분석 결과" 탭을 눌렀을 때 열 분석
   const [uploaded, setUploaded] = useState<AnalysisOutput | null>(null);
   const [out, setOut] = useState<AnalysisOutput | null>(null);
+  const [outSrc, setOutSrc] = useState('');   // out 이 어느 분석의 결과인지 (불러오는 동안은 source 와 다르다)
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -78,7 +80,7 @@ export function App() {
 
   useEffect(() => {
     if (!source) return;
-    if (source === 'file') { setOut(uploaded); return; }
+    if (source === 'file') { setOut(uploaded); setOutSrc('file'); return; }
     setLoading(true);
     setError(null);
     const sample = SAMPLES.find((s) => s.id === source);
@@ -90,10 +92,17 @@ export function App() {
             return r.json();
           })
         : Promise.reject(new Error('주소의 분석을 찾을 수 없습니다.'));
-    load.then(setOut)
+    load.then((o) => { setOut(o); setOutSrc(source); })
       .catch((e) => { setOut(null); setError(e instanceof ApiError || e instanceof Error ? e.message : String(e)); })
       .finally(() => setLoading(false));
   }, [source, uploaded]);
+
+  // 화면 단위 : 메뉴 · 분석 결과 탭 · 분석이 바뀔 때만 새 화면으로 본다 (그래프 안 초점 이동은 같은 화면)
+  const screen = route.view === 'analysis' ? `analysis:${source}:${tab}` : route.view;
+  // 새 화면은 맨 위에서 시작한다 (앞 화면의 스크롤 위치가 남지 않게)
+  useEffect(() => { window.scrollTo(0, 0); }, [screen]);
+  // 서버 확인 전에는 서버 화면을 그리지 않는다 (「연결되지 않음」 문구가 번쩍이지 않게)
+  const checking = serverUp === null && route.view !== 'home' && route.view !== 'analysis';
 
   const nodes = useMemo(() => (out ? indexNodes(out) : new Map()), [out]);
 
@@ -163,7 +172,9 @@ export function App() {
           <div className="banner muted"><Icon name="cloud_off" />분석 서버에 연결되지 않아 예제 데이터를 표시합니다.</div>
         )}
         {error && route.view === 'analysis' && <div className="banner warn"><Icon name="error" />{error}</div>}
-        {route.view === 'home' ? (
+        {/* 메뉴 · 탭이 바뀌면 짧게 나타난다 (styles.css 17). 분석만 바꾸면 흐린 앞 결과가 새 결과로 바뀐다 */}
+        <div className="screen" key={route.view === 'analysis' ? `analysis:${tab}` : route.view}>
+        {checking ? <Loading /> : route.view === 'home' ? (
           <HomeView serverUp={serverUp} analyses={analyses} onOpen={openAnalysis} onFinished={finished}
                     onRegister={() => go({ view: 'compare', register: true })}
                     onSample={() => go({ view: 'analysis', source: SAMPLES[0].id, tab: 'report' })} />
@@ -173,15 +184,16 @@ export function App() {
           <CompareView serverUp={!!serverUp} onFinished={finished} openRegister={route.view === 'compare' && !!route.register} />
         ) : route.view === 'history' ? (
           <HistoryView serverUp={!!serverUp} current={lastSource} onOpen={openAnalysis} onChanged={() => refresh()} />
-        ) : loading ? <p className="muted">불러오는 중…</p> : !out ? null : (
-          <>
+        ) : !out ? (loading ? <Loading /> : null) : (
+          // 다른 분석을 고르면 새 결과가 올 때까지 앞 결과를 흐리게 둔다 (빈 화면으로 바뀌지 않게)
+          <div className={`result${loading ? ' stale' : ''}`} aria-busy={loading}>
             {tab === 'report' && (
-              <ImpactReport key={source} out={out} nodes={nodes}
+              <ImpactReport key={outSrc} out={out} nodes={nodes}
                             analysisId={source.startsWith('api:') ? Number(source.slice(4)) : undefined}
                             onNavigate={(t) => go({ view: 'analysis', source, tab: t })} />
             )}
             {tab === 'graph' && (
-              <GraphView key={source} out={out} nodes={nodes}
+              <GraphView key={outSrc} out={out} nodes={nodes}
                          focus={route.view === 'analysis' ? route.focus : undefined}
                          onFocus={(key) => go({ view: 'analysis', source, tab: 'graph', focus: key ?? undefined })} />
             )}
@@ -189,9 +201,10 @@ export function App() {
               <ChangesView out={out} analysisId={source.startsWith('api:') ? Number(source.slice(4)) : undefined}
                            onFocus={(key) => go({ view: 'analysis', source, tab: 'graph', focus: key })} />
             )}
-            {tab === 'tests' && <TestSupportView key={source} out={out} nodes={nodes} />}
-          </>
+            {tab === 'tests' && <TestSupportView key={outSrc} out={out} nodes={nodes} />}
+          </div>
         )}
+        </div>
       </main>
     </div>
   );

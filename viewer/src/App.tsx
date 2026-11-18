@@ -21,7 +21,7 @@ const SAMPLES = [
   { id: 'sample:control', label: '예제 · 대조군 (데이터 결합 끔)', file: 'data/sample-control.json' },
 ];
 
-/** 위 단 : 전체 메뉴. 분석 결과를 고르면 아래 단에 그 분석의 화면 4개가 열린다 (2차 UI 개선). */
+/** 전역 메뉴 : 가운데 떠 있는 알약 (아이콘만, 올리거나 초점이 들어오면 이름까지). 분석 결과의 화면 4개는 결과 머리의 밑줄 탭 (캔버스 검토 C-0). */
 const MAIN_TABS = [
   { view: 'dashboard', label: '대시보드', icon: 'space_dashboard' },
   { view: 'compare', label: '새 분석', icon: 'add_circle' },
@@ -35,6 +35,13 @@ const ANALYSIS_TABS: { tab: AnalysisTab; label: string; icon: string }[] = [
   { tab: 'tests', label: '테스트 지원', icon: 'fact_check' },
 ];
 
+/** 결과 머리의 「#번호」 자리 : 서버 분석은 번호, 예제 · 파일은 그 이름 */
+function sourceTag(source: string) {
+  if (source.startsWith('api:')) return `#${source.slice(4)}`;
+  if (source.startsWith('sample:')) return source === 'sample:control' ? '예제 · 대조군' : '예제';
+  return source === 'file' ? '파일' : '';
+}
+
 export function App() {
   const [analyses, setAnalyses] = useState<AnalysisListItem[]>([]);
   const [serverUp, setServerUp] = useState<boolean | null>(null);
@@ -47,9 +54,13 @@ export function App() {
   const [error, setError] = useState<string | null>(null);
 
   // 주소(#/...)와 화면 상태를 맞춘다. 새로고침·뒤로 가기·링크 공유가 되게 하기 위함이다.
-  const go = useCallback((next: Route) => {
+  // replace : 기록을 남기지 않고 주소만 바꾼다 (그래프에서 노드를 직접 누를 때 — 뒤로 가기가 너무 잘게 나뉘지 않게)
+  const go = useCallback((next: Route, opts?: { replace?: boolean }) => {
     const hash = formatRoute(next);
-    if (window.location.hash !== hash) window.location.hash = hash;
+    if (window.location.hash !== hash) {
+      if (opts?.replace) window.history.replaceState(null, '', hash);
+      else window.location.hash = hash;
+    }
     setRoute(next);
   }, []);
   useEffect(() => {
@@ -121,47 +132,61 @@ export function App() {
 
   const completed = analyses.filter((a) => a.status.startsWith('COMPLETED'));
   const repo = out?.changes?.repositories[0];
+  const listed = source.startsWith('api:') ? analyses.find((a) => `api:${a.id}` === source) : undefined;
+  const when = fmtTime(listed?.finishedAt ?? listed?.createdAt ?? out?.meta.generatedAt);
   return (
     <div className="app">
-      {/* 홈은 로고 · 비교 한 줄만 둔다. 다른 화면은 로고를 누르면 홈으로 간다 */}
-      {route.view !== 'home' && <header className="top">
-        <a className="brand" href="#/" aria-label="Code Impact Analyzer 홈">Code Impact Analyzer</a>
-        <nav className="main-tabs">
-          {MAIN_TABS.map((t) => (
-            <button key={t.view} className={route.view === t.view ? 'active' : ''}
-                    disabled={t.view !== 'analysis' && !serverUp}
-                    onClick={() => go(t.view === 'analysis'
-                      ? { view: 'analysis', source: lastSource, tab: 'report' }
-                      : { view: t.view })}>
-              <Icon name={t.icon} />{t.label}
-            </button>
-          ))}
-        </nav>
-      </header>}
-
-      {route.view === 'analysis' && (
-        <div className="sub-bar">
-          <Dropdown label="분석 선택" value={source} onChange={(v) => go({ view: 'analysis', source: v, tab })} className="analysis-pick"
-                    options={[
-                      ...completed.map((a) => ({
-                        value: `api:${a.id}`, group: '분석 결과 (서버)',
-                        label: `#${a.id} ${a.projectName} · ${fmtTime(a.finishedAt ?? a.createdAt)}${a.riskLevel ? ` · ${a.riskLevel} ${a.riskTotal?.toFixed(1)}` : ''}`,
-                      })),
-                      ...SAMPLES.map((d) => ({ value: d.id, label: d.label, group: '예제 데이터' })),
-                      ...(uploaded ? [{ value: 'file', label: '불러온 파일', group: '파일' }] : []),
-                    ]} />
-          {out && (
-            <div className="context" title={repo ? `${repoName(out)} · ${refLabel(repo.baseRef)} → ${refLabel(repo.compareRef)}` : repoName(out)}>
-              <strong>{repoName(out)}</strong>
-              {repo && <span className="muted">{refLabel(repo.baseRef)} → {refLabel(repo.compareRef)} · {shortSha(repo.baseSha)}..{shortSha(repo.compareSha)}</span>}
-            </div>
-          )}
-          <nav className="tabs sub-tabs">
-            {ANALYSIS_TABS.map((t) => (
-              <button key={t.tab} className={tab === t.tab ? 'active' : ''} onClick={() => go({ view: 'analysis', source, tab: t.tab })}><Icon name={t.icon} />{t.label}</button>
+      {/* 홈은 로고 · 비교 한 줄만 둔다. 다른 화면은 가운데 알약 메뉴 (집 = 홈) */}
+      {route.view !== 'home' && (
+        <header className="ptop">
+          <nav className="pnav" aria-label="주 메뉴">
+            <a className="pi pi-home" href="#/" aria-label="Code Impact Analyzer 홈">
+              <Icon name="home" className="house" /><Icon name="account_tree" className="logo" /><span className="lb">Code Impact Analyzer</span>
+            </a>
+            <span className="psep" aria-hidden="true" />
+            {MAIN_TABS.map((t) => (
+              <button key={t.view} className={`pi${route.view === t.view ? ' on' : ''}`} aria-label={t.label}
+                      aria-current={route.view === t.view ? 'page' : undefined}
+                      disabled={t.view !== 'analysis' && !serverUp}
+                      onClick={() => go(t.view === 'analysis'
+                        ? { view: 'analysis', source: lastSource, tab: 'report' }
+                        : { view: t.view })}>
+                <Icon name={t.icon} /><span className="lb">{t.label}</span>
+              </button>
             ))}
           </nav>
-          <label className="btn btn-ghost file-open" title="엔진 CLI 가 내보낸 결과 JSON"><Icon name="upload_file" />파일 열기
+        </header>
+      )}
+
+      {/* 결과 머리 : 맥락(무엇을 보고 있나) 글자 + 밑줄 탭(이 분석의 어느 면) 한 줄 */}
+      {route.view === 'analysis' && (
+        <div className="phd">
+          <div className="ctx">
+            <Dropdown label="분석 선택" value={source} onChange={(v) => go({ view: 'analysis', source: v, tab })} className="asw" variant="pill"
+                      display={<><b>{out ? repoName(out) : '분석 선택'}</b><span className="an">{sourceTag(source)}</span></>}
+                      options={[
+                        ...completed.map((a) => ({
+                          value: `api:${a.id}`, group: '분석 결과 (서버)',
+                          label: `#${a.id} ${a.projectName}`,
+                          hint: `${fmtTime(a.finishedAt ?? a.createdAt)}${a.riskLevel ? ` · ${a.riskLevel} ${a.riskTotal?.toFixed(1)}` : ''}`,
+                        })),
+                        ...SAMPLES.map((d) => ({ value: d.id, label: d.label, group: '예제 데이터' })),
+                        ...(uploaded ? [{ value: 'file', label: '불러온 파일', group: '파일' }] : []),
+                      ]} />
+            {out && (
+              <span className="meta" title={repo ? `${refLabel(repo.baseRef)} → ${refLabel(repo.compareRef)} · ${shortSha(repo.baseSha)}..${shortSha(repo.compareSha)}` : undefined}>
+                {[when, repo && `${refLabel(repo.baseRef)} → ${refLabel(repo.compareRef)}`].filter(Boolean).join(' · ')}
+              </span>
+            )}
+            {out?.risk && <span className={`risk-chip risk-${out.risk.level}`}>{out.risk.level} {out.risk.total.toFixed(1)}</span>}
+          </div>
+          <nav className="utabs" aria-label="분석 결과 화면">
+            {ANALYSIS_TABS.map((t) => (
+              <button key={t.tab} className={`ut${tab === t.tab ? ' on' : ''}`} aria-current={tab === t.tab ? 'page' : undefined}
+                      onClick={() => go({ view: 'analysis', source, tab: t.tab })}>{t.label}</button>
+            ))}
+          </nav>
+          <label className="btn icon-btn fil tip-r" aria-label="파일 열기" data-tip="파일 열기 (엔진 CLI 결과 JSON)"><Icon name="upload_file" />
             <input type="file" accept=".json" hidden onChange={(e) => openFile(e.target.files?.[0])} />
           </label>
         </div>
@@ -195,7 +220,10 @@ export function App() {
             {tab === 'graph' && (
               <GraphView key={outSrc} out={out} nodes={nodes}
                          focus={route.view === 'analysis' ? route.focus : undefined}
-                         onFocus={(key) => go({ view: 'analysis', source, tab: 'graph', focus: key ?? undefined })} />
+                         onFocus={(key) => go({ view: 'analysis', source, tab: 'graph', focus: key ?? undefined, node: route.view === 'analysis' ? route.node : undefined })}
+                         selected={route.view === 'analysis' ? route.node : undefined}
+                         onSelect={(key, push) => go({ view: 'analysis', source, tab: 'graph', focus: route.view === 'analysis' ? route.focus : undefined, node: key ?? undefined }, { replace: !push })}
+                         onNavigate={(t) => go({ view: 'analysis', source, tab: t })} />
             )}
             {tab === 'changes' && (
               <ChangesView out={out} analysisId={source.startsWith('api:') ? Number(source.slice(4)) : undefined}

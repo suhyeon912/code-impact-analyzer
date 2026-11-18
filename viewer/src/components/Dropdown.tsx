@@ -14,7 +14,7 @@ export interface DropdownOption<T> { value: T; label: string; hint?: string; gro
  * 누르는 영역 = 오버 영역 = 초점 테두리. 키보드 : ↑ ↓ 이동, Enter · Space 고르기, Esc 닫기, Home · End.
  */
 export function Dropdown<T extends string | number>({
-  label, value, options, onChange, icon, disabled, empty, variant = 'box', className, align = 'left', scrollX = false,
+  label, value, options, onChange, icon, disabled, empty, variant = 'box', className, align = 'left', scrollX = false, display,
 }: {
   label: string;
   value: T | null | undefined;
@@ -27,6 +27,8 @@ export function Dropdown<T extends string | number>({
   className?: string;
   align?: 'left' | 'right';
   scrollX?: boolean;
+  /** 상자에 고른 항목 이름 대신 보일 내용 (예 : 결과 화면 머리의 「프로젝트 #번호」) */
+  display?: React.ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
@@ -84,7 +86,7 @@ export function Dropdown<T extends string | number>({
               disabled={disabled} aria-label={label} aria-haspopup="listbox" aria-expanded={open}
               aria-controls={open ? id : undefined} aria-activedescendant={open ? `${id}-${active}` : undefined}>
         {icon && <Icon name={icon} />}
-        <span className="dd-value">{current?.label ?? empty ?? ''}</span>
+        <span className="dd-value">{display ?? current?.label ?? empty ?? ''}</span>
         <Icon name="expand_more" className="dd-caret" />
       </button>
       {open && (scrollX ? (

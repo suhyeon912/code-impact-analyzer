@@ -63,7 +63,7 @@ export function ChangesView({ out, analysisId, onFocus }: {
                   const canFocus = !!onFocus && !!s.nodeKey && impacted.has(s.nodeKey);
                   return (
                     <li key={s.nodeKey ?? s.name}>
-                      <span className="sym-name">● {s.name}</span>
+                      <span className="sym-name"><i className="sym-dot" aria-hidden="true" />{s.name}</span>
                       <span className="type-tag">{s.nodeType}</span>
                       <span className="muted">{REASON_LABEL[s.reason] ?? s.reason} · {s.changedLines}줄</span>
                       {canFocus && <button className="link inline sym-link" onClick={() => onFocus!(s.nodeKey!)}><Icon name="account_tree" />영향 경로</button>}

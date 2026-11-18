@@ -228,7 +228,8 @@ export function CompareView({ serverUp, onFinished, openRegister }: { serverUp: 
                 const cur = STEPS.findIndex((x) => x.statuses.includes(running.status));
                 const state = running.status === 'FAILED' ? (i === Math.max(cur, 1) ? 'fail' : i < Math.max(cur, 1) ? 'done' : '')
                   : i < cur ? 'done' : i === cur ? (s.label === '완료' ? 'done' : 'now') : '';
-                return <span key={s.label} className={`run-step ${state}`}>{state === 'done' ? '✓' : state === 'now' ? '●' : state === 'fail' ? '✕' : '○'} {s.label}</span>;
+                const icon = state === 'done' ? 'check_circle' : state === 'now' ? 'radio_button_checked' : state === 'fail' ? 'cancel' : 'radio_button_unchecked';
+                return <span key={s.label} className={`run-step ${state}`}><Icon name={icon} />{s.label}</span>;
               })}
               <span className="muted">#{running.id} · {running.progress}%</span>
             </div>

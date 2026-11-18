@@ -233,7 +233,7 @@ table.list td { word-break: keep-all; }
 }
 .compare .grow { flex: 1; }
 .compare table.repos { margin-top: 16px; }
-.compare .mono { font-family: Consolas, monospace; font-size: 12px; }
+.compare .mono { font-size: 13px; font-variant-numeric: tabular-nums; }
 .register { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin-top: 16px; padding: 16px; background: var(--cloud); border-radius: 8px; }
 .register label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 700; }
 .register .full { flex-basis: 100%; margin: 0; }
@@ -310,7 +310,7 @@ button.card:disabled { cursor: default; }
 .feature-sub { font-size: 12px; margin-top: 4px; }
 .feature-sub b { color: var(--coupled); }
 .gap-tag { font-size: 12px; font-weight: 700; color: var(--bloom-deep); white-space: nowrap; }
-.gap-tag::before { content: '● '; }
+.gap-tag::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 5px; border-radius: 50%; background: currentColor; vertical-align: .15em; }
 .gap-ok { font-size: 12px; white-space: nowrap; }
 .unattached { margin: 8px 0 0; font-size: 13px; }
 .link.inline { margin: 0; font-size: inherit; }
@@ -397,7 +397,7 @@ th.sortable:hover { color: var(--ink); }
 .more { display: flex; gap: 12px; align-items: center; justify-content: center; margin-top: 12px; }
 .view-filter .search { height: 30px; width: 200px; padding: 0 10px; border: 1px solid var(--steel); border-radius: 4px; font: inherit; font-size: 13px; color: var(--ink); background: var(--paper); }
 .view-filter .search:focus { outline: 2px solid var(--primary-soft); border-color: var(--primary); }
-.register code { font-family: Consolas, monospace; font-size: 12px; background: var(--fog); padding: 0 4px; border-radius: 3px; }
+.register code { font-family: inherit; font-size: 12px; font-weight: 700; background: var(--fog); padding: 0 4px; border-radius: 3px; }
 
 /* ── 아이콘 (Material Symbols Rounded) ────────────────────────── */
 .icon { font-size: 18px; line-height: 1; vertical-align: -4px; font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 20; flex-shrink: 0; }
@@ -757,3 +757,10 @@ select:disabled, input:disabled + select:disabled { background-color: var(--clou
 tr.row-link { cursor: pointer; }
 tr.row-link:hover { background: var(--cloud); }
 .open-dot { display: inline-block; width: 6px; height: 6px; margin-left: 6px; border-radius: 50%; background: var(--primary); vertical-align: 2px; }
+/* 16. 글자 기호 대신 Material Symbols Rounded 아이콘 · 그린 점 (✓ ● ○ ✕ ▾ ▴ ★ 을 쓰지 않는다). diff 만 고정폭 글꼴 */
+.run-step { display: inline-flex; gap: 4px; }
+.run-step .icon { font-size: 16px; }
+th.sortable .sort-icon { font-size: 14px; margin-left: 2px; }
+.star-icon { font-size: 1.1em; margin-right: 3px; font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 20; }
+.legend .star-icon { color: var(--ink); }
+.sym-dot { display: inline-block; width: 6px; height: 6px; margin: 0 6px 0 1px; border-radius: 50%; background: currentColor; vertical-align: .15em; }

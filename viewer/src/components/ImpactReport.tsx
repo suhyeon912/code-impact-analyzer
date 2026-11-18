@@ -144,7 +144,7 @@ function ImpactTable({ kind, rows, nodes, selected, onSelect }: {
   const head = (key: SortKey, label: string, style?: React.CSSProperties) => (
     <th style={style} className="sortable" aria-sort={sort.key === key ? (sort.desc ? 'descending' : 'ascending') : 'none'}
         onClick={() => setSort({ key, desc: sort.key === key ? !sort.desc : key === 'conf' })}>
-      {label}{sort.key === key ? (sort.desc ? ' ▾' : ' ▴') : ''}
+      {label}{sort.key === key && <Icon name={sort.desc ? 'arrow_downward' : 'arrow_upward'} className="sort-icon" />}
     </th>
   );
 

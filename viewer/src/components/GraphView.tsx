@@ -22,7 +22,7 @@ function ImpactNode({ data }: NodeProps<Node<ImpactNodeData>>) {
   return (
     <div className={`fnode ${data.kind ? `fk-${data.kind}` : 'fk-PATH'} ${data.focused ? 'focused' : ''}`}>
       <Handle type="target" position={Position.Top} />
-      <div className="fnode-name">{data.kind === 'CHANGED' && '★ '}{breakable(data.label)}</div>
+      <div className="fnode-name">{data.kind === 'CHANGED' && <Icon name="star" className="star-icon" />}{breakable(data.label)}</div>
       <div className="fnode-meta">
         <span>{data.type}</span>
         {data.conf !== undefined && <span>{data.conf.toFixed(2)}</span>}
@@ -209,7 +209,7 @@ export function GraphView({ out, nodes, focus, onFocus }: {
           연결 없는 노드 {counts.hidden > 0 && !showIsolated ? `(${counts.hidden})` : ''}
         </label>
         <span className="muted">노드 {counts.nodes} · 데이터 결합 {counts.coupled}</span>
-        <span className="legend"><b>★</b> 변경 <i className="solid" /> 코드 경로 <i className="dashed" /> 데이터 결합</span>
+        <span className="legend"><Icon name="star" className="star-icon" />변경<i className="solid" /> 코드 경로 <i className="dashed" /> 데이터 결합</span>
         <div className="layer-filter">
           <span className="muted">계층</span>
           {LAYERS.filter((l) => presentLayers.has(l)).map((l) => (

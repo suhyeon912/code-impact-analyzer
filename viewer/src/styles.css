@@ -1016,3 +1016,39 @@ th.sortable .sort-icon { font-size: 14px; margin-left: 2px; }
 .tip-r[data-tip]:hover::after, .tip-r[data-tip]:focus-visible::after { transform: translate(0, 0); }
 .tip-r[data-tip]::before { left: auto; right: 10px; transform: translate(0, 4px); }
 .tip-r[data-tip]:hover::before, .tip-r[data-tip]:focus-visible::before { transform: translate(0, 0); }
+
+/* ── 20. 가운데 본문 (검토 B) · 머리 정렬 ──────────────────────────────
+ * 의존 그래프 외 화면은 본문 · 결과 머리 모두 가운데 1024. 1440 화면에서 좌우 여백 각 208. */
+.app.narrow main { width: 100%; max-width: 1072px; margin: 0 auto; }
+.app.narrow .phd { width: calc(100% - 48px); max-width: 1024px; margin: 0 auto; }
+@media (max-width: 767px) { .app.narrow .phd { width: calc(100% - 32px); } .app.narrow main { padding-left: 16px; padding-right: 16px; } }
+/* 알약 메뉴 · 분석 고르기 : 높이가 정해진 단추라 「글자 기준선 + 줄 가운데」 정렬 (11 의 기준선 정렬은 줄바꿈 상자에서만 가운데가 된다) */
+.pi, .dd.asw .dd-trigger { flex-wrap: wrap; align-content: center; }
+.pi > .icon { margin-bottom: 0.2em; }
+.dd.asw .dd-trigger { align-items: center !important; }
+.dd.asw .dd-caret { top: 0 !important; margin: 0 !important; }
+/* 숫자 카드 : 1024 본문에서는 위험도 카드만 조금 넓게 (값 한 줄) */
+.app.narrow .cards.cards-5 { grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.45fr); }
+.app.narrow .cards.cards-5 .card:last-child .card-value { font-size: 26px; white-space: nowrap; }
+.gx-rail { overflow-x: hidden; }
+
+/* ── 21. 홈 · 새 저장소 등록 대화상자 (캔버스 검토 A) ───────────────── */
+.dlg-dim { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(26, 26, 26, 0.4); animation: fade-in 0.15s ease-out both; }
+.dlg { width: 100%; max-width: 520px; padding: 24px; border-radius: 32px; background: var(--paper); box-shadow: 0 16px 48px rgba(26, 26, 26, 0.24); text-align: left; }
+.dlg h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 18px; color: var(--ink); }
+.dlg h2 > .icon { font-size: 22px; color: var(--primary); top: 0; margin: 0; }
+.dlg-lead { margin: 0 0 18px; font-size: 13px; line-height: 1.6; color: var(--graphite); }
+.dlg-field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; font-size: 12px; font-weight: 700; color: var(--ink); }
+.dlg-field input { height: 40px; padding: 0 12px; border: 1px solid var(--steel); border-radius: 8px; font: inherit; font-size: 14px; font-weight: 400; color: var(--ink); background: var(--paper); }
+.dlg-field input::placeholder { color: #8a8a8a; }
+.dlg-field input:focus { outline: 0; border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-tint); }
+.dlg-field input.bad { border-color: var(--bloom-deep); box-shadow: 0 0 0 3px var(--danger-tint); }
+.dlg-hint { font-size: 12px; font-weight: 400; line-height: 1.55; color: var(--graphite); }
+.dlg-hint b { color: var(--ink); }
+.dlg-err { display: flex; gap: 8px; align-items: baseline; margin: 2px 0 16px; padding: 12px 16px; border-radius: 20px; background: var(--danger-tint); color: #8f1d22; font-size: 13px; font-weight: 700; line-height: 1.5; overflow-wrap: anywhere; }
+.dlg-acts { display: flex; justify-content: flex-end; gap: 8px; padding-top: 16px; border-top: 1px solid var(--fog); }
+.dlg-acts .btn-ghost { border: 1px solid var(--steel) !important; }
+.home-toast { display: inline-flex; align-items: baseline; gap: 8px; margin: -12px 0 0; padding: 10px 16px; border-radius: 9999px; background: var(--good-tint); color: #14532d; font-size: 13px; font-weight: 700; animation: fade-in 0.2s ease-out both; }
+.home-toast > .icon { color: var(--good); }
+.dd.just-added .dd-trigger { box-shadow: 0 0 0 2px var(--primary-soft); }
+@media (prefers-reduced-motion: reduce) { .dlg-dim, .home-toast { animation: none; } }

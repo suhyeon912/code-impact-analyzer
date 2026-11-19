@@ -51,6 +51,9 @@ function ImpactNode({ data }: NodeProps<Node<ImpactNodeData>>) {
       <Handle type="source" id="sl" position={Position.Left} className="side-handle" />
       <Handle type="target" id="tl" position={Position.Left} className="side-handle" />
       <Handle type="target" id="tr" position={Position.Right} className="side-handle" />
+      {/* 영향은 아래 계층에서 위 계층(부르는 쪽)으로도 번진다 : 그 선은 위면에서 나가 위 노드의 아래면으로 */}
+      <Handle type="source" id="st" position={Position.Top} className="side-handle" />
+      <Handle type="target" id="tb" position={Position.Bottom} className="side-handle" />
     </div>
   );
 }
@@ -65,6 +68,8 @@ function GroupNode({ data }: NodeProps<Node<GroupNodeData>>) {
       <span className="ggroup-mix">{data.mix.map(([k, n]) => <i key={k} className={`mix-${k}`} style={{ flex: n / total }} />)}</span>
       <small>최고 {data.maxConf.toFixed(2)} · 펼치기</small>
       <Handle type="source" position={Position.Bottom} />
+      <Handle type="source" id="st" position={Position.Top} className="side-handle" />
+      <Handle type="target" id="tb" position={Position.Bottom} className="side-handle" />
     </div>
   );
 }
@@ -311,7 +316,9 @@ export function GraphView({ out, nodes, focus, onFocus, selected, onSelect, onNa
     const pos = new Map(placed.map((p) => [p.id, p]));
     const flowEdges = [...edges.values()].map((e) => {
       const a = pos.get(e.source), b = pos.get(e.target);
-      if (!a || !b || a.y !== b.y) return e;
+      if (!a || !b) return e;
+      if (a.y > b.y) return { ...e, sourceHandle: 'st', targetHandle: 'tb' };
+      if (a.y !== b.y) return e;
       return a.x < b.x ? { ...e, sourceHandle: 'sr', targetHandle: 'tl' } : { ...e, sourceHandle: 'sl', targetHandle: 'tr' };
     });
     return { placed, pos, rows, groups, flowEdges, shownSet, forced, pinOnly, visibleKind, isolatedHidden, count: shown.length, fold };
@@ -371,16 +378,17 @@ export function GraphView({ out, nodes, focus, onFocus, selected, onSelect, onNa
 
   /* ── 3. 위치 · 배율 ── */
   const fit = useCallback(() => {
-    const inst = rf.current;
-    if (!inst) return;
-    Promise.resolve(inst.fitView({ padding: 0.1, maxZoom: 1.1 })).then(() => {
-      const v = inst.getViewport();
-      const tooSmall = v.zoom < READABLE_ZOOM;
-      setBig(tooSmall);
-      // 한 화면에 다 넣으면 글자를 읽을 수 없을 때는 읽을 수 있는 배율로 왼쪽 위(계층 이름 · 변경 지점)부터
-      if (tooSmall) inst.setViewport({ x: LANE_W + 8, y: 24, zoom: READABLE_ZOOM });
-      else if (v.x < LANE_W + 8) inst.setViewport({ ...v, x: LANE_W + 8 });
-    });
+    const inst = rf.current, el = canvas.current;
+    if (!inst || !el) return;
+    const b = inst.getNodesBounds(inst.getNodes());
+    if (!b.width || !b.height) return;
+    // 왼쪽 계층 이름 칸(LANE_W)을 뺀 자리에 맞춘다. 글자를 읽을 수 없을 만큼 작아지면 읽을 수 있는 배율로 왼쪽 위부터
+    const W = el.clientWidth - LANE_W - 32, H = el.clientHeight - 56;
+    const z = Math.min(1.1, W / b.width, H / b.height);
+    const tooSmall = z < READABLE_ZOOM;
+    setBig(tooSmall);
+    if (tooSmall) inst.setViewport({ x: LANE_W + 16 - b.x * READABLE_ZOOM, y: 40 - b.y * READABLE_ZOOM, zoom: READABLE_ZOOM });
+    else inst.setViewport({ x: LANE_W + 16 + (W - b.width * z) / 2 - b.x * z, y: 40 + (H - b.height * z) / 2 - b.y * z, zoom: z });
   }, []);
 
   /** 노드가 판 밖(또는 계층 이름 칸 아래)에 있으면 배율은 그대로 두고 옆으로만 옮긴다 */
@@ -568,7 +576,7 @@ export function GraphView({ out, nodes, focus, onFocus, selected, onSelect, onNa
           <div className="gx-rh">
             <span><Icon name="filter_list" />필터{applied > 0 && <span className="gx-applied">{applied} 적용</span>}</span>
             <span>{applied > 0 && <button className="link" onClick={reset}>초기화</button>}
-              <button className="btn icon-btn" aria-label="필터 칸 접기" data-tip="필터 칸 접기" onClick={() => setRailOpen(false)}><Icon name="left_panel_close" /></button></span>
+              <button className="btn icon-btn tip-r" aria-label="필터 칸 접기" data-tip="필터 칸 접기" onClick={() => setRailOpen(false)}><Icon name="left_panel_close" /></button></span>
           </div>
           <div className={`gx-fg${Object.values(kinds).some((v) => !v) ? ' changed' : ''}`}>
             <h5>영향 종류</h5>

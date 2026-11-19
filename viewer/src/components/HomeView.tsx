@@ -6,8 +6,9 @@ import {
 import { refLabel } from '../model';
 import { Icon } from './Icon';
 import { Dropdown } from './Dropdown';
+import { RegisterDialog } from './RegisterDialog';
 
-/** 저장소 목록 맨 아래 [+ 새 저장소 등록] 항목의 값. 고르면 새 분석 화면의 등록 폼을 연다. */
+/** 저장소 목록 맨 아래 [+ 새 저장소 등록] 항목의 값. 고르면 홈 위에 등록 대화상자를 연다 (검토 A). */
 const NEW_REPO = -1;
 
 const LEVEL_COLOR: Record<string, string> = { LOW: '#1d7a3a', MEDIUM: '#946200', HIGH: '#b3262b', CRITICAL: '#5a1313' };
@@ -19,13 +20,12 @@ interface Range { key: string; baseRef: string; compareRef?: string; label: stri
  * 홈 (캔버스 "홈" 시안). 상단 메뉴 없이 로고 · 비교 한 줄 · 최근 분석만 둔다.
  * 세부 설정(기준 브랜치 · 고급 설정)은 새 분석 화면에서 한다.
  */
-export function HomeView({ serverUp, analyses, onOpen, onSample, onFinished, onRegister }: {
+export function HomeView({ serverUp, analyses, onOpen, onSample, onFinished }: {
   serverUp: boolean | null;
   analyses: AnalysisListItem[];
   onOpen: (id: number) => void;
   onSample: () => void;
   onFinished: (id: number) => void;
-  onRegister: () => void;
 }) {
   const [projects, setProjects] = useState<Project[]>([]);
   const [projectId, setProjectId] = useState<number | null>(null);
@@ -34,6 +34,22 @@ export function HomeView({ serverUp, analyses, onOpen, onSample, onFinished, onR
   const [running, setRunning] = useState<AnalysisView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [guide, setGuide] = useState(false);
+  const [registering, setRegistering] = useState(false);
+  const [added, setAdded] = useState<Project | null>(null);
+  /** 등록 직후에는 커밋 전 수정분(HEAD → 작업 트리)을 고른다 (새 저장소에는 마지막 비교가 없다) */
+  const preferRange = useRef<string | null>(null);
+  useEffect(() => {
+    if (!added) return;
+    const t = setTimeout(() => setAdded(null), 8000);
+    return () => clearTimeout(t);
+  }, [added]);
+  const onRegistered = (p: Project) => {
+    setRegistering(false);
+    setProjects((list) => [...list.filter((x) => x.id !== p.id), p]);
+    preferRange.current = 'HEAD|';
+    setProjectId(p.id);
+    setAdded(p);
+  };
 
   useEffect(() => {
     if (!serverUp) return;
@@ -68,7 +84,10 @@ export function HomeView({ serverUp, analyses, onOpen, onSample, onFinished, onR
     add({ key: 'HEAD|', baseRef: 'HEAD', label: 'HEAD → 작업 트리', hint: '커밋 전 수정분' });
     return out;
   }, [analyses, projectId, commits]);
-  useEffect(() => { setRangeKey(ranges[0]?.key ?? ''); }, [ranges]);
+  useEffect(() => {
+    const want = preferRange.current && ranges.find((r) => r.key === preferRange.current);
+    setRangeKey(want ? want.key : ranges[0]?.key ?? '');
+  }, [ranges]);
 
   // 진행률 폴링 (새 분석 화면과 같은 2초)
   useEffect(() => {
@@ -109,7 +128,8 @@ export function HomeView({ serverUp, analyses, onOpen, onSample, onFinished, onR
 
       <form className="home-bar" onSubmit={start} aria-label="비교">
         <Dropdown variant="pill" icon="folder" label="저장소" value={projectId} scrollX
-                  onChange={(v) => (v === NEW_REPO ? onRegister() : setProjectId(v))} disabled={!serverUp || busy}
+                  onChange={(v) => { if (v === NEW_REPO) setRegistering(true); else { preferRange.current = null; setProjectId(v); } }} disabled={!serverUp || busy}
+                  className={added ? 'just-added' : undefined}
                   empty={serverUp ? '등록된 저장소 없음' : '서버 연결 안 됨'}
                   options={[...projects.map((p) => ({ value: p.id, label: p.name, hint: p.rootPath })),
                            { value: NEW_REPO, label: '+ 새 저장소 등록', hint: '폴더 경로를 등록하고 비교', pinned: true }]} />
@@ -125,6 +145,10 @@ export function HomeView({ serverUp, analyses, onOpen, onSample, onFinished, onR
       {busy && <p className="muted home-status">#{running!.id} 분석 중 · {running!.progress}%</p>}
       {error && <p className="home-status home-error">{error}</p>}
 
+      {added && (
+        <p className="home-toast" role="status"><Icon name="check_circle" />{added.name} 를 등록했습니다 — 비교 범위를 확인하고 → 를 누르세요</p>
+      )}
+
       <nav className="home-recent" aria-label="최근 분석">
         {recent.map((a) => (
           <button key={a.id} className="home-chip" onClick={() => onOpen(a.id)}>
@@ -137,6 +161,7 @@ export function HomeView({ serverUp, analyses, onOpen, onSample, onFinished, onR
 
       <button className="home-help" onClick={() => setGuide(true)}><Icon name="help" />사용 방법</button>
       {guide && <Guide onClose={() => setGuide(false)} onSample={() => { setGuide(false); onSample(); }} />}
+      {registering && <RegisterDialog onClose={() => setRegistering(false)} onDone={onRegistered} />}
     </div>
   );
 }

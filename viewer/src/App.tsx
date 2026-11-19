@@ -130,12 +130,13 @@ export function App() {
   const openAnalysis = (id: number, t: AnalysisTab = 'report') => go({ view: 'analysis', source: `api:${id}`, tab: t });
   const finished = (id: number) => { refresh(id); openAnalysis(id); };
 
+  const wide = route.view === 'analysis' && tab === 'graph';
   const completed = analyses.filter((a) => a.status.startsWith('COMPLETED'));
   const repo = out?.changes?.repositories[0];
   const listed = source.startsWith('api:') ? analyses.find((a) => `api:${a.id}` === source) : undefined;
   const when = fmtTime(listed?.finishedAt ?? listed?.createdAt ?? out?.meta.generatedAt);
   return (
-    <div className="app">
+    <div className={`app${wide ? '' : ' narrow'}`}>{/* 본문은 가운데 1024 (검토 B). 의존 그래프만 화면 폭 그대로 */}
       {/* 홈은 로고 · 비교 한 줄만 둔다. 다른 화면은 가운데 알약 메뉴 (집 = 홈) */}
       {route.view !== 'home' && (
         <header className="ptop">
@@ -201,7 +202,6 @@ export function App() {
         <div className="screen" key={route.view === 'analysis' ? `analysis:${tab}` : route.view}>
         {checking ? <Loading /> : route.view === 'home' ? (
           <HomeView serverUp={serverUp} analyses={analyses} onOpen={openAnalysis} onFinished={finished}
-                    onRegister={() => go({ view: 'compare', register: true })}
                     onSample={() => go({ view: 'analysis', source: SAMPLES[0].id, tab: 'report' })} />
         ) : route.view === 'dashboard' ? (
           <DashboardView serverUp={!!serverUp} onOpen={openAnalysis} onNew={() => go({ view: 'compare' })} />

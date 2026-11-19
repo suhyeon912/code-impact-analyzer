@@ -110,6 +110,11 @@ export const listProjects = () => call<Project[]>('/projects');
 export const registerProject = (rootPath: string, name?: string) =>
   call<Project>('/projects', { method: 'POST', body: JSON.stringify({ rootPath, name }) });
 
+/** 서버가 보는 workspace 폴더 바로 아래 폴더 (등록 대화상자에서 고른다) */
+export interface WorkspaceFolder { name: string; path: string; repositories: number; projectId?: number | null }
+export interface WorkspaceListing { root: string; exists: boolean; folders: WorkspaceFolder[] }
+export const workspaceFolders = () => call<WorkspaceListing>('/workspace/folders');
+
 export const deleteProject = (id: number) => call<void>(`/projects/${id}`, { method: 'DELETE' });
 
 export const projectRefs = (id: number) =>

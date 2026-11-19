@@ -212,7 +212,12 @@ POST   /api/v1/projects                      { "rootPath": "D:/workspace/app", "
 DELETE /api/v1/projects/{id}                 분석 기록이 있으면 409
 GET    /api/v1/projects/{id}/refs            저장소별 브랜치·태그·작업 트리 상태, 공통 브랜치
 GET    /api/v1/projects/{id}/commits?ref=&limit=   최근 커밋 (저장소가 여럿이면 합쳐서 시간순)
+GET    /api/v1/workspace/folders             등록 대화상자용 : workspace 바로 아래 폴더 { name, path, repositories, projectId }
 ```
+
+workspace 의 뿌리는 `impact.workspace` (환경 변수 `IMPACT_WORKSPACE_ROOT`, 기본 `./workspace`) 이고,
+docker compose 에서는 `/workspace` 다. 숨김 폴더는 빼고, `repositories` 는 폴더 아래(깊이 3 이내) Git 저장소 수,
+`projectId` 는 이미 등록된 폴더일 때만 있다.
 
 ## 9.8 오류 응답
 

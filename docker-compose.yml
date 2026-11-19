@@ -33,6 +33,7 @@ services:
       IMPACT_DB_USER: impact
       IMPACT_DB_PASSWORD: impact
       JAVA_TOOL_OPTIONS: -Xmx2g
+      IMPACT_WORKSPACE_ROOT: /workspace
     ports:
       - "8080:8080"
     volumes:

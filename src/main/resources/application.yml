@@ -30,7 +30,8 @@ spring:
     validate-on-migrate: true
 
 impact:
-  workspace: ./workspace
+  # 등록 대화상자에 보여 줄 폴더 목록의 뿌리. Docker 에서는 /workspace (docker-compose.yml)
+  workspace: ${IMPACT_WORKSPACE_ROOT:./workspace}
   engine:
     confidence-threshold: 0.15
     fan-in-threshold: 30

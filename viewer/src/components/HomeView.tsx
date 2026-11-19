@@ -3,6 +3,7 @@ import {
   ApiError, getAnalysis, isFinished, listProjects, projectCommits, startAnalysis,
   type AnalysisListItem, type AnalysisView, type Commit, type Project,
 } from '../api';
+import { createPortal } from 'react-dom';
 import { refLabel } from '../model';
 import { Icon } from './Icon';
 import { Dropdown } from './Dropdown';
@@ -175,14 +176,15 @@ function Guide({ onClose, onSample }: { onClose: () => void; onSample: () => voi
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [onClose]);
-  return (
+  // 화면 전환 애니메이션(transform)이 fixed 의 기준이 되어 어둡게 덮는 판이 본문 폭에 갇히지 않도록 body 아래에 그린다
+  return createPortal(
     <div className="guide-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <section className="guide" role="dialog" aria-modal="true" aria-labelledby="guide-title">
         <button ref={closeRef} className="btn icon-btn guide-x" aria-label="닫기" data-tip="닫기" onClick={onClose}><Icon name="close" /></button>
         <h2 id="guide-title"><Icon name="help" />사용 방법</h2>
         <p className="guide-lead">커밋 두 개를 비교해, 바뀐 코드가 어떤 기능과 데이터까지 닿는지 근거와 함께 보여 줍니다.</p>
         <ol className="guide-steps">
-          <li><b>저장소 고르기</b><span>등록한 프로젝트 폴더를 고릅니다. 새 폴더는 <b>새 분석</b> 화면에서 등록하며, Docker 로 실행했다면 <b>/workspace/폴더이름</b> 처럼 서버 기준 경로로 적습니다.</span></li>
+          <li><b>저장소 고르기</b><span>등록한 프로젝트 폴더를 고릅니다. 새 폴더는 저장소 목록 맨 아래 <b>+ 새 저장소 등록</b>으로 이 화면에서 바로 등록하며, Docker 로 실행했다면 <b>/workspace/폴더이름</b> 처럼 서버 기준 경로로 적습니다.</span></li>
           <li><b>비교 범위 고르기</b><span><span className="guide-chip">기준 커밋 → HEAD</span> 커밋한 변경, <span className="guide-chip">HEAD → 작업 트리</span> 아직 커밋하지 않은 수정을 봅니다. 브랜치 기준 비교와 신뢰도 · 데이터 결합 설정은 <b>새 분석</b> 화면에 있습니다.</span></li>
           <li><b>→ 버튼으로 분석</b><span>보통 10초 안팎이며, 진행률이 아래에 표시되고 끝나면 결과가 바로 열립니다.</span></li>
           <li><b>결과 읽기</b><span><b>영향 보고</b> 영향받는 기능과 위험도 · <b>의존 그래프</b> 왜 영향받는지 경로 · <b>변경사항</b> 바뀐 줄 · <b>테스트 지원</b> 다시 돌릴 테스트와 확인 목록. 주황색 <b>데이터 결합</b>은 코드 호출은 없지만 같은 테이블을 써서 함께 확인할 대상입니다.</span></li>
@@ -192,7 +194,8 @@ function Guide({ onClose, onSample }: { onClose: () => void; onSample: () => voi
           <button className="btn btn-primary" onClick={onSample}><Icon name="science" />예제로 먼저 보기</button>
         </div>
       </section>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

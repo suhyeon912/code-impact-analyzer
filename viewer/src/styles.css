@@ -1028,9 +1028,16 @@ th.sortable .sort-icon { font-size: 14px; margin-left: 2px; }
 .dd.asw .dd-trigger { align-items: center !important; }
 .dd.asw .dd-caret { top: 0 !important; margin: 0 !important; }
 /* 숫자 카드 : 1024 본문에서는 위험도 카드만 조금 넓게 (값 한 줄) */
-.app.narrow .cards.cards-5 { grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.45fr); }
-.app.narrow .cards.cards-5 .card:last-child .card-value { font-size: 26px; white-space: nowrap; }
+/* (좁은 화면은 위 1100 · 700 단계의 3열 · 2열을 그대로 쓴다) */
+@media (min-width: 900px) {
+  .app.narrow .cards.cards-5 { grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.45fr); }
+  .app.narrow .cards.cards-5 .card:last-child .card-value { font-size: 26px; white-space: nowrap; }
+}
 .gx-rail { overflow-x: hidden; }
+/* 휴대폰 폭 : 미니맵 · 안내 말풍선이 그래프 반을 가리므로 숨긴다 (끌어서 이동은 그대로) */
+@media (max-width: 767px) { .gx-minimap, .gx-hint { display: none; } }
+/* 2열일 때 홀로 남는 위험도 카드는 한 줄을 다 쓴다 */
+@media (max-width: 700px) { .cards.cards-5 > .card:last-child { grid-column: 1 / -1; } }
 
 /* ── 21. 홈 · 새 저장소 등록 대화상자 (캔버스 검토 A) ───────────────── */
 .dlg-dim { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(26, 26, 26, 0.4); animation: fade-in 0.15s ease-out both; }

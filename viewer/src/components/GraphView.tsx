@@ -314,9 +314,24 @@ export function GraphView({ out, nodes, focus, onFocus, selected, onSelect, onNa
       row++;
     }
     const pos = new Map(placed.map((p) => [p.id, p]));
-    const flowEdges = [...edges.values()].map((e) => {
+    // 데이터 결합 이름표는 테이블에서 가장 가까운(짧은) 결합 선 하나에만 단다.
+    // 긴 선 가운데에 달면 같은 테이블에서 나간 다른 결합 선들이 이름표 위를 지나가 글자가 겹친다.
+    const cplLabel = new Map<string, { id: string; label: Edge['label']; d: number }>();
+    for (const e of edges.values()) {
+      const a = pos.get(e.source), b = pos.get(e.target);
+      if (!e.data.coupling || e.data.group || !a || !b) continue;
+      const d = Math.hypot(b.x - a.x, b.y - a.y);
+      const cur = cplLabel.get(e.source);
+      if (!cur || d < cur.d) cplLabel.set(e.source, { id: e.id, label: e.label ?? cur?.label, d });
+      else if (!cur.label && e.label) cur.label = e.label;
+    }
+    const flowEdges = [...edges.values()].map((e0) => {
+      const c = e0.data.coupling && !e0.data.group ? cplLabel.get(e0.source) : undefined;
+      const e = c ? { ...e0, label: c.id === e0.id ? c.label : undefined } : e0;
       const a = pos.get(e.source), b = pos.get(e.target);
       if (!a || !b) return e;
+      // 테이블 → 위 계층 SQL 결합 선 : 테이블 옆구리에서 나가 SQL 아래로 들어간다 (윗면 한 점에서 모여 나가 「테이블 쓰기」 이름표를 가로지르지 않게)
+      if (c && a.y > b.y && a.x !== b.x) return { ...e, sourceHandle: a.x < b.x ? 'sr' : 'sl', targetHandle: 'tb' };
       if (a.y > b.y) return { ...e, sourceHandle: 'st', targetHandle: 'tb' };
       if (a.y !== b.y) return e;
       return a.x < b.x ? { ...e, sourceHandle: 'sr', targetHandle: 'tl' } : { ...e, sourceHandle: 'sl', targetHandle: 'tr' };
@@ -373,7 +388,8 @@ export function GraphView({ out, nodes, focus, onFocus, selected, onSelect, onNa
     const touch = hover && (e.source === hover || e.target === hover);
     const cls = inPath ? 'e-path' : touch ? 'e-touch' : active ? 'e-dim' : '';
     const w = inPath ? 3 : touch ? 2.4 : 1.6;
-    return { ...e, className: cls, zIndex: inPath || touch ? 1 : 0, style: { ...e.style, strokeWidth: w } };
+    // 이름표 있는 선은 다른 선 위에 그려 글자 위로 점선이 지나가지 않게
+    return { ...e, className: cls, zIndex: inPath || touch ? 2 : e.label ? 1 : 0, style: { ...e.style, strokeWidth: w } };
   }), [layout, pathEdges, active, hover]);
 
   /* ── 3. 위치 · 배율 ── */

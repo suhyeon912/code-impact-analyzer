@@ -817,10 +817,11 @@ th.sortable .sort-icon { font-size: 14px; margin-left: 2px; }
 .phd ~ main { padding-top: 12px; }
 .ctx { display: flex; align-items: center; gap: 12px; flex: 1 1 auto; min-width: 0; }
 .dd.asw .dd-trigger { min-height: 36px; max-width: 380px; margin-left: -10px; padding: 0 6px 0 10px; font-size: 16px; }
-.asw .dd-value b { color: var(--ink); font-weight: 700; }
+/* 머리 줄 글자 크기가 16 · 14 · 13 · 12 로 달라 Pretendard 대문자 가운데가 1px 안팎 어긋난다 : 이름 · 날짜를 내려 #15 · 위험도 · 탭과 같은 높이(가운데)로 맞춘다 */
+.asw .dd-value b { position: relative; top: 1px; color: var(--ink); font-weight: 700; }
 .asw .an { margin-left: 6px; font-size: 14px; font-weight: 700; color: var(--graphite); }
 .asw .dd-menu { font-size: 14px; }
-.meta { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: var(--graphite); font-variant-numeric: tabular-nums; }
+.meta { position: relative; top: 1.5px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: var(--graphite); font-variant-numeric: tabular-nums; }
 .utabs { display: flex; align-items: stretch; gap: 4px; flex: none; }
 .ut { position: relative; display: inline-flex; align-items: center; padding: 0 12px; border: 0; background: transparent; font: inherit; font-size: 14px; font-weight: 700; color: var(--graphite); white-space: nowrap; cursor: pointer; }
 .ut:hover { color: var(--ink); }
@@ -1034,6 +1035,13 @@ th.sortable .sort-icon { font-size: 14px; margin-left: 2px; }
   .app.narrow .cards.cards-5 .card:last-child .card-value { font-size: 26px; white-space: nowrap; }
 }
 .gx-rail { overflow-x: hidden; }
+/* 결과 머리 줄을 알약 아래 ~ 구분선 사이 가운데에 : 알약 아래 여백을 8 → 4 로 줄이면 글자 위 · 아래 빈칸이 같아진다 (각 19.5px).
+   (머리가 두 줄이 되는 1023 이하는 그대로). 줄어든 4px 만큼 그래프 높이를 늘려 아래 여백은 유지 */
+@media (min-width: 1024px) {
+  .ptop { padding-bottom: 4px; }
+  .gx { height: calc(100vh - 146px); }
+}
+@media (min-width: 1024px) and (max-width: 1279px) { .gx { height: calc(100vh - 187px); } }
 /* 휴대폰 폭 : 미니맵 · 안내 말풍선이 그래프 반을 가리므로 숨긴다 (끌어서 이동은 그대로) */
 @media (max-width: 767px) { .gx-minimap, .gx-hint { display: none; } }
 /* 2열일 때 홀로 남는 위험도 카드는 한 줄을 다 쓴다 */

@@ -14,6 +14,7 @@ import { Dropdown } from './components/Dropdown';
 import { type AnalysisTab, type Route, formatRoute, parseRoute } from './route';
 import { Icon } from './components/Icon';
 import { Loading } from './components/Loading';
+import { RadialMenu } from './components/RadialMenu';
 
 // 서버에 연결되지 않을 때 보여 주는 예제 데이터 (엔진 CLI 가 내보낸 JSON)
 const SAMPLES = [
@@ -21,7 +22,7 @@ const SAMPLES = [
   { id: 'sample:control', label: '예제 · 대조군 (데이터 결합 끔)', file: 'data/sample-control.json' },
 ];
 
-/** 전역 메뉴 : 가운데 떠 있는 알약 (아이콘만, 올리거나 초점이 들어오면 이름까지). 분석 결과의 화면 4개는 결과 머리의 밑줄 탭 (캔버스 검토 C-0). */
+/** 전역 메뉴 : 가운데 떠 있는 알약 (아이콘만, 이름은 말풍선) + 어디서든 우클릭하면 같은 항목의 원형 메뉴. 분석 결과의 화면 4개는 결과 머리의 밑줄 탭 (캔버스 검토 C-0). */
 const MAIN_TABS = [
   { view: 'dashboard', label: '대시보드', icon: 'space_dashboard' },
   { view: 'compare', label: '새 분석', icon: 'add_circle' },
@@ -141,12 +142,12 @@ export function App() {
       {route.view !== 'home' && (
         <header className="ptop">
           <nav className="pnav" aria-label="주 메뉴">
-            <a className="pi pi-home" href="#/" aria-label="Code Impact Analyzer 홈">
-              <Icon name="home" className="house" /><Icon name="account_tree" className="logo" /><span className="lb">Code Impact Analyzer</span>
+            <a className="pi pi-home tip-b" href="#/" aria-label="Code Impact Analyzer 홈" data-tip="홈">
+              <Icon name="home" className="house" />
             </a>
             <span className="psep" aria-hidden="true" />
             {MAIN_TABS.map((t) => (
-              <button key={t.view} className={`pi${route.view === t.view ? ' on' : ''}`} aria-label={t.label}
+              <button key={t.view} className={`pi tip-b${route.view === t.view ? ' on' : ''}`} aria-label={t.label} data-tip={t.label}
                       aria-current={route.view === t.view ? 'page' : undefined}
                       disabled={t.view !== 'analysis' && !serverUp}
                       onClick={() => go(t.view === 'analysis'
@@ -234,6 +235,15 @@ export function App() {
         )}
         </div>
       </main>
+      {/* 우클릭 원형 메뉴 : 어디서든 우클릭 → 커서 둘레에 전역 메뉴 (상단 알약과 같은 항목) */}
+      <RadialMenu hintEnabled={route.view !== 'home'} items={[
+        { key: 'home', label: '홈', icon: 'home', on: route.view === 'home', onSelect: () => go({ view: 'home' }) },
+        ...MAIN_TABS.map((t) => ({
+          key: t.view, label: t.label, icon: t.icon, on: route.view === t.view,
+          disabled: t.view !== 'analysis' && !serverUp,
+          onSelect: () => go(t.view === 'analysis' ? { view: 'analysis', source: lastSource, tab: 'report' } : { view: t.view }),
+        })),
+      ]} />
     </div>
   );
 }

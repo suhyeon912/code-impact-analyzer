@@ -2,7 +2,7 @@ import { ScoreRow, TuneBox } from './ReportParts';
 import { SortTh, Table, Row } from './Table';
 import { ConfBar } from './Charts';
 import { Fragment, useMemo, useState } from 'react';
-import { KIND_HINT, KIND_LABEL, byKind, combineRisk, displayName, limitCoupled, location, riskLevel } from '../model';
+import { KIND_HINT, byKind, combineRisk, displayName, limitCoupled, location, riskLevel } from '../model';
 import { ApiError, recalculateRisk } from '../api';
 import { EvidencePath } from './EvidencePath';
 import { Icon } from './Icon';

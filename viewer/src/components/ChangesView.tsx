@@ -2,7 +2,6 @@ import { LineDelta, DiffText } from './ReportParts';
 import { useState } from 'react';
 import { refLabel, shortSha } from '../model';
 import { ApiError, fileDiff, type FileDiffResult } from '../api';
-import { Icon } from './Icon';
 import { Panel } from './Surface';
 import { Banner } from './Feedback';
 import { TypeTag } from './Tags';

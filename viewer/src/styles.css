@@ -1197,3 +1197,7 @@ html { cursor: var(--cur-default); }
 .btn.icon-btn.dlg-x { position: absolute; top: 16px; right: 16px; }
 .dlg .guide-steps { margin-bottom: 4px; }
 .dlg:focus { outline: 0; }
+
+/* 아이콘 글꼴이 오기 전에는 아이콘 이름(예 : space_dashboard)이 보이지 않는 글자로 자리를 차지해 메뉴 · 단추가 길어졌다가 줄어든다.
+ * 아이콘은 늘 한 글자 폭(1em)이라 미리 폭을 고정해 둔다. :where = 우선순위 0 (자리마다 정한 폭이 이긴다), clip 은 기준선을 바꾸지 않는다 */
+:where(.material-symbols-rounded) { width: 1em; overflow: clip; }

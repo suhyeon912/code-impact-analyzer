@@ -1,6 +1,6 @@
 import { RefCard, BackPill, FileLocation, PanelNote, MetricGrid, UnfoldButton, PathStep as PathStepRow } from '../components/GraphPanel';
 import { useState } from 'react';
-import { KIND_LABEL, LAYER_LABEL, displayName, type Layer } from '../model';
+import { LAYER_LABEL, displayName, type Layer } from '../model';
 import { Icon } from '../components/Icon';
 import { KindTag, TypeTag } from '../components/Tags';
 import { Button, IconButton, LinkButton } from '../components/Button';

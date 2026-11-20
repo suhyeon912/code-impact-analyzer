@@ -1,5 +1,5 @@
 import { KindTag, TypeTag } from './Tags';
-import { KIND_LABEL, displayName, isCouplingRelation, location } from '../model';
+import { displayName, isCouplingRelation, location } from '../model';
 import type { GraphNode, Impacted } from '../types';
 
 const RELATION_LABEL: Record<string, string> = {

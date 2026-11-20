@@ -1,12 +1,12 @@
 import { LevelLegend, LevelBar, TrendChart } from './Charts';
 import { Table, Row } from './Table';
-import { useEffect, useRef, useState } from 'react';
-import { ApiError, getDashboard, type AnalysisListItem, type Dashboard } from '../api';
-import { fmtTime, refLabel } from '../model';
+import { useEffect, useState } from 'react';
+import { ApiError, getDashboard, type Dashboard } from '../api';
+import { fmtTime } from '../model';
 import { Icon } from './Icon';
 import { Panel } from './Surface';
 import { Banner } from './Feedback';
-import { RiskChip, StatusChip, TypeTag, CompareRange } from './Tags';
+import { RiskChip, StatusChip, CompareRange } from './Tags';
 import { Button, IconButton } from './Button';
 import { Dropdown } from './Dropdown';
 import { Loading } from './Loading';

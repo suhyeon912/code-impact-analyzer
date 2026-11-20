@@ -12,7 +12,7 @@ import { Inspector } from '../graph/Inspector';
 import { couplingOf, edgeIndex, explainPath, pathEdges as edgesFromPaths } from '../graph/path';
 import {
   Background, Controls, MarkerType, MiniMap, ReactFlow, useStore,
-  type Edge, type Node, type NodeProps, type ReactFlowInstance, Handle, Position,
+  type Edge, type Node, type ReactFlowInstance,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import type { AnalysisOutput, GraphNode, Impacted, Kind } from '../types';

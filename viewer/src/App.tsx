@@ -11,7 +11,6 @@ import { DashboardView } from './components/DashboardView';
 import { HomeView } from './components/HomeView';
 import { Dropdown } from './components/Dropdown';
 import { type AnalysisTab, type Route, formatRoute, parseRoute } from './route';
-import { Icon } from './components/Icon';
 import { Banner } from './components/Feedback';
 import { RiskChip } from './components/Tags';
 import { IconButton } from './components/Button';

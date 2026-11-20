@@ -3,12 +3,11 @@ import { useEffect, useState } from 'react';
 import { ApiError, deleteAnalysis, isFinished, listProjects, searchAnalyses, type AnalysisListItem, type HistoryFilter, type Project } from '../api';
 import { fmtTime } from '../model';
 
-import { Icon } from './Icon';
 import { Pager } from './Nav';
 import { Panel } from './Surface';
 import { Banner, ConfirmDialog } from './Feedback';
 import { RiskChip, StatusChip, CompareRange } from './Tags';
-import { Button, IconButton } from './Button';
+import { IconButton } from './Button';
 import { Dropdown } from './Dropdown';
 import { Loading } from './Loading';
 

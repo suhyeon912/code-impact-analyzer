@@ -1,5 +1,6 @@
-import type { GraphNode, Impacted } from '../types';
+import { KindTag, TypeTag } from './Tags';
 import { KIND_LABEL, displayName, isCouplingRelation, location } from '../model';
+import type { GraphNode, Impacted } from '../types';
 
 const RELATION_LABEL: Record<string, string> = {
   CHANGED: '변경',
@@ -26,7 +27,7 @@ export function EvidencePath({ target, nodes }: { target: Impacted; nodes: Map<s
   return (
     <div className="evidence">
       <div className="evidence-head">
-        <span className={`kind-tag kind-${target.kind}`}>{KIND_LABEL[target.kind]}</span>
+        <KindTag kind={target.kind} />
         <strong>{displayName(target.nodeKey, target.name, nodes)}</strong>
         <span className="muted">신뢰도 {target.confidence.toFixed(2)}</span>
       </div>
@@ -36,7 +37,7 @@ export function EvidencePath({ target, nodes }: { target: Impacted; nodes: Map<s
             <span className="step-rel">{relationLabel(s.relation, i)}</span>
             <span className="step-name">
               {displayName(s.nodeKey, s.nodeName, nodes)}
-              <span className="type-tag">{s.nodeType}</span>
+              <TypeTag>{s.nodeType}</TypeTag>
             </span>
             <span className="step-meta">
               {location(s.nodeKey, nodes) ?? ''}

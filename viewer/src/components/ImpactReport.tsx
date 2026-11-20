@@ -1,11 +1,21 @@
+import { ScoreRow, TuneBox } from './ReportParts';
+import { SortTh, Table, Row } from './Table';
+import { ConfBar } from './Charts';
 import { Fragment, useMemo, useState } from 'react';
-import type { AnalysisOutput, GraphNode, Impacted, Kind } from '../types';
 import { KIND_HINT, KIND_LABEL, byKind, combineRisk, displayName, limitCoupled, location, riskLevel } from '../model';
 import { ApiError, recalculateRisk } from '../api';
-import type { RiskScore } from '../types';
 import { EvidencePath } from './EvidencePath';
 import { Icon } from './Icon';
+import { LoadMore } from './Nav';
+import { Panel, StatCard, ListCards, ListCard, ListCardDetail } from './Surface';
+import { Banner, Disclosure } from './Feedback';
+import { KindTag, RiskChip, TypeTag, GapTag } from './Tags';
+import { Slider } from './Choice';
+import { Button, LinkButton } from './Button';
+import { SearchField } from './SearchField';
 import { Dropdown } from './Dropdown';
+import type { AnalysisOutput, GraphNode, Impacted, Kind } from '../types';
+import type { RiskScore } from '../types';
 
 const SUB_LABEL: Record<string, string> = {
   change: '변경 규모', dependency: '의존 범위', data: '데이터 영향', api: 'API 계약', test: '테스트 부재',
@@ -14,18 +24,6 @@ const SUB_LABEL: Record<string, string> = {
 /** 화면 안 다른 위치로 이동 (docs/10 10.1 "모든 수치는 근거로 이동 가능해야 한다"). */
 function scrollToId(id: string) {
   document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-}
-
-function Card({ label, icon, value, sub, tone, onClick }: {
-  label: string; icon: string; value: string | number; sub?: string; tone?: string; onClick?: () => void;
-}) {
-  return (
-    <button type="button" className={`card ${tone ?? ''}`} onClick={onClick} disabled={!onClick}>
-      <div className="card-label"><Icon name={icon} />{label}</div>
-      <div className="card-value">{value}</div>
-      {sub && <div className="card-sub">{sub}</div>}
-    </button>
-  );
 }
 
 /**
@@ -70,7 +68,7 @@ function FeatureList({ unit, features, unattached, selected, onSelect, nodes }: 
   selected?: Impacted; onSelect: (n: Impacted) => void; nodes: Map<string, GraphNode>;
 }) {
   return (
-    <section className="panel" id="sec-features">
+    <Panel id="sec-features">
       <h3>
         <Icon name="widgets" />영향받는 기능 {features.length}건
         <span className="muted hint">
@@ -78,42 +76,34 @@ function FeatureList({ unit, features, unattached, selected, onSelect, nodes }: 
         </span>
       </h3>
       {features.length === 0 ? <p className="muted empty">화면이나 API 까지 이어진 영향이 없습니다.</p> : (
-        <ul className="features">
+        <ListCards>
           {features.map((f) => {
             const active = selected?.nodeKey === f.node.nodeKey;
             return (
               <Fragment key={f.node.nodeKey}>
-                <li className={`feature ${active ? 'selected' : ''}`} onClick={() => onSelect(f.node)}>
-                  <div className="feature-head">
-                    <span className="feature-name">{displayName(f.node.nodeKey, f.node.name, nodes)}</span>
-                    {f.node.kind === 'DATA_COUPLED' && <span className="kind-tag kind-DATA_COUPLED"><Icon name="link" />데이터 결합</span>}
-                    <span className="feature-conf">
-                      <span className="conf-bar"><span style={{ width: `${f.node.confidence * 100}%` }} /></span>
-                      <span className="conf">{f.node.confidence.toFixed(2)}</span>
-                    </span>
-                    {f.gaps > 0
-                      ? <span className="gap-tag" title="경로 위 노드 중 테스트가 커버하지 않는 수"><Icon name="report" />테스트 공백 {f.gaps}</span>
-                      : <span className="muted gap-ok"><Icon name="check_circle" />테스트 공백 없음</span>}
-                  </div>
-                  <div className="muted feature-sub">
-                    {f.sharedTable
-                      ? <>변경 지점 {f.changed} · 공유 테이블 <b>{f.sharedTable}</b> · 코드 호출 연결 없음</>
-                      : <>변경 지점 {f.changed} · 호출 {f.node.evidencePath.length - 1}단계</>}
-                  </div>
-                </li>
-                {active && <li className="inline-evidence"><EvidencePath target={f.node} nodes={nodes} /></li>}
+                <ListCard selected={active} onSelect={() => onSelect(f.node)}
+                          title={displayName(f.node.nodeKey, f.node.name, nodes)}
+                          meta={<>
+                            {f.node.kind === 'DATA_COUPLED' && <KindTag kind="DATA_COUPLED"><Icon name="link" />데이터 결합</KindTag>}
+                            <ConfBar value={f.node.confidence} />
+                            <GapTag gaps={f.gaps} />
+                          </>}
+                          sub={f.sharedTable
+                            ? <>변경 지점 {f.changed} · 공유 테이블 <b>{f.sharedTable}</b> · 코드 호출 연결 없음</>
+                            : <>변경 지점 {f.changed} · 호출 {f.node.evidencePath.length - 1}단계</>} />
+                {active && <ListCardDetail><EvidencePath target={f.node} nodes={nodes} /></ListCardDetail>}
               </Fragment>
             );
           })}
-        </ul>
+        </ListCards>
       )}
       {unattached.length > 0 && (
         <p className="muted unattached">
           기능에 연결되지 않은 영향 {unattached.length}건 (배치·내부 유틸·테스트 코드 등){' '}
-          <button className="link inline" onClick={() => scrollToId('sec-CODE_IMPACT')}>상세 목록<Icon name="arrow_downward" /></button>
+          <LinkButton inline iconEnd="arrow_downward" onClick={() => scrollToId('sec-CODE_IMPACT')}>상세 목록</LinkButton>
         </p>
       )}
-    </section>
+    </Panel>
   );
 }
 
@@ -142,52 +132,39 @@ function ImpactTable({ kind, rows, nodes, selected, onSelect }: {
     });
   }, [rows, sort, nodes]);
   const head = (key: SortKey, label: string, style?: React.CSSProperties) => (
-    <th style={style} className="sortable" aria-sort={sort.key === key ? (sort.desc ? 'descending' : 'ascending') : 'none'}
-        onClick={() => setSort({ key, desc: sort.key === key ? !sort.desc : key === 'conf' })}>
-      {label}{sort.key === key && <Icon name={sort.desc ? 'arrow_downward' : 'arrow_upward'} className="sort-icon" />}
-    </th>
+    <SortTh label={label} style={style} active={sort.key === key} desc={sort.desc}
+            onClick={() => setSort({ key, desc: sort.key === key ? !sort.desc : key === 'conf' })} />
   );
 
   return (
-    <section className="panel" id={`sec-${kind}`}>
+    <Panel id={`sec-${kind}`}>
       <h3>
-        <span className={`kind-tag kind-${kind}`}>{KIND_LABEL[kind]}</span> {rows.length}건
+        <KindTag kind={kind} /> {rows.length}건
         <span className="muted hint">{KIND_HINT[kind]}</span>
       </h3>
       {rows.length === 0 ? <p className="muted empty">해당 없음</p> : (
         <>
-          <table className="list">
-            <thead><tr>{head('conf', '신뢰도', { width: 120 })}{head('type', '유형', { width: 84 })}{head('name', '대상')}{head('loc', '위치', { width: '28%' })}</tr></thead>
-            <tbody>
+          <Table head={<>{head('conf', '신뢰도', { width: 120 })}{head('type', '유형', { width: 84 })}{head('name', '대상')}{head('loc', '위치', { width: '28%' })}</>}>
               {sorted.slice(0, limit).map((n) => {
                 const active = selected?.nodeKey === n.nodeKey;
                 return (
                   <Fragment key={n.nodeKey}>
-                    <tr className={active ? 'selected' : ''} onClick={() => onSelect(n)}>
-                      <td>
-                        <div className="conf-bar"><span style={{ width: `${n.confidence * 100}%` }} /></div>
-                        <span className="conf">{n.confidence.toFixed(2)}</span>
-                      </td>
-                      <td><span className="type-tag">{n.nodeType}</span></td>
+                    <Row selected={active} onOpen={() => onSelect(n)}>
+                      <td><ConfBar value={n.confidence} className="conf-cell" /></td>
+                      <td><TypeTag>{n.nodeType}</TypeTag></td>
                       <td className="name">{displayName(n.nodeKey, n.name, nodes)}</td>
                       <td className="muted">{location(n.nodeKey, nodes)}</td>
-                    </tr>
+                    </Row>
                     {/* 좁은 화면에서는 옆 패널이 목록 아래로 밀리므로, 고른 행 바로 아래에 경로를 펼친다 */}
-                    {active && <tr className="inline-evidence"><td colSpan={4}><EvidencePath target={n} nodes={nodes} /></td></tr>}
+                    {active && <Row className="inline-evidence"><td colSpan={4}><EvidencePath target={n} nodes={nodes} /></td></Row>}
                   </Fragment>
                 );
               })}
-            </tbody>
-          </table>
-          {sorted.length > limit && (
-            <div className="more">
-              <button className="btn" onClick={() => setLimit(limit + PAGE)}><Icon name="expand_more" />더 보기 ({limit} / {sorted.length})</button>
-              <button className="link inline" onClick={() => setLimit(sorted.length)}>모두 펼치기</button>
-            </div>
-          )}
+            </Table>
+          <LoadMore shown={limit} total={sorted.length} onMore={() => setLimit(limit + PAGE)} onAll={() => setLimit(sorted.length)} />
         </>
       )}
-    </section>
+    </Panel>
   );
 }
 
@@ -220,10 +197,10 @@ export function ImpactReport({ out, nodes, analysisId, onNavigate }: {
 
   // 결과가 비었을 때도 이유(없는 브랜치 등)가 보이도록 경고는 맨 먼저 그린다
   const warnings = out.warnings.length > 0 && (
-    <details className="banner muted warnings" open={!out.impact}>
-      <summary><Icon name="info" />분석 경고 {out.warnings.length}건 — 해석하지 못한 구간은 결과에서 제외되었습니다 <span className="link inline">자세히<Icon name="expand_more" /></span></summary>
+    <Disclosure className="warnings" icon="info" defaultOpen={!out.impact}
+                summary={<>분석 경고 {out.warnings.length}건 — 해석하지 못한 구간은 결과에서 제외되었습니다</>}>
       <ul>{out.warnings.map((w, i) => <li key={i}>{w}</li>)}</ul>
-    </details>
+    </Disclosure>
   );
   if (!out.impact) {
     return (
@@ -238,30 +215,30 @@ export function ImpactReport({ out, nodes, analysisId, onNavigate }: {
   return (
     <div className="report">
       <div className="cards cards-5">
-        <Card label="변경 파일" icon="description" value={out.changes?.files.length ?? 0} sub={`변경 심볼 ${out.changes?.symbols.length ?? 0}`}
+        <StatCard label="변경 파일" icon="description" value={out.changes?.files.length ?? 0} sub={`변경 심볼 ${out.changes?.symbols.length ?? 0}`}
               onClick={onNavigate && (() => onNavigate('changes'))} />
-        <Card label="영향 기능" icon="widgets" value={features.length} sub={unit === 'SCREEN' ? '화면' : 'API (화면 없음)'}
+        <StatCard label="영향 기능" icon="widgets" value={features.length} sub={unit === 'SCREEN' ? '화면' : 'API (화면 없음)'}
               onClick={() => scrollToId('sec-features')} />
-        <Card label="영향 코드" icon="code" value={code.length} sub={code.length < allCode.length ? `전체 ${allCode.length} 중` : '재테스트 대상'} onClick={() => scrollToId('sec-CODE_IMPACT')} />
-        <Card label="데이터 결합" icon="dataset_linked" value={coupled.length} sub={coupled.length < allCoupled.length ? `전체 ${allCoupled.length} 중` : `쓰기 테이블 ${s?.writtenTables ?? 0}`} tone={coupled.length ? 'warn' : ''}
+        <StatCard label="영향 코드" icon="code" value={code.length} sub={code.length < allCode.length ? `전체 ${allCode.length} 중` : '재테스트 대상'} onClick={() => scrollToId('sec-CODE_IMPACT')} />
+        <StatCard label="데이터 결합" icon="dataset_linked" value={coupled.length} sub={coupled.length < allCoupled.length ? `전체 ${allCoupled.length} 중` : `쓰기 테이블 ${s?.writtenTables ?? 0}`} tone={coupled.length ? 'warn' : ''}
               onClick={() => scrollToId('sec-DATA_COUPLED')} />
-        <Card label="위험도" icon="speed" value={risk ? `${risk.level} ${risk.total.toFixed(1)}` : '-'} sub="/ 100 · 우선순위 지표" tone={`risk risk-${risk?.level}`}
+        <StatCard label="위험도" icon="speed" value={risk ? `${risk.level} ${risk.total.toFixed(1)}` : '-'} sub="/ 100 · 우선순위 지표" tone={`risk risk-${risk?.level}`}
               onClick={risk ? () => scrollToId('sec-risk') : undefined} />
       </div>
 
       {!!s?.dataCoupled && (
-        <div className="banner caution">
-          <Icon name="warning" />코드 호출로 연결되지 않았지만 같은 테이블을 쓰는 대상 {s.dataCoupled}건이 추가로 영향받을 수 있습니다
+        <Banner tone="caution" icon="warning">
+          코드 호출로 연결되지 않았지만 같은 테이블을 쓰는 대상 {s.dataCoupled}건이 추가로 영향받을 수 있습니다
           {coupledFeatures > 0 && ` (기능 ${coupledFeatures}건)`}.
-        </div>
+        </Banner>
       )}
-      {s?.truncated && <div className="banner"><Icon name="content_cut" />탐색 상한에 도달하여 결과 일부가 잘렸습니다.</div>}
+      {s?.truncated && <Banner icon="content_cut">탐색 상한에 도달하여 결과 일부가 잘렸습니다.</Banner>}
       {warnings}
 
       <div className="view-filter">
-        <span className="search-wrap"><Icon name="search" /><input type="search" className="search" placeholder="이름 · 파일 검색" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="영향 대상 검색" /></span>
+        <SearchField className="vf-search" value={query} onChange={setQuery} placeholder="이름 · 파일 검색" label="영향 대상 검색" />
         <label>최소 신뢰도
-          <input type="range" min={0.15} max={0.95} step={0.05} value={minConf} onChange={(e) => setMinConf(Number(e.target.value))} />
+          <Slider min={0.15} max={0.95} step={0.05} value={minConf} onChange={setMinConf} />
           <span className="conf">{minConf.toFixed(2)}</span>
         </label>
         <div className="field" title="같은 테이블을 쓰는 SQL 중 신뢰도 상위 N 개에서 이어진 대상만 표시">
@@ -270,7 +247,7 @@ export function ImpactReport({ out, nodes, analysisId, onNavigate }: {
                     options={[{ value: 0, label: '전체' }, ...[1, 3, 5, 10].map((n) => ({ value: n, label: `공유 SQL 상위 ${n}개` }))]} />
         </div>
         {filtered
-          ? <span className="muted">숨긴 대상 {allCode.length + allCoupled.length - code.length - coupled.length}건 <button className="link inline" onClick={() => { setMinConf(0.15); setTopN(0); setQuery(''); }}><Icon name="filter_alt_off" />모두 보기</button></span>
+          ? <span className="muted">숨긴 대상 {allCode.length + allCoupled.length - code.length - coupled.length}건 <LinkButton inline icon="filter_alt_off" onClick={() => { setMinConf(0.15); setTopN(0); setQuery(''); }}>모두 보기</LinkButton></span>
           : null}
       </div>
 
@@ -285,10 +262,10 @@ export function ImpactReport({ out, nodes, analysisId, onNavigate }: {
           <ImpactTable kind="DATA_FOOTPRINT" rows={footprint} nodes={nodes} selected={selected} onSelect={setSelected} />
         </div>
         <aside className="report-side">
-          <section className="panel side-evidence">
+          <Panel className="side-evidence">
             <h3><Icon name="route" />증거 경로 <span className="muted hint">왜 영향받는가</span></h3>
             {selected && <EvidencePath target={selected} nodes={nodes} />}
-          </section>
+          </Panel>
         </aside>
       </div>
     </div>
@@ -332,40 +309,34 @@ function RiskPanel({ risk, analysisId, onTests }: { risk: RiskScore; analysisId?
   const reset = () => { setWeights(risk.weights); setResult(null); setError(null); };
 
   return (
-    <section className="panel" id="sec-risk">
+    <Panel id="sec-risk">
       <h3>
         <Icon name="speed" />위험도 상세
-        <button className="link inline tune-toggle" onClick={() => setTuning(!tuning)}><Icon name={tuning ? 'close' : 'tune'} />{tuning ? '닫기' : '가중치 조정'}</button>
+        <LinkButton inline className="tune-toggle" icon={tuning ? 'close' : 'tune'} onClick={() => setTuning(!tuning)}>{tuning ? '닫기' : '가중치 조정'}</LinkButton>
       </h3>
       {risk.subScores.map((sub) => (
-        <div key={sub.name} className="sub-score">
-          <span className="sub-label">{SUB_LABEL[sub.name] ?? sub.name}</span>
-          <div className="bar"><span style={{ width: `${sub.measurable ? sub.value : 0}%` }} /></div>
-          <span className="sub-value">{sub.measurable ? sub.value.toFixed(1) : '측정 불가'}</span>
-          <span className="muted sub-weight">×{(tuning ? normalized[sub.name] : risk.weights[sub.name])?.toFixed(2)}</span>
-          {tuning && (
-            <input className="weight-slider" type="range" min={0} max={0.5} step={0.01} value={weights[sub.name] ?? 0}
-                   disabled={!sub.measurable} aria-label={`${SUB_LABEL[sub.name] ?? sub.name} 가중치`}
-                   onChange={(e) => { setWeights({ ...weights, [sub.name]: Number(e.target.value) }); setResult(null); }} />
-          )}
-          {sub.note && <div className="muted sub-note">{sub.note}</div>}
-        </div>
+        <ScoreRow key={sub.name} label={SUB_LABEL[sub.name] ?? sub.name} value={sub.value} measurable={sub.measurable} note={sub.note}
+                  weight={tuning ? normalized[sub.name] : risk.weights[sub.name]}
+                  slider={tuning && (
+                    <Slider className="weight-slider" min={0} max={0.5} step={0.01} value={weights[sub.name] ?? 0}
+                            disabled={!sub.measurable} label={`${SUB_LABEL[sub.name] ?? sub.name} 가중치`}
+                            onChange={(v) => { setWeights({ ...weights, [sub.name]: v }); setResult(null); }} />
+                  )} />
       ))}
       {tuning && (
-        <div className="tune-box">
-          <p className="muted hint">가중치는 합이 1 이 되도록 자동으로 맞춥니다. 측정 불가 항목은 계산에서 빠집니다. 결과는 저장하지 않습니다.</p>
-          <div className="tune-actions">
-            <button className="btn btn-primary" onClick={apply}><Icon name="calculate" />다시 계산</button>
-            <button className="btn" onClick={reset}><Icon name="restart_alt" />기본값</button>
-            {result && (
-              <span className="tune-result">
-                <span className={`risk-chip risk-${result.level}`}>{result.level} {result.total.toFixed(1)}</span>
-                <span className="muted"> (원래 {risk.level} {risk.total.toFixed(1)}, {result.total - risk.total >= 0 ? '+' : ''}{(result.total - risk.total).toFixed(1)})</span>
-              </span>
-            )}
-          </div>
-          {error && <div className="banner warn">{error}</div>}
-        </div>
+        <TuneBox hint="가중치는 합이 1 이 되도록 자동으로 맞춥니다. 측정 불가 항목은 계산에서 빠집니다. 결과는 저장하지 않습니다."
+                 actions={<>
+                   <Button variant="primary" icon="calculate" onClick={apply}>다시 계산</Button>
+                   <Button icon="restart_alt" onClick={reset}>기본값</Button>
+                   {result && (
+                     <span className="tune-result">
+                       <RiskChip level={result.level} total={result.total} />
+                       <span className="muted"> (원래 {risk.level} {risk.total.toFixed(1)}, {result.total - risk.total >= 0 ? '+' : ''}{(result.total - risk.total).toFixed(1)})</span>
+                     </span>
+                   )}
+                 </>}>
+          {error && <Banner tone="warn">{error}</Banner>}
+        </TuneBox>
       )}
       <h4>주요 요인</h4>
       <ul className="contributors">
@@ -373,6 +344,6 @@ function RiskPanel({ risk, analysisId, onTests }: { risk: RiskScore; analysisId?
           <li key={c.factor}><span>{c.factor}</span><span className="muted">{c.value}</span><span>기여 {c.impact.toFixed(1)}</span></li>
         ))}
       </ul>
-    </section>
+    </Panel>
   );
 }

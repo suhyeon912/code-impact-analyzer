@@ -1,11 +1,18 @@
+import { Table, Row } from './Table';
 import { useEffect, useMemo, useState } from 'react';
+import { fmtTime, shortSha } from '../model';
+import { Icon } from './Icon';
+import { Panel } from './Surface';
+import { Banner, ConfirmDialog } from './Feedback';
+import { StatusChip } from './Tags';
+import { Checkbox, Radio, Slider } from './Choice';
+import { Button, LinkButton } from './Button';
+import { TextField } from './TextField';
+import { Dropdown } from './Dropdown';
 import {
   ApiError, deleteProject, getAnalysis, isFinished, listProjects, projectCommits, projectRefs, registerProject, startAnalysis,
   type AnalysisView, type Commit, type Project, type RepositoryRefs,
 } from '../api';
-import { fmtTime, shortSha } from '../model';
-import { Icon } from './Icon';
-import { Dropdown } from './Dropdown';
 
 /** 진행 단계 표시 (docs/10-frontend.md 10.4). 서버 상태 값을 화면 단계로 묶는다. */
 const STEPS: { label: string; statuses: string[] }[] = [
@@ -23,6 +30,7 @@ type RefMode = 'branch' | 'commit';
  */
 export function CompareView({ serverUp, onFinished, openRegister }: { serverUp: boolean; onFinished: (id: number) => void; openRegister?: boolean }) {
   const [projects, setProjects] = useState<Project[]>([]);
+  const [confirmRemove, setConfirmRemove] = useState(false);   // 등록 해제 확인 대화상자
   const [loaded, setLoaded] = useState(false);
   const [projectId, setProjectId] = useState<number | null>(null);
   const [showRegister, setShowRegister] = useState(!!openRegister);
@@ -122,7 +130,7 @@ export function CompareView({ serverUp, onFinished, openRegister }: { serverUp: 
   };
 
   const remove = async () => {
-    if (!project || !confirm(`'${project.name}' 등록을 지웁니다. 폴더와 코드는 그대로 남습니다.`)) return;
+    if (!project) return;
     try {
       await deleteProject(project.id);
       setProjectId(null);
@@ -136,58 +144,59 @@ export function CompareView({ serverUp, onFinished, openRegister }: { serverUp: 
 
   return (
     <div className="compare">
-      {error && <div className="banner warn">{error}</div>}
+      {error && <Banner tone="warn">{error}</Banner>}
+      {confirmRemove && project && (
+        <ConfirmDialog title="저장소 등록 해제" message={`'${project.name}' 등록을 지웁니다. 폴더와 코드는 그대로 남습니다.`} confirmLabel="등록 해제"
+                       onConfirm={remove} onClose={() => setConfirmRemove(false)} />
+      )}
 
-      <section className="panel">
+      <Panel>
         <h3><Icon name="folder_open" />저장소</h3>
         <div className="row">
           <Dropdown className="grow" label="프로젝트" value={projectId} onChange={setProjectId} disabled={busy}
                     empty={loaded ? '등록된 프로젝트가 없습니다' : '불러오는 중…'}
                     options={projects.map((p) => ({ value: p.id, label: `${p.name} — ${p.rootPath}` }))} />
-          <button className="btn" onClick={() => setShowRegister((v) => !v)} disabled={busy}><Icon name="create_new_folder" />새 저장소</button>
-          {project && <button className="btn btn-ghost" onClick={remove} disabled={busy}><Icon name="folder_delete" />등록 해제</button>}
+          <Button icon="create_new_folder" onClick={() => setShowRegister((v) => !v)} disabled={busy}>새 저장소</Button>
+          {project && <Button variant="ghost" icon="folder_delete" onClick={() => setConfirmRemove(true)} disabled={busy}>등록 해제</Button>}
         </div>
         {showRegister && <RegisterForm onDone={(p) => { setShowRegister(false); reload(p.id); }} />}
         {refs && (
-          <table className="list repos">
-            <thead><tr><th>Git 저장소</th><th>현재 브랜치</th><th>HEAD</th><th>작업 트리</th></tr></thead>
-            <tbody>
+          <Table className="repos" head={<><th>Git 저장소</th><th>현재 브랜치</th><th>HEAD</th><th>작업 트리</th></>}>
               {refs.repositories.map((r) => (
-                <tr key={r.path}>
+                <Row key={r.path}>
                   <td className="name">{r.name}</td>
                   <td>{r.currentBranch}</td>
                   <td className="mono">{shortSha(r.headSha)}</td>
-                  <td>{r.clean ? <span className="muted">변경 없음</span> : <span className="status status-DIRTY">수정 중</span>}</td>
-                </tr>
+                  <td>{r.clean ? <span className="muted">변경 없음</span> : <StatusChip status="DIRTY">수정 중</StatusChip>}</td>
+                </Row>
               ))}
-            </tbody>
-          </table>
+            </Table>
         )}
         {project?.lastAnalysisId && (
           <p className="muted">최근 분석 #{project.lastAnalysisId} · {fmtTime(project.lastAnalyzedAt)}
             {project.lastRiskLevel && ` · ${project.lastRiskLevel} ${project.lastRiskTotal?.toFixed(1)}`} · 전체 {project.analysisCount}건</p>
         )}
-      </section>
+      </Panel>
 
       {refs && (
-        <section className="panel">
+        <Panel>
           <h3><Icon name="compare_arrows" />비교</h3>
           <div className="compare-grid">
             <span className="label">Base</span>
             <div className="choice">
-              <label><input type="radio" checked={baseMode === 'branch'} onChange={() => setBaseMode('branch')} disabled={busy} /> 브랜치</label>
+              <Radio checked={baseMode === 'branch'} onChange={() => setBaseMode('branch')} disabled={busy}> 브랜치</Radio>
               <Dropdown label="Base 브랜치" value={baseBranch} onChange={setBaseBranch} disabled={busy || baseMode !== 'branch'}
                         options={branches.map((b) => ({ value: b, label: b }))} />
-              <label><input type="radio" checked={baseMode === 'commit'} onChange={() => setBaseMode('commit')} disabled={busy} /> 커밋</label>
+              <Radio checked={baseMode === 'commit'} onChange={() => setBaseMode('commit')} disabled={busy}> 커밋</Radio>
               <Dropdown className="grow" label="Base 커밋" value={baseCommit} onChange={setBaseCommit} disabled={busy || baseMode !== 'commit'}
                         options={commitOptions} />
             </div>
 
             <span className="label">Compare</span>
             <div className="choice">
-              <label><input type="radio" checked={compareMode === 'worktree'} onChange={() => setCompareMode('worktree')} disabled={busy} /> 작업 트리 (커밋 전 수정 포함)</label>
-              <label><input type="radio" checked={compareMode === 'head'} onChange={() => setCompareMode('head')} disabled={busy} /> 현재 커밋 (HEAD)</label>
-              <label><input type="radio" checked={compareMode === 'commit'} onChange={() => setCompareMode('commit')} disabled={busy} /> 과거 커밋</label>
+              <Radio checked={compareMode === 'worktree'} onChange={() => setCompareMode('worktree')} disabled={busy}> 작업 트리 (커밋 전 수정 포함)</Radio>
+              <Radio checked={compareMode === 'head'} onChange={() => setCompareMode('head')} disabled={busy}> 현재 커밋 (HEAD)</Radio>
+              <Radio checked={compareMode === 'commit'} onChange={() => setCompareMode('commit')} disabled={busy}> 과거 커밋</Radio>
               <Dropdown className="grow" label="Compare 커밋" value={compareCommit} onChange={setCompareCommit} disabled={busy || compareMode !== 'commit'}
                         options={commitOptions} />
             </div>
@@ -197,29 +206,28 @@ export function CompareView({ serverUp, onFinished, openRegister }: { serverUp: 
             {refs.repositories.length > 1 && ' 저장소가 여럿이면 저장소마다 같은 이름의 브랜치를 찾습니다.'}
           </p>
           {compareMode === 'head' && dirty.length > 0 && (
-            <div className="banner">수정 중인 파일이 있는 저장소({dirty.map((r) => r.name).join(', ')})는 HEAD 와 작업 트리가 달라 줄 번호가 어긋날 수 있습니다. 작업 트리 비교를 권장합니다.</div>
+            <Banner>수정 중인 파일이 있는 저장소({dirty.map((r) => r.name).join(', ')})는 HEAD 와 작업 트리가 달라 줄 번호가 어긋날 수 있습니다. 작업 트리 비교를 권장합니다.</Banner>
           )}
 
-          <button className="link" onClick={() => setAdvanced((v) => !v)}><Icon name={advanced ? 'expand_more' : 'chevron_right'} />고급 설정</button>
+          <LinkButton icon={advanced ? 'expand_more' : 'chevron_right'} onClick={() => setAdvanced((v) => !v)}>고급 설정</LinkButton>
           {advanced && (
             <div className="advanced">
               <label>신뢰도 기준값 τ <strong>{threshold.toFixed(2)}</strong>
-                <input type="range" min="0.05" max="0.55" step="0.05" value={threshold} onChange={(e) => setThreshold(Number(e.target.value))} disabled={busy} />
+                <Slider min={0.05} max={0.55} step={0.05} value={threshold} onChange={setThreshold} disabled={busy} />
                 <span className="muted hint">이 값보다 신뢰도가 낮아지면 더 따라가지 않습니다. 결합 계수 κ(0.60)보다 작아야 데이터 결합이 동작합니다.</span>
               </label>
               <label>Fan-in 페널티 기준 <strong>{fanIn}</strong>
-                <input type="range" min="5" max="100" step="5" value={fanIn} onChange={(e) => setFanIn(Number(e.target.value))} disabled={busy} />
+                <Slider min={5} max={100} step={5} value={fanIn} onChange={setFanIn} disabled={busy} />
                 <span className="muted hint">이보다 많은 곳에서 부르는 공통 코드는 영향을 줄여서 계산합니다.</span>
               </label>
-              <label className="check">
-                <input type="checkbox" checked={coupling} onChange={(e) => setCoupling(e.target.checked)} disabled={busy} />
+              <Checkbox className="check" checked={coupling} onChange={setCoupling} disabled={busy}>
                 데이터 결합 분석 <span className="muted hint">끄면 코드 호출만 쓰는 대조군으로 실행합니다.</span>
-              </label>
+              </Checkbox>
             </div>
           )}
 
           <div className="actions">
-            <button className="btn btn-primary" onClick={start} disabled={busy || !baseRef}><Icon name={busy ? 'hourglass_top' : 'play_arrow'} />{busy ? '분석 중…' : '분석 시작'}</button>
+            <Button variant="primary" icon={busy ? 'hourglass_top' : 'play_arrow'} onClick={start} disabled={busy || !baseRef}>{busy ? '분석 중…' : '분석 시작'}</Button>
           </div>
 
           {running && (
@@ -234,7 +242,7 @@ export function CompareView({ serverUp, onFinished, openRegister }: { serverUp: 
               <span className="muted">#{running.id} · {running.progress}%</span>
             </div>
           )}
-        </section>
+        </Panel>
       )}
     </div>
   );
@@ -255,16 +263,13 @@ function RegisterForm({ onDone }: { onDone: (p: Project) => void }) {
   };
   return (
     <form className="register" onSubmit={submit}>
-      <label className="grow">프로젝트 폴더
-        <input autoFocus value={rootPath} onChange={(e) => setRootPath(e.target.value)} placeholder="/workspace/my-project 또는 D:/work/my-project" required />
-        <span className="muted hint">폴더 아래(깊이 3 이내)의 Git 저장소를 모두 찾아 함께 분석합니다.<br />
-          경로는 <b>서버 기준</b>입니다. <code>docker compose up</code> 으로 실행했다면 프로젝트를 <code>workspace</code> 폴더에 넣고 <code>/workspace/폴더이름</code> 으로 입력합니다.</span>
-      </label>
-      <label>표시 이름
-        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="비우면 폴더 이름" />
-      </label>
-      <button className="btn btn-primary" type="submit"><Icon name="check" />등록</button>
-      {error && <div className="banner warn full">{error}</div>}
+      <TextField className="grow" label="프로젝트 폴더" value={rootPath} onChange={setRootPath} autoFocus required invalid={!!error}
+                 placeholder="/workspace/my-project 또는 D:/work/my-project"
+                 hint={<>폴더 아래(깊이 3 이내)의 Git 저장소를 모두 찾아 함께 분석합니다.<br />
+                   경로는 <b>서버 기준</b>입니다. <code>docker compose up</code> 으로 실행했다면 프로젝트를 <code>workspace</code> 폴더에 넣고 <code>/workspace/폴더이름</code> 으로 입력합니다.</>} />
+      <TextField label="표시 이름" value={name} onChange={setName} placeholder="비우면 폴더 이름" />
+      <Button variant="primary" icon="check" type="submit">등록</Button>
+      {error && <Banner tone="warn" className="full">{error}</Banner>}
     </form>
   );
 }

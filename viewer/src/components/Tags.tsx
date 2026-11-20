@@ -1,0 +1,72 @@
+import { Icon } from './Icon';
+import { KIND_LABEL, refLabel } from '../model';
+import type { ReactNode } from 'react';
+import type { Kind } from '../types';
+import type { AnalysisListItem } from '../api';
+
+/**
+ * 앱 공통 표시용 태그 (시안 5 · Chip · Tag). 상태 없음, 변형만. 색만으로 구분하지 않는다 (늘 글자 포함).
+ * 모양은 styles.css 의 .kind-tag · .risk-chip · .status · .grade · .type-tag 한 곳.
+ */
+
+/** 영향 종류 : 진한 바탕 + 흰 글자 (그래프 노드 테두리와 같은 색) */
+export function KindTag({ kind, children, className }: { kind: Kind; children?: ReactNode; className?: string }) {
+  return <span className={`kind-tag kind-${kind}${className ? ` ${className}` : ''}`}>{children ?? KIND_LABEL[kind]}</span>;
+}
+
+/** Risk 등급 · 점수 : 연한 등급 색 바탕 + 진한 글자, CRITICAL 만 진한 바탕 */
+export function RiskChip({ level, total }: { level: string; total?: number | null }) {
+  return <span className={`risk-chip risk-${level}`}>{level}{total != null && ` ${total.toFixed(1)}`}</span>;
+}
+
+/** 처리 상태 (완료 · 실패 · 진행 · 수정 중) */
+export function StatusChip({ status, children }: { status: string; children: ReactNode }) {
+  return <span className={`status status-${status}`}>{children}</span>;
+}
+
+/** 테스트 지원 등급 (필수 · 권장 …) */
+export function GradeTag({ grade, children }: { grade: string; children?: ReactNode }) {
+  return <span className={`grade grade-${grade}`}>{children ?? grade}</span>;
+}
+
+/** 유형 표시 (노드 유형 · 변경 유형 · 대조군) : 회색 작은 글자 상자 */
+export function TypeTag({ children, flush }: { children: ReactNode; flush?: boolean }) {
+  return <span className={`type-tag${flush ? ' flush' : ''}`}>{children}</span>;
+}
+
+/** 비교 범위 (기준 → 비교, 저장소 수, 대조군 표시) : 분석 목록 표의 한 칸 */
+export function CompareRange({ a }: { a: AnalysisListItem }) {
+  if (!a.baseRef) return <span className="muted">-</span>;
+  return (
+    <span>
+      {refLabel(a.baseRef)} → {refLabel(a.compareRef)}
+      {a.repositories > 1 && <span className="muted"> · 저장소 {a.repositories}</span>}
+      {!a.dataCoupling && <TypeTag>대조군</TypeTag>}
+    </span>
+  );
+}
+
+
+/** 테스트 공백 : 있으면 호박 경고, 없으면 회색 확인 */
+export function GapTag({ gaps }: { gaps: number }) {
+  return gaps > 0
+    ? <span className="gap-tag" title="경로 위 노드 중 테스트가 커버하지 않는 수"><Icon name="report" />테스트 공백 {gaps}</span>
+    : <span className="muted gap-ok"><Icon name="check_circle" />테스트 공백 없음</span>;
+}
+
+/**
+ * 누를 수 있는 칩 (시안 5 · Chip · 아이콘 + 글자) : 연회색 알약, 올리면 회색. plain = 바탕 없는 글자 칩 (예 : 사용 방법)
+ */
+export function Chip({ icon, children, onClick, plain, className }: {
+  icon: string;
+  children: ReactNode;
+  onClick: () => void;
+  plain?: boolean;
+  className?: string;
+}) {
+  return (
+    <button type="button" className={`${plain ? 'home-help' : 'home-chip'}${className ? ` ${className}` : ''}`} onClick={onClick}>
+      <Icon name={icon} /><span>{children}</span>
+    </button>
+  );
+}

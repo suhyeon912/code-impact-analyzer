@@ -1,7 +1,13 @@
+import { Table, Row } from './Table';
 import { useState } from 'react';
-import type { AnalysisOutput, GraphNode } from '../types';
 import { displayName } from '../model';
 import { Icon } from './Icon';
+import { LoadMore } from './Nav';
+import { Panel } from './Surface';
+import { GradeTag, TypeTag } from './Tags';
+import { Checkbox } from './Choice';
+import { Button } from './Button';
+import type { AnalysisOutput, GraphNode } from '../types';
 
 export function TestSupportView({ out, nodes }: { out: AnalysisOutput; nodes: Map<string, GraphNode> }) {
   const t = out.testSupport;
@@ -20,50 +26,41 @@ export function TestSupportView({ out, nodes }: { out: AnalysisOutput; nodes: Ma
 
   return (
     <div className="tests">
-      <section className="panel">
+      <Panel>
         <h3><Icon name="replay" />재실행 권장 테스트 {t.existingTests.length}건</h3>
         {!t.projectHasTests ? <p className="muted">대상 프로젝트에 테스트 코드가 없어 측정할 수 없습니다.</p> : (
-          <table className="list">
-            <thead><tr><th>등급</th><th>테스트</th><th>커버 노드</th><th>우선순위</th></tr></thead>
-            <tbody>
+          <Table head={<><th>등급</th><th>테스트</th><th>커버 노드</th><th>우선순위</th></>}>
               {t.existingTests.map((e) => (
-                <tr key={e.nodeKey}><td><span className={`grade grade-${e.grade}`}>{e.grade}</span></td><td className="name">{displayName(e.nodeKey, e.name, nodes)}</td><td>{e.coveredNodes}</td><td>{e.priority.toFixed(2)}</td></tr>
+                <Row key={e.nodeKey}><td><GradeTag grade={e.grade} /></td><td className="name">{displayName(e.nodeKey, e.name, nodes)}</td><td>{e.coveredNodes}</td><td>{e.priority.toFixed(2)}</td></Row>
               ))}
-            </tbody>
-          </table>
+            </Table>
         )}
-      </section>
+      </Panel>
 
-      <section className="panel">
-        <h3><Icon name="checklist" />기능 테스트 체크리스트 {t.scenarios.length}건 <button className="btn" onClick={copy}><Icon name={copied ? 'check' : 'content_copy'} />{copied ? '복사됨' : '리뷰 요청용 복사'}</button></h3>
+      <Panel>
+        <h3><Icon name="checklist" />기능 테스트 체크리스트 {t.scenarios.length}건 <Button icon={copied ? 'check' : 'content_copy'} onClick={copy}>{copied ? '복사됨' : '리뷰 요청용 복사'}</Button></h3>
         <ul className="checklist">
           {t.scenarios.map((s, i) => (
             <li key={i}>
-              <label>
-                <input type="checkbox" checked={!!checked[i]} onChange={(e) => setChecked({ ...checked, [i]: e.target.checked })} />
+              <Checkbox checked={!!checked[i]} onChange={(v) => setChecked({ ...checked, [i]: v })}>
                 <span>{s.title}</span>
-                {s.source !== 'RULE' && <span className="type-tag">{s.source}</span>}
-              </label>
+                {s.source !== 'RULE' && <TypeTag>{s.source}</TypeTag>}
+              </Checkbox>
               <div className="muted rationale">{s.rationale}</div>
             </li>
           ))}
         </ul>
-      </section>
+      </Panel>
 
-      <section className="panel">
+      <Panel>
         <h3><Icon name="report" />커버리지 공백 {t.gaps.length}건 <span className="muted hint">테스트가 커버하지 않는 영향 노드</span></h3>
-        <table className="list">
-          <thead><tr><th>신뢰도</th><th>유형</th><th>대상</th><th>기능 · 파일</th></tr></thead>
-          <tbody>
+        <Table head={<><th>신뢰도</th><th>유형</th><th>대상</th><th>기능 · 파일</th></>}>
             {t.gaps.slice(0, gapLimit).map((g) => (
-              <tr key={g.nodeKey}><td className="conf">{g.confidence.toFixed(2)}</td><td><span className="type-tag flush">{g.nodeType}</span></td><td className="name">{displayName(g.nodeKey, g.name, nodes)}</td><td className="muted">{g.feature}</td></tr>
+              <Row key={g.nodeKey}><td className="conf">{g.confidence.toFixed(2)}</td><td><TypeTag flush>{g.nodeType}</TypeTag></td><td className="name">{displayName(g.nodeKey, g.name, nodes)}</td><td className="muted">{g.feature}</td></Row>
             ))}
-          </tbody>
-        </table>
-        {t.gaps.length > gapLimit && (
-          <div className="more"><button className="btn" onClick={() => setGapLimit(gapLimit + 50)}><Icon name="expand_more" />더 보기 ({gapLimit} / {t.gaps.length})</button></div>
-        )}
-      </section>
+          </Table>
+        <LoadMore shown={gapLimit} total={t.gaps.length} onMore={() => setGapLimit(gapLimit + 50)} />
+      </Panel>
     </div>
   );
 }

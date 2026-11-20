@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { AnalysisOutput } from './types';
 import { fmtTime, indexNodes, refLabel, repoName, shortSha } from './model';
 import { ApiError, listAnalyses, loadAnalysis, type AnalysisListItem } from './api';
 import { ImpactReport } from './components/ImpactReport';
@@ -13,8 +12,13 @@ import { HomeView } from './components/HomeView';
 import { Dropdown } from './components/Dropdown';
 import { type AnalysisTab, type Route, formatRoute, parseRoute } from './route';
 import { Icon } from './components/Icon';
+import { Banner } from './components/Feedback';
+import { RiskChip } from './components/Tags';
+import { IconButton } from './components/Button';
 import { Loading } from './components/Loading';
 import { RadialMenu } from './components/RadialMenu';
+import { TopMenu, ResultTabs } from './components/Nav';
+import type { AnalysisOutput } from './types';
 
 // 서버에 연결되지 않을 때 보여 주는 예제 데이터 (엔진 CLI 가 내보낸 JSON)
 const SAMPLES = [
@@ -141,22 +145,11 @@ export function App() {
       {/* 홈은 로고 · 비교 한 줄만 둔다. 다른 화면은 가운데 알약 메뉴 (집 = 홈) */}
       {route.view !== 'home' && (
         <header className="ptop">
-          <nav className="pnav" aria-label="주 메뉴">
-            <a className="pi pi-home tip-b" href="#/" aria-label="Code Impact Analyzer 홈" data-tip="홈">
-              <Icon name="home" className="house" />
-            </a>
-            <span className="psep" aria-hidden="true" />
-            {MAIN_TABS.map((t) => (
-              <button key={t.view} className={`pi tip-b${route.view === t.view ? ' on' : ''}`} aria-label={t.label} data-tip={t.label}
-                      aria-current={route.view === t.view ? 'page' : undefined}
-                      disabled={t.view !== 'analysis' && !serverUp}
-                      onClick={() => go(t.view === 'analysis'
-                        ? { view: 'analysis', source: lastSource, tab: 'report' }
-                        : { view: t.view })}>
-                <Icon name={t.icon} /><span className="lb">{t.label}</span>
-              </button>
-            ))}
-          </nav>
+          <TopMenu homeHref="#/" items={MAIN_TABS.map((t) => ({
+            key: t.view, label: t.label, icon: t.icon, on: route.view === t.view,
+            disabled: t.view !== 'analysis' && !serverUp,
+            onSelect: () => go(t.view === 'analysis' ? { view: 'analysis', source: lastSource, tab: 'report' } : { view: t.view }),
+          }))} />
         </header>
       )}
 
@@ -180,25 +173,20 @@ export function App() {
                 {[when, repo && `${refLabel(repo.baseRef)} → ${refLabel(repo.compareRef)}`].filter(Boolean).join(' · ')}
               </span>
             )}
-            {out?.risk && <span className={`risk-chip risk-${out.risk.level}`}>{out.risk.level} {out.risk.total.toFixed(1)}</span>}
+            {out?.risk && <RiskChip level={out.risk.level} total={out.risk.total} />}
           </div>
-          <nav className="utabs" aria-label="분석 결과 화면">
-            {ANALYSIS_TABS.map((t) => (
-              <button key={t.tab} className={`ut${tab === t.tab ? ' on' : ''}`} aria-current={tab === t.tab ? 'page' : undefined}
-                      onClick={() => go({ view: 'analysis', source, tab: t.tab })}>{t.label}</button>
-            ))}
-          </nav>
-          <label className="btn icon-btn fil tip-r" aria-label="파일 열기" data-tip="파일 열기 (엔진 CLI 결과 JSON)"><Icon name="upload_file" />
-            <input type="file" accept=".json" hidden onChange={(e) => openFile(e.target.files?.[0])} />
-          </label>
+          <ResultTabs label="분석 결과 화면" value={tab} onChange={(t) => go({ view: 'analysis', source, tab: t })}
+                      tabs={ANALYSIS_TABS.map((t) => ({ value: t.tab, label: t.label }))} />
+          <IconButton icon="upload_file" label="파일 열기" tip="파일 열기 (엔진 CLI 결과 JSON)" tipSide="right" className="fil"
+                      file={{ accept: '.json', onPick: openFile }} />
         </div>
       )}
 
       <main>
         {serverUp === false && (
-          <div className="banner muted"><Icon name="cloud_off" />분석 서버에 연결되지 않아 예제 데이터를 표시합니다.</div>
+          <Banner tone="muted" icon="cloud_off">분석 서버에 연결되지 않아 예제 데이터를 표시합니다.</Banner>
         )}
-        {error && route.view === 'analysis' && <div className="banner warn"><Icon name="error" />{error}</div>}
+        {error && route.view === 'analysis' && <Banner tone="warn" icon="error">{error}</Banner>}
         {/* 메뉴 · 탭이 바뀌면 짧게 나타난다 (styles.css 17). 분석만 바꾸면 흐린 앞 결과가 새 결과로 바뀐다 */}
         <div className="screen" key={route.view === 'analysis' ? `analysis:${tab}` : route.view}>
         {checking ? <Loading /> : route.view === 'home' ? (

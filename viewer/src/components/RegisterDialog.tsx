@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { useCallback, useEffect, useState } from 'react';
 import { ApiError, registerProject, workspaceFolders, type Project, type WorkspaceListing } from '../api';
 import { Icon } from './Icon';
+import { Button } from './Button';
+import { TextField } from './TextField';
+import { Banner, Dialog, DialogActions } from './Feedback';
 
 /**
  * 홈 위 「새 저장소 등록」 대화상자 (캔버스 검토 A-1 · A-2). 새 분석 화면으로 가지 않고 홈에서 끝낸다.
@@ -17,8 +19,6 @@ export function RegisterDialog({ onClose, onDone }: { onClose: () => void; onDon
   const [name, setName] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const box = useRef<HTMLElement>(null);
-  const id = useId();
 
   const load = useCallback(() => {
     setLoadError(null);
@@ -32,21 +32,6 @@ export function RegisterDialog({ onClose, onDone }: { onClose: () => void; onDon
       .catch((e) => { setListing(null); setLoadError(e instanceof Error ? e.message : String(e)); });
   }, []);
   useEffect(load, [load]);
-
-  // Esc = 닫기, Tab 은 대화상자 안에서만 돈다
-  useEffect(() => {
-    const prev = document.activeElement as HTMLElement | null;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') { e.preventDefault(); onClose(); }
-      if (e.key !== 'Tab' || !box.current) return;
-      const f = [...box.current.querySelectorAll<HTMLElement>('input, button:not(:disabled)')];
-      if (!f.length) return;
-      if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
-      else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
-    };
-    document.addEventListener('keydown', onKey);
-    return () => { document.removeEventListener('keydown', onKey); prev?.focus(); };
-  }, [onClose]);
 
   const target = manual ? rootPath.trim() : picked ?? '';
   const pickedName = listing?.folders.find((f) => f.path === picked)?.name;
@@ -68,12 +53,9 @@ export function RegisterDialog({ onClose, onDone }: { onClose: () => void; onDon
   const folders = listing?.folders ?? [];
   const root = listing?.root ?? '/workspace';
 
-  // 화면 전환 애니메이션(transform)이 fixed 의 기준이 되지 않도록 body 아래에 그린다
-  return createPortal(
-    <div className="dlg-dim" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <section className="dlg" role="dialog" aria-modal="true" aria-labelledby={`${id}-t`} ref={box}>
-        <h2 id={`${id}-t`}><Icon name="create_new_folder" />새 저장소 등록</h2>
-        <p className="dlg-lead">workspace 폴더에 넣어 둔 프로젝트를 고릅니다. 폴더 아래(깊이 3 이내)의 Git 저장소를 모두 찾아 함께 분석합니다.</p>
+  return (
+    <Dialog title="새 저장소 등록" icon="create_new_folder" onClose={onClose}
+            lead="workspace 폴더에 넣어 둔 프로젝트를 고릅니다. 폴더 아래(깊이 3 이내)의 Git 저장소를 모두 찾아 함께 분석합니다.">
         <form onSubmit={submit}>
           {!manual && (
             <div className="dlg-field">
@@ -118,27 +100,21 @@ export function RegisterDialog({ onClose, onDone }: { onClose: () => void; onDon
             </div>
           )}
           {manual && (
-            <label className="dlg-field">프로젝트 폴더 (서버 경로)
-              <input autoFocus className={error ? 'bad' : ''} value={rootPath} onChange={(e) => setRootPath(e.target.value)}
-                     placeholder={`${root}/my-project`} aria-invalid={!!error} />
-              <span className="dlg-hint">서버가 볼 수 있는 경로입니다. Docker 로 실행했다면 workspace 폴더 아래만 볼 수 있습니다.</span>
-            </label>
+            <TextField label="프로젝트 폴더 (서버 경로)" value={rootPath} onChange={setRootPath} autoFocus invalid={!!error}
+                       placeholder={`${root}/my-project`}
+                       hint="서버가 볼 수 있는 경로입니다. Docker 로 실행했다면 workspace 폴더 아래만 볼 수 있습니다." />
           )}
           <button type="button" className="dlg-link dlg-switch" onClick={() => { setManual(!manual); setError(null); }}>
             {manual ? '← workspace 폴더 목록에서 고르기' : '경로 직접 입력'}
           </button>
-          <label className="dlg-field">표시 이름
-            <input value={name} onChange={(e) => setName(e.target.value)}
-                   placeholder={!manual && pickedName ? `비우면 ${pickedName}` : '비우면 폴더 이름'} />
-          </label>
-          {error && <div className="dlg-err" role="alert"><Icon name="error" />{error}</div>}
-          <div className="dlg-acts">
-            <button type="button" className="btn btn-ghost" onClick={onClose}>취소</button>
-            <button type="submit" className="btn btn-primary" disabled={busy || !target}><Icon name={busy ? 'hourglass_top' : 'check'} />등록</button>
-          </div>
+          <TextField label="표시 이름" value={name} onChange={setName}
+                     placeholder={!manual && pickedName ? `비우면 ${pickedName}` : '비우면 폴더 이름'} />
+          {error && <Banner tone="warn" icon="error" className="dlg-err">{error}</Banner>}
+          <DialogActions>
+            <Button variant="outline" onClick={onClose}>취소</Button>
+            <Button type="submit" variant="primary" icon={busy ? 'hourglass_top' : 'check'} disabled={busy || !target}>등록</Button>
+          </DialogActions>
         </form>
-      </section>
-    </div>,
-    document.body,
+    </Dialog>
   );
 }

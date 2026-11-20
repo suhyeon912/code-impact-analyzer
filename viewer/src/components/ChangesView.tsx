@@ -1,8 +1,13 @@
+import { LineDelta, DiffText } from './ReportParts';
 import { useState } from 'react';
-import type { AnalysisOutput, ChangedFile } from '../types';
 import { refLabel, shortSha } from '../model';
 import { ApiError, fileDiff, type FileDiffResult } from '../api';
 import { Icon } from './Icon';
+import { Panel } from './Surface';
+import { Banner } from './Feedback';
+import { TypeTag } from './Tags';
+import { LinkButton } from './Button';
+import type { AnalysisOutput, ChangedFile } from '../types';
 
 const REASON_LABEL: Record<string, string> = {
   'line-overlap': '선언 내부 변경',
@@ -22,9 +27,6 @@ function withSha(ref: string | null | undefined, sha: string | null | undefined)
 }
 
 /** 추가 · 삭제 줄 수. 0 은 색 없이 회색. */
-function Delta({ add, del }: { add: number; del: number }) {
-  return <><span className={add ? 'plus' : 'muted'}>+{add}</span> <span className={del ? 'minus' : 'muted'}>−{del}</span></>;
-}
 
 export function ChangesView({ out, analysisId, onFocus }: {
   out: AnalysisOutput; analysisId?: number; onFocus?: (nodeKey: string) => void;
@@ -39,20 +41,20 @@ export function ChangesView({ out, analysisId, onFocus }: {
 
   return (
     <div>
-      <section className="panel">
+      <Panel>
         {c.repositories.map((r) => (
           <p key={r.name}><strong>{r.name}</strong> <span className="muted">{withSha(r.baseRef, r.baseSha)} → {withSha(r.compareRef, r.compareSha)} · 공통 조상 기준 비교</span></p>
         ))}
-        <p>변경 파일 {c.files.length}건 · <Delta add={added} del={deleted} /> · 변경 심볼 {c.symbols.length}개</p>
-      </section>
+        <p>변경 파일 {c.files.length}건 · <LineDelta add={added} del={deleted} /> · 변경 심볼 {c.symbols.length}개</p>
+      </Panel>
       {c.files.map((f) => {
         const symbols = c.symbols.filter((s) => s.filePath === f.path);
         return (
           <section key={f.path} className="panel">
             <h3>
               {f.path.substring(f.path.lastIndexOf('/') + 1)}
-              <Delta add={f.addedLines.length} del={f.deletedLines.length} />
-              <span className="type-tag">{f.changeType}</span>
+              <LineDelta add={f.addedLines.length} del={f.deletedLines.length} />
+              <TypeTag>{f.changeType}</TypeTag>
             </h3>
             <p className="muted path">{f.path}</p>
             {symbols.length === 0 ? (
@@ -64,9 +66,9 @@ export function ChangesView({ out, analysisId, onFocus }: {
                   return (
                     <li key={s.nodeKey ?? s.name}>
                       <span className="sym-name"><i className="sym-dot" aria-hidden="true" />{s.name}</span>
-                      <span className="type-tag">{s.nodeType}</span>
+                      <TypeTag>{s.nodeType}</TypeTag>
                       <span className="muted">{REASON_LABEL[s.reason] ?? s.reason} · {s.changedLines}줄</span>
-                      {canFocus && <button className="link inline sym-link" onClick={() => onFocus!(s.nodeKey!)}><Icon name="account_tree" />영향 경로</button>}
+                      {canFocus && <LinkButton inline className="sym-link" icon="account_tree" onClick={() => onFocus!(s.nodeKey!)}>영향 경로</LinkButton>}
                     </li>
                   );
                 })}
@@ -105,17 +107,15 @@ function DiffToggle({ file, analysisId }: { file: ChangedFile; analysisId?: numb
 
   return (
     <div className="diff-box">
-      <button className="link inline" onClick={toggle}><Icon name={open ? 'expand_less' : 'difference'} />{open ? 'diff 닫기' : 'diff 보기'}</button>
+      <LinkButton inline icon={open ? 'expand_less' : 'difference'} onClick={toggle}>{open ? 'diff 닫기' : 'diff 보기'}</LinkButton>
       {open && (loading ? <p className="muted">불러오는 중…</p>
-        : error ? <div className="banner warn">{error}</div>
+        : error ? <Banner tone="warn">{error}</Banner>
         : diff && (
           <>
             {diff.worktree && <p className="muted hint">작업 트리 비교 — 현재 작업 트리 기준이라 분석 뒤에 고친 내용이 섞일 수 있습니다.</p>}
             {diff.text.trim() === ''
               ? <p className="muted">줄 내용 차이가 없습니다 (줄바꿈·권한만 바뀐 경우).</p>
-              : <pre className="diff">{diff.text.split('\n').map((line, i) => (
-                  <span key={i} className={diffClass(line)}>{line}{'\n'}</span>
-                ))}</pre>}
+              : <DiffText text={diff.text} />}
             {diff.truncated && <p className="muted hint">파일이 커서 앞부분만 표시합니다.</p>}
           </>
         ))}
@@ -123,10 +123,3 @@ function DiffToggle({ file, analysisId }: { file: ChangedFile; analysisId?: numb
   );
 }
 
-function diffClass(line: string) {
-  if (line.startsWith('+++') || line.startsWith('---') || line.startsWith('diff ') || line.startsWith('index ')) return 'd-meta';
-  if (line.startsWith('@@')) return 'd-hunk';
-  if (line.startsWith('+')) return 'd-add';
-  if (line.startsWith('-')) return 'd-del';
-  return '';
-}

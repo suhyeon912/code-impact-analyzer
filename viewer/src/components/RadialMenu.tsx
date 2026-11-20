@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Icon } from './Icon';
+import { IconButton } from './Button';
 
 export type RadialItem = { key: string; label: string; icon: string; on?: boolean; disabled?: boolean; onSelect: () => void };
 
@@ -148,7 +149,7 @@ export function RadialMenu({ items, hintEnabled }: { items: RadialItem[]; hintEn
       {hint && (
         <div className="rm-hint" role="status">
           <Icon name="mouse" /><span><b>우클릭</b>하면 어디서든 메뉴가 열려요 · 브라우저 메뉴는 Shift+우클릭</span>
-          <button className="btn icon-btn" aria-label="안내 닫기" onClick={dismissHint}><Icon name="close" /></button>
+          <IconButton icon="close" label="안내 닫기" tip={false} onClick={dismissHint} />
         </div>
       )}
       {at && (
@@ -166,7 +167,7 @@ export function RadialMenu({ items, hintEnabled }: { items: RadialItem[]; hintEn
               return (
                 <div key={it.key} className="rm-slot" style={{ '--tx': `${tx}px`, '--ty': `${ty}px`, '--i': i } as CSSProperties}>
                   <button ref={(b) => { btns.current[i] = b; }} role="menuitem" type="button"
-                          className={`rm-it${left ? ' l' : ''} k-${it.key}`} disabled={it.disabled}
+                          className={`rm-it${left ? ' l' : ''} k-${it.key}${it.on && it.key !== 'home' ? ' on' : ''}`} disabled={it.disabled}
                           aria-current={it.on ? 'page' : undefined}
                           onClick={() => { it.onSelect(); close(); }}
                           onKeyDown={(e) => {

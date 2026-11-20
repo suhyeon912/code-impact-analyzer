@@ -1,8 +1,11 @@
+import { RefCard, BackPill, FileLocation, PanelNote, MetricGrid, UnfoldButton, PathStep as PathStepRow } from '../components/GraphPanel';
 import { useState } from 'react';
-import type { GraphEdge, GraphNode, Impacted } from '../types';
 import { KIND_LABEL, LAYER_LABEL, displayName, type Layer } from '../model';
 import { Icon } from '../components/Icon';
+import { KindTag, TypeTag } from '../components/Tags';
+import { Button, IconButton, LinkButton } from '../components/Button';
 import { biggestDrop, foldSteps, foldSummary, type PathStep } from './path';
+import type { GraphEdge, GraphNode, Impacted } from '../types';
 
 const DIR_ICON = { down: 'south', up: 'north', cpl: 'sync_alt' } as const;
 const DIR_TIP = { down: '호출을 따라 (앞 노드가 부름)', up: '부르는 쪽으로 (앞 노드를 부름)', cpl: '데이터 결합 (호출 없이 같은 테이블)' } as const;
@@ -43,11 +46,6 @@ export function Inspector({
   const name = displayName(nodeKey, target?.name ?? node?.name ?? nodeKey, nodes);
   const type = target?.nodeType ?? node?.type ?? '';
   const lines = node?.startLine ? ` : ${node.startLine}${node.endLine && node.endLine !== node.startLine ? `–${node.endLine}` : ''}` : '';
-  const loc = node?.filePath ? `${node.filePath}${lines}` : undefined;
-  // 보이는 위치 : 끝 폴더 하나 + 파일 · 줄. 칸이 좁으면 폴더 쪽만 줄여 파일 이름 · 줄 번호는 늘 보인다 (전체 경로는 말풍선 · 복사 단추)
-  const parts = node?.filePath?.split('/') ?? [];
-  const locDir = parts.length > 1 ? `${parts.length > 2 ? '…/' : ''}${parts[parts.length - 2]}/` : '';
-  const locFile = `${parts[parts.length - 1] ?? ''}${lines}`;
   const drop = biggestDrop(steps);
   const shown = unfold ? steps.map((step) => ({ step })) : foldSteps(steps);
 
@@ -64,11 +62,8 @@ export function Inspector({
         const ok = inGraph(k);
         return (
           <li key={k}>
-            <button className="gx-ref" disabled={!ok} onClick={() => onJump(k)} title={ok ? '그 노드로 이동' : '지금 그래프에 없는 노드 (영향 대상 아님)'}>
-              <b>{displayName(k, n?.name ?? k, nodes)}</b>
-              <small>{n?.filePath ? `${n.filePath.substring(n.filePath.lastIndexOf('/') + 1)}${n.startLine ? ` : ${n.startLine}` : ''}` : n?.type}</small>
-              {ok && <Icon name="chevron_right" />}
-            </button>
+            <RefCard disabled={!ok} onClick={() => onJump(k)} name={displayName(k, n?.name ?? k, nodes)}
+                     sub={n?.filePath ? `${n.filePath.substring(n.filePath.lastIndexOf('/') + 1)}${n.startLine ? ` : ${n.startLine}` : ''}` : n?.type} />
           </li>
         );
       })}
@@ -77,53 +72,35 @@ export function Inspector({
   );
 
   const stepRow = (s: PathStep) => (
-    <li key={s.key + s.no} className={`gx-step${s.dir === 'cpl' ? ' cpl' : ''}${s.key === nodeKey ? ' me' : ''}`}
-        onMouseEnter={() => onStepHover(s.key)} onMouseLeave={() => onStepHover(null)}>
-      <em className={`gx-no${s.dir === 'cpl' ? ' co' : ''}`}>{s.no}</em>
-      <div>
-        <div className={`gx-rel${s.dir === 'cpl' ? ' co' : ''}`}>
-          {s.dir && <span className="gx-dir" title={DIR_TIP[s.dir]}><Icon name={DIR_ICON[s.dir]} /></span>}{s.text}
-        </div>
-        <div className="gx-sn">{s.changed && <Icon name="star" className="star-icon" />}{dots(s.name)}</div>
-      </div>
-      <span className={`gx-cf${s === drop ? ' drop' : ''}`}>{s === drop && s.ratio !== undefined && <i>×{s.ratio.toFixed(2)}</i>}{s.conf.toFixed(2)}</span>
-    </li>
+    <PathStepRow key={s.key + s.no} no={s.no} conf={s.conf} coupled={s.dir === 'cpl'} me={s.key === nodeKey}
+              drop={s === drop ? s.ratio : undefined}
+              onEnter={() => onStepHover(s.key)} onLeave={() => onStepHover(null)}
+              rel={<>{s.dir && <span className="gx-dir" title={DIR_TIP[s.dir]}><Icon name={DIR_ICON[s.dir]} /></span>}{s.text}</>}
+              name={<>{s.changed && <Icon name="star" className="star-icon" />}{dots(s.name)}</>} />
   );
 
   return (
     <aside className="gx-ins" aria-label="노드 상세">
       <div className="gx-ihead">
         {canBack && (
-          <button className="gx-back" onClick={onBack} title="앞 노드로 (브라우저 뒤로 가기와 같음)">
-            <Icon name="chevron_left" />{canBack}
-          </button>
+          <BackPill onClick={onBack}>{canBack}</BackPill>
         )}
         <div className="gx-ih">
-          {target ? <span className={`kind-tag kind-${target.kind}`}>{KIND_LABEL[target.kind]}</span> : <span className="type-tag">경로 위 노드</span>}
+          {target ? <KindTag kind={target.kind} /> : <TypeTag>경로 위 노드</TypeTag>}
           <span className="muted">{type} · {LAYER_LABEL[layer]} 계층</span>
-          <button className="btn icon-btn gx-x tip-r" onClick={onClose} aria-label="상세 닫기" data-tip="닫기 (Esc)"><Icon name="close" /></button>
+          <IconButton icon="close" label="상세 닫기" tip="닫기 (Esc)" tipSide="right" className="gx-x" onClick={onClose} />
         </div>
         <h3 className="gx-name">{dots(name)}</h3>
-        {loc && (
-          <div className="gx-loc">
-            <Icon name="description" /><span className="gx-locp" title={loc}><span className="d">{locDir}</span><span className="f">{locFile}</span></span>
-            <button className="btn icon-btn" aria-label="경로 복사" data-tip="경로 복사" onClick={() => navigator.clipboard?.writeText(loc)}><Icon name="content_copy" /></button>
-          </div>
-        )}
+        {node?.filePath && <FileLocation path={node.filePath} lines={lines} />}
         {hidden && (
-          <div className="gx-note"><Icon name="filter_alt_off" /><span>지금 필터에서 숨겨진 노드입니다. <button className="link" onClick={onPin}>그래프에 잠시 표시</button></span></div>
+          <PanelNote icon="filter_alt_off">지금 필터에서 숨겨진 노드입니다. <LinkButton onClick={onPin}>그래프에 잠시 표시</LinkButton></PanelNote>
         )}
         {target && (
           <>
-            <div className="gx-met">
-              <div>신뢰도<b>{target.confidence.toFixed(2)}</b></div>
-              <div>변경에서<b>{Math.max(0, steps.length - 1)}단계</b></div>
-              <div>이어지는 영향<b>{onward}</b></div>
-            </div>
-            <p className="gx-why"><Icon name="info" />
-              <span>변경(1.00)에서 단계마다 연결 가중치를 곱한 값{drop?.ratio !== undefined && <>. 가장 크게 준 곳 : <b>{drop.no} {drop.dir === 'cpl' ? '데이터 결합' : drop.text} ×{drop.ratio.toFixed(2)}</b></>}
-                {steps.length > 0 && target.confidence > steps[steps.length - 1].conf + 0.005 && <>. 다른 경로와 합쳐 더 높아짐</>}</span>
-            </p>
+            <MetricGrid items={[['신뢰도', target.confidence.toFixed(2)], ['변경에서', `${Math.max(0, steps.length - 1)}단계`], ['이어지는 영향', onward]]} />
+            <PanelNote className="gx-why" icon="info">변경(1.00)에서 단계마다 연결 가중치를 곱한 값{drop?.ratio !== undefined && <>. 가장 크게 준 곳 : <b>{drop.no} {drop.dir === 'cpl' ? '데이터 결합' : drop.text} ×{drop.ratio.toFixed(2)}</b></>}
+                {steps.length > 0 && target.confidence > steps[steps.length - 1].conf + 0.005 && <>. 다른 경로와 합쳐 더 높아짐</>}
+            </PanelNote>
           </>
         )}
       </div>
@@ -134,15 +111,10 @@ export function Inspector({
             <h4>왜 영향을 받나<small>변경 → 이 노드 · 번호 = 그래프</small></h4>
             <ol className="gx-steps">
               {shown.map((x) => ('step' in x ? stepRow(x.step) : (
-                <li key={`f${x.fold[0].no}`} className="gx-step fold">
-                  {/* 동그라미 하나에는 숫자 하나만 : 접힌 구간은 점 세 개로 두고 번호 범위는 펼치기 단추에 적는다 */}
-                  <em className="gx-no" aria-hidden="true"><Icon name="more_vert" /></em>
-                  <div>
-                    <div className="gx-rel">{x.fold[0].dir && x.fold[0].dir !== 'cpl' && <span className="gx-dir"><Icon name={DIR_ICON[x.fold[0].dir]} /></span>}{foldSummary(x.fold)}</div>
-                    <button className="gx-unfold" onClick={() => setUnfold(true)}>{x.fold[0].no}–{x.fold[x.fold.length - 1].no}번 · {x.fold.length}단계 펼치기<Icon name="expand_more" /></button>
-                  </div>
-                  <span className="gx-cf">{x.fold[x.fold.length - 1].conf.toFixed(2)}</span>
-                </li>
+                // 동그라미 하나에는 숫자 하나만 : 접힌 구간은 점 세 개로 두고 번호 범위는 펼치기 단추에 적는다
+                <PathStepRow key={`f${x.fold[0].no}`} fold conf={x.fold[x.fold.length - 1].conf}
+                          rel={<>{x.fold[0].dir && x.fold[0].dir !== 'cpl' && <span className="gx-dir"><Icon name={DIR_ICON[x.fold[0].dir]} /></span>}{foldSummary(x.fold)}</>}
+                          name={<UnfoldButton onClick={() => setUnfold(true)}>{x.fold[0].no}–{x.fold[x.fold.length - 1].no}번 · {x.fold.length}단계 펼치기</UnfoldButton>} />
               )))}
             </ol>
             <p className="gx-legend"><Icon name="south" /> 호출을 따라 (앞 노드가 부름) · <Icon name="north" /> 부르는 쪽으로 (앞 노드를 부름) · 그래프 화살표 = 영향이 번지는 쪽</p>
@@ -158,8 +130,8 @@ export function Inspector({
       </div>
 
       <div className="gx-acts">
-        <button className="btn btn-ghost" onClick={onFocusPath}><Icon name="center_focus_strong" />이 노드를 지나는 경로만</button>
-        {target && <button className="link" onClick={onReport}><Icon name="summarize" />영향 보고에서 보기</button>}
+        <Button variant="ghost" icon="center_focus_strong" onClick={onFocusPath}>이 노드를 지나는 경로만</Button>
+        {target && <LinkButton icon="summarize" onClick={onReport}>영향 보고에서 보기</LinkButton>}
       </div>
     </aside>
   );

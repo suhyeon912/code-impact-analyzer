@@ -1,15 +1,21 @@
+import { SearchResults, SearchHit, NodeChip, ResizeGrip } from './GraphPanel';
+import { GroupNodeData, nodeTypes, LaneOverlay, ImpactNodeData } from './GraphNodes';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { KIND_LABEL, LAYERS, LAYER_LABEL, displayName, isCouplingRelation, layerOf, limitCoupled, type Layer } from '../model';
+import { Icon } from './Icon';
+import { KindTag } from './Tags';
+import { Checkbox, Slider } from './Choice';
+import { Button, IconButton, LinkButton } from './Button';
+import { SearchField } from './SearchField';
+import { Dropdown } from './Dropdown';
+import { Inspector } from '../graph/Inspector';
+import { couplingOf, edgeIndex, explainPath, pathEdges as edgesFromPaths } from '../graph/path';
 import {
   Background, Controls, MarkerType, MiniMap, ReactFlow, useStore,
   type Edge, type Node, type NodeProps, type ReactFlowInstance, Handle, Position,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import type { AnalysisOutput, GraphNode, Impacted, Kind } from '../types';
-import { KIND_LABEL, LAYERS, LAYER_LABEL, displayName, isCouplingRelation, layerOf, limitCoupled, type Layer } from '../model';
-import { Icon } from './Icon';
-import { Dropdown } from './Dropdown';
-import { Inspector } from '../graph/Inspector';
-import { couplingOf, edgeIndex, explainPath, pathEdges as edgesFromPaths } from '../graph/path';
 
 /** 데이터 결합 선 · 라벨 색 : styles.css 의 --coupled (색 역할 2) */
 const COUPLED = '#c4501c';
@@ -31,70 +37,12 @@ const INS_W = { min: 280, max: 480, def: 320 };
 const DEFAULTS = { minConf: 0.15, topN: 0 };
 const ALL_KINDS: Record<Kind, boolean> = { CHANGED: true, CODE_IMPACT: true, DATA_COUPLED: true, DATA_FOOTPRINT: true };
 
-type ImpactNodeData = {
-  cls: string; name: string; type: string; kind?: Kind; conf?: number; full: string;
-  step?: string; coupled?: boolean; state: string;
-};
-type GroupNodeData = { count: number; mix: [Kind, number][]; maxConf: number; links: number; layer: Layer; state: string };
-
-function ImpactNode({ data }: NodeProps<Node<ImpactNodeData>>) {
-  return (
-    <div className={`gnode ${data.kind ? `fk-${data.kind}` : 'fk-PATH'} ${data.state}`} title={data.full}>
-      <Handle type="target" position={Position.Top} />
-      {data.step && <em className={`gx-no${data.coupled ? ' co' : ''}${data.step.length > 2 ? ' wide' : ''}`}>{data.step}</em>}
-      <span className="gnode-cls">{data.cls}</span>
-      <b className="gnode-name">{data.kind === 'CHANGED' && <Icon name="star" className="star-icon" />}{data.name}</b>
-      <span className="gnode-meta"><span>{data.type}</span>{data.conf !== undefined && <span>{data.conf.toFixed(2)}</span>}</span>
-      <Handle type="source" position={Position.Bottom} />
-      {/* 같은 계층끼리 이어지는 선은 옆면으로 (위·아래로 그리면 고리 모양이 된다) */}
-      <Handle type="source" id="sr" position={Position.Right} className="side-handle" />
-      <Handle type="source" id="sl" position={Position.Left} className="side-handle" />
-      <Handle type="target" id="tl" position={Position.Left} className="side-handle" />
-      <Handle type="target" id="tr" position={Position.Right} className="side-handle" />
-      {/* 영향은 아래 계층에서 위 계층(부르는 쪽)으로도 번진다 : 그 선은 위면에서 나가 위 노드의 아래면으로 */}
-      <Handle type="source" id="st" position={Position.Top} className="side-handle" />
-      <Handle type="target" id="tb" position={Position.Bottom} className="side-handle" />
-    </div>
-  );
-}
-
-function GroupNode({ data }: NodeProps<Node<GroupNodeData>>) {
-  const total = data.mix.reduce((a, [, n]) => a + n, 0) || 1;
-  return (
-    <div className={`gnode ggroup ${data.state}`} title={`${LAYER_LABEL[data.layer]} 계층에서 접힌 노드 ${data.count}개 · 누르면 펼침`}>
-      <Handle type="target" position={Position.Top} />
-      {data.links > 0 && <span className="ggroup-links">선 {data.links}</span>}
-      <b>외 {data.count}개</b>
-      <span className="ggroup-mix">{data.mix.map(([k, n]) => <i key={k} className={`mix-${k}`} style={{ flex: n / total }} />)}</span>
-      <small>최고 {data.maxConf.toFixed(2)} · 펼치기</small>
-      <Handle type="source" position={Position.Bottom} />
-      <Handle type="source" id="st" position={Position.Top} className="side-handle" />
-      <Handle type="target" id="tb" position={Position.Bottom} className="side-handle" />
-    </div>
-  );
-}
-
-const nodeTypes = { impact: ImpactNode, group: GroupNode };
 
 /** 이름 두 줄 : 1줄 클래스(또는 HTTP 메서드) · 2줄 메서드(또는 경로) */
 function splitName(label: string, type: string): [string, string] {
   if (type === 'API') { const i = label.indexOf(' '); return i > 0 ? [label.slice(0, i), label.slice(i + 1)] : ['', label]; }
   const i = label.lastIndexOf('.');
   return i > 0 && type !== 'TABLE' && type !== 'SQL' ? [label.slice(0, i), label.slice(i + 1)] : ['', label];
-}
-
-/** 계층 이름은 그래프를 옆으로 옮겨도 왼쪽에 붙어 있다 (세로 위치 · 배율만 따라감) */
-function LaneOverlay({ rows }: { rows: { layer: Layer; y: number; count: number; total: number }[] }) {
-  const [, ty, zoom] = useStore((s) => s.transform);
-  return (
-    <div className={`gx-lanes${zoom < LOD_ZOOM ? ' compact' : ''}`} aria-hidden="true">
-      {rows.map((r) => (
-        <div key={r.layer} className="gx-lane" style={{ top: ty + r.y * zoom, height: NODE_H * zoom }}>
-          {LAYER_LABEL[r.layer]}<small>{r.count === r.total ? `${r.count}개` : `${r.count} / ${r.total}`}</small>
-        </div>
-      ))}
-    </div>
-  );
 }
 
 /** 배율이 LOD_ZOOM 아래로 내려가면 알린다 (글자 없는 막대로 그리기) */
@@ -557,74 +505,60 @@ export function GraphView({ out, nodes, focus, onFocus, selected, onSelect, onNa
       {railOpen ? (
         <aside className="gx-rail" aria-label="그래프 필터">
           <div className="gx-search">
-            <div className="gx-srch">
-              <Icon name="search" />
-              <input ref={searchBox} value={query} placeholder="노드 검색" aria-label="노드 검색"
-                     onChange={(e) => { setQuery(e.target.value); setSearchOpen(true); setSearchActive(0); }}
-                     onFocus={() => setSearchOpen(true)} onBlur={() => setTimeout(() => setSearchOpen(false), 120)}
-                     onKeyDown={(e) => {
-                       if (e.key === 'ArrowDown') { e.preventDefault(); setSearchActive((i) => Math.min(results.length - 1, i + 1)); }
-                       else if (e.key === 'ArrowUp') { e.preventDefault(); setSearchActive((i) => Math.max(0, i - 1)); }
-                       else if (e.key === 'Enter' && results[searchActive]) pickResult(results[searchActive].key);
-                       else if (e.key === 'Escape') { setQuery(''); (e.target as HTMLInputElement).blur(); }
-                     }} />
-              <kbd>/</kbd>
-            </div>
+            <SearchField ref={searchBox} value={query} placeholder="노드 검색" label="노드 검색" shortcut="/"
+                         onChange={(v) => { setQuery(v); setSearchOpen(true); setSearchActive(0); }}
+                         onFocus={() => setSearchOpen(true)} onBlur={() => setTimeout(() => setSearchOpen(false), 120)}
+                         onKeyDown={(e) => {
+                           if (e.key === 'ArrowDown') { e.preventDefault(); setSearchActive((i) => Math.min(results.length - 1, i + 1)); }
+                           else if (e.key === 'ArrowUp') { e.preventDefault(); setSearchActive((i) => Math.max(0, i - 1)); }
+                           else if (e.key === 'Enter' && results[searchActive]) pickResult(results[searchActive].key);
+                         }} />
             {searchOpen && query.trim() && (
-              <div className="gx-results" role="listbox" aria-label="검색 결과">
+              <SearchResults label="검색 결과">
                 {results.length === 0 ? <p className="muted">「{query}」 와 맞는 노드 없음</p> : results.map((r, i) => (
-                  <div key={r.key}>
-                    {(i === 0 || results[i - 1].layer !== r.layer) && <h6>{LAYER_LABEL[r.layer]}</h6>}
-                    <button role="option" aria-selected={i === searchActive} className={`gx-hit${i === searchActive ? ' on' : ''}${isHidden(r.key) ? ' off' : ''}`}
-                            onMouseDown={(e) => { e.preventDefault(); pickResult(r.key); }} onMouseEnter={() => setSearchActive(i)}>
-                      <span className="gx-hn">{r.name}</span>
-                      {isHidden(r.key) && <span className="gx-out">필터 밖</span>}
-                      {r.kind && <span className={`kind-tag kind-${r.kind}`}>{KIND_LABEL[r.kind]}</span>}
-                      <span className="gx-hc">{r.conf.toFixed(2)}</span>
-                    </button>
-                  </div>
+                  <SearchHit key={r.key} name={r.name} kind={r.kind} conf={r.conf} active={i === searchActive} hidden={isHidden(r.key)}
+                             group={i === 0 || results[i - 1].layer !== r.layer ? LAYER_LABEL[r.layer] : undefined}
+                             onPick={() => pickResult(r.key)} onHover={() => setSearchActive(i)} />
                 ))}
-              </div>
+              </SearchResults>
             )}
           </div>
           <div className="gx-stat">노드 <b>{layout.count}</b> 보임{layout.isolatedHidden > 0 && !showIsolated && <> · {layout.isolatedHidden} 숨김 <span>(연결 없는 노드)</span></>}</div>
 
           <div className="gx-rh">
             <span><Icon name="filter_list" />필터{applied > 0 && <span className="gx-applied">{applied} 적용</span>}</span>
-            <span>{applied > 0 && <button className="link" onClick={reset}>초기화</button>}
-              <button className="btn icon-btn tip-r" aria-label="필터 칸 접기" data-tip="필터 칸 접기" onClick={() => setRailOpen(false)}><Icon name="left_panel_close" /></button></span>
+            <span>{applied > 0 && <LinkButton onClick={reset}>초기화</LinkButton>}
+              <IconButton icon="left_panel_close" label="필터 칸 접기" tipSide="right" onClick={() => setRailOpen(false)} /></span>
           </div>
           <div className={`gx-fg${Object.values(kinds).some((v) => !v) ? ' changed' : ''}`}>
             <h5>영향 종류</h5>
-            <label className="gx-fo"><input type="checkbox" checked disabled /><Icon name="star" className="star-icon" />변경{count('CHANGED')}</label>
+            <Checkbox className="gx-fo" checked disabled><Icon name="star" className="star-icon" />변경{count('CHANGED')}</Checkbox>
             {(['CODE_IMPACT', 'DATA_COUPLED', 'DATA_FOOTPRINT'] as Kind[]).map((k) => (
-              <label key={k} className="gx-fo">
-                <input type="checkbox" checked={kinds[k]} onChange={(e) => setKinds({ ...kinds, [k]: e.target.checked })} />
-                <span className={`kind-tag kind-${k}`}>{KIND_LABEL[k]}</span>{count(k)}
-              </label>
+              <Checkbox key={k} className="gx-fo" checked={kinds[k]} onChange={(v) => setKinds({ ...kinds, [k]: v })}>
+                <KindTag kind={k} />{count(k)}
+              </Checkbox>
             ))}
           </div>
           <div className={`gx-fg${hiddenLayers.size ? ' changed' : ''}`}>
             <h5>계층</h5>
             {LAYERS.filter((l) => totals.layer[l]).map((l) => (
-              <label key={l} className="gx-fo">
-                <input type="checkbox" checked={!hiddenLayers.has(l)} onChange={() => toggleLayer(l)} />{LAYER_LABEL[l]}
+              <Checkbox key={l} className="gx-fo" checked={!hiddenLayers.has(l)} onChange={() => toggleLayer(l)}>{LAYER_LABEL[l]}
                 <span className="c">{totals.layer[l]}</span>
-              </label>
+              </Checkbox>
             ))}
           </div>
           <div className={`gx-fg${minConf !== DEFAULTS.minConf ? ' changed' : ''}`}>
             <h5>최소 신뢰도</h5>
-            <label className="gx-rng"><input type="range" min={0.15} max={1} step={0.05} value={minConf} aria-label="최소 신뢰도" onChange={(e) => setMinConf(Number(e.target.value))} /><b>{minConf.toFixed(2)}</b></label>
+            <label className="gx-rng"><Slider min={0.15} max={1} step={0.05} value={minConf} label="최소 신뢰도" onChange={setMinConf} /><b>{minConf.toFixed(2)}</b></label>
           </div>
           <div className={`gx-fg${topN !== DEFAULTS.topN ? ' changed' : ''}`}>
             <h5>데이터 결합 범위</h5>
             <Dropdown label="데이터 결합 범위" value={topN} onChange={setTopN} className="grow"
                       options={[{ value: 0, label: '데이터 결합 전체' }, ...[1, 3, 5, 10].map((n) => ({ value: n, label: `공유 SQL 상위 ${n}개` }))]} />
           </div>
-          <label className={`gx-fo${showIsolated ? ' changed' : ''}`}>
-            <input type="checkbox" checked={showIsolated} onChange={(e) => setShowIsolated(e.target.checked)} />연결 없는 노드<span className="c">{layout.isolatedHidden}</span>
-          </label>
+          <Checkbox className={`gx-fo${showIsolated ? ' changed' : ''}`} checked={showIsolated} onChange={setShowIsolated}>
+            연결 없는 노드<span className="c">{layout.isolatedHidden}</span>
+          </Checkbox>
           <div className="gx-legend-box">
             <span><Icon name="star" className="star-icon" />변경 (굵은 검정 테두리)</span>
             <span><i className="solid" />코드 관계</span>
@@ -635,10 +569,9 @@ export function GraphView({ out, nodes, focus, onFocus, selected, onSelect, onNa
         </aside>
       ) : (
         <aside className="gx-strip" aria-label="그래프 필터 (접힘)">
-          <button className="btn icon-btn" aria-label="필터 칸 펼치기" data-tip="필터" onClick={() => setRailOpen(true)}>
-            <Icon name="filter_list" />{applied > 0 && <em>{applied}</em>}
-          </button>
-          <button className="btn icon-btn" aria-label="노드 검색" data-tip="검색 (/)" onClick={() => { setRailOpen(true); setTimeout(() => searchBox.current?.focus(), 0); }}><Icon name="search" /></button>
+          <IconButton icon="filter_list" label="필터 칸 펼치기" tip="필터" onClick={() => setRailOpen(true)}
+                      badge={applied > 0 && <em>{applied}</em>} />
+          <IconButton icon="search" label="노드 검색" tip="검색 (/)" onClick={() => { setRailOpen(true); setTimeout(() => searchBox.current?.focus(), 0); }} />
         </aside>
       )}
 
@@ -650,9 +583,9 @@ export function GraphView({ out, nodes, focus, onFocus, selected, onSelect, onNa
           <div className="gx-empty">
             <Icon name="filter_alt_off" />
             {noImpact ? (
-              <><b>이 변경이 닿은 다른 코드가 없습니다</b><button className="btn btn-ghost" onClick={() => onNavigate('changes')}>변경사항 보기</button></>
+              <><b>이 변경이 닿은 다른 코드가 없습니다</b><Button variant="ghost" onClick={() => onNavigate('changes')}>변경사항 보기</Button></>
             ) : (
-              <><b>지금 필터로 보이는 노드가 없습니다</b><span>영향 노드 {impacted.size}개가 모두 걸러졌습니다</span><button className="btn btn-ghost" onClick={reset}>필터 초기화</button></>
+              <><b>지금 필터로 보이는 노드가 없습니다</b><span>영향 노드 {impacted.size}개가 모두 걸러졌습니다</span><Button variant="ghost" onClick={reset}>필터 초기화</Button></>
             )}
           </div>
         ) : (
@@ -671,7 +604,7 @@ export function GraphView({ out, nodes, focus, onFocus, selected, onSelect, onNa
             onPaneClick={() => { if (selected) select(null); }} /* 빈 곳 = 선택 해제 (강조 · 번호 · 상세 패널을 함께 닫는다) */
           >
             <Background gap={24} color="#e8e8e8" />
-            <LaneOverlay rows={layout.rows} />
+            <LaneOverlay rows={layout.rows} nodeH={NODE_H} lodZoom={LOD_ZOOM} />
             <LodWatch onChange={setLod} />
             <Controls showInteractive={false} onFitView={fit} fitViewOptions={{ padding: 0.1 }} />
             {big && <MiniMap pannable zoomable className="gx-minimap" nodeStrokeWidth={2}
@@ -681,22 +614,19 @@ export function GraphView({ out, nodes, focus, onFocus, selected, onSelect, onNa
 
         <div className="gx-chips">
           {focus && (
-            <span className="gx-chip"><Icon name="center_focus_strong" /><b>{focusNode}</b> 을(를) 지나는 경로만
-              <button aria-label="전체 보기" data-tip="전체 보기" onClick={() => onFocus(null)}><Icon name="close" /></button></span>
+            <NodeChip icon="center_focus_strong" closeLabel="전체 보기" onClose={() => onFocus(null)}><b>{focusNode}</b> 을(를) 지나는 경로만</NodeChip>
           )}
           {active && selTarget && (
-            <span className="gx-chip"><Icon name="route" />{nameOf(selected!).split('.').pop()} 까지의 경로 강조
-              <button aria-label="강조 끄기" data-tip="강조 끄기 (Esc)" onClick={() => setHighlight(false)}><Icon name="close" /></button></span>
+            <NodeChip icon="route" closeLabel="강조 끄기" closeTip="강조 끄기 (Esc)" onClose={() => setHighlight(false)}>{nameOf(selected!).split('.').pop()} 까지의 경로 강조</NodeChip>
           )}
           {pinned && (
-            <span className="gx-chip pin"><Icon name="visibility" />필터 밖 1개 잠시 표시
-              <button aria-label="필터 밖 노드 숨기기" data-tip="숨기기" onClick={() => setPinned(null)}><Icon name="close" /></button></span>
+            <NodeChip pin icon="visibility" closeLabel="필터 밖 노드 숨기기" closeTip="숨기기" onClose={() => setPinned(null)}>필터 밖 1개 잠시 표시</NodeChip>
           )}
         </div>
         {layout.count > MAX_READABLE && (
           <div className="gx-many"><Icon name="visibility" />노드 {layout.count}개 — 한 화면에서 읽기 어렵습니다
-            <button className="btn btn-ghost" onClick={() => setMinConf(0.5)}>신뢰도 0.5 이상만</button>
-            <button className="btn btn-ghost" onClick={() => setTopN(5)}>데이터 결합 상위 5</button>
+            <Button variant="ghost" onClick={() => setMinConf(0.5)}>신뢰도 0.5 이상만</Button>
+            <Button variant="ghost" onClick={() => setTopN(5)}>데이터 결합 상위 5</Button>
           </div>
         )}
         {!(noImpact || allFiltered) && <span className="gx-hint"><Icon name="touch_app" />{selected ? '다른 노드를 누르면 상세가 바뀜 · 빈 곳 = 선택 해제' : '노드를 누르면 경로 강조 + 상세 · 두 번 = 경로만'}</span>}
@@ -705,7 +635,7 @@ export function GraphView({ out, nodes, focus, onFocus, selected, onSelect, onNa
       {/* ── 상세 ── */}
       {selected && (
         <div className="gx-side">
-          <span className="gx-grip" role="separator" aria-orientation="vertical" aria-label="상세 폭 조절" onPointerDown={startResize} title="끌어서 상세 폭 조절 (280–480)" />
+          <ResizeGrip label="상세 폭 조절" title="끌어서 상세 폭 조절 (280–480)" onPointerDown={startResize} />
           <Inspector
             nodeKey={selected} target={selTarget} steps={steps} layer={layerKey(selected)} nodes={nodes} edges={refEdges}
             onward={onward} inGraph={(k) => universe.has(k)} hidden={selHidden}

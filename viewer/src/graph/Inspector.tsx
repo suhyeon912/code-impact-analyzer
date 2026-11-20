@@ -44,8 +44,10 @@ export function Inspector({
   const type = target?.nodeType ?? node?.type ?? '';
   const lines = node?.startLine ? ` : ${node.startLine}${node.endLine && node.endLine !== node.startLine ? `–${node.endLine}` : ''}` : '';
   const loc = node?.filePath ? `${node.filePath}${lines}` : undefined;
-  // 보이는 위치 : 끝 폴더 둘 + 파일 (전체 경로는 말풍선 · 복사)
-  const shortLoc = node?.filePath ? `${node.filePath.split('/').length > 3 ? '…/' : ''}${node.filePath.split('/').slice(-3).join('/')}${lines}` : undefined;
+  // 보이는 위치 : 끝 폴더 하나 + 파일 · 줄. 칸이 좁으면 폴더 쪽만 줄여 파일 이름 · 줄 번호는 늘 보인다 (전체 경로는 말풍선 · 복사 단추)
+  const parts = node?.filePath?.split('/') ?? [];
+  const locDir = parts.length > 1 ? `${parts.length > 2 ? '…/' : ''}${parts[parts.length - 2]}/` : '';
+  const locFile = `${parts[parts.length - 1] ?? ''}${lines}`;
   const drop = biggestDrop(steps);
   const shown = unfold ? steps.map((step) => ({ step })) : foldSteps(steps);
 
@@ -104,7 +106,7 @@ export function Inspector({
         <h3 className="gx-name">{dots(name)}</h3>
         {loc && (
           <div className="gx-loc">
-            <Icon name="description" /><span title={loc}>{shortLoc}</span>
+            <Icon name="description" /><span className="gx-locp" title={loc}><span className="d">{locDir}</span><span className="f">{locFile}</span></span>
             <button className="btn icon-btn" aria-label="경로 복사" data-tip="경로 복사" onClick={() => navigator.clipboard?.writeText(loc)}><Icon name="content_copy" /></button>
           </div>
         )}
@@ -133,10 +135,11 @@ export function Inspector({
             <ol className="gx-steps">
               {shown.map((x) => ('step' in x ? stepRow(x.step) : (
                 <li key={`f${x.fold[0].no}`} className="gx-step fold">
-                  <em className="gx-no wide">{x.fold[0].no}–{x.fold[x.fold.length - 1].no}</em>
+                  {/* 동그라미 하나에는 숫자 하나만 : 접힌 구간은 점 세 개로 두고 번호 범위는 펼치기 단추에 적는다 */}
+                  <em className="gx-no" aria-hidden="true"><Icon name="more_vert" /></em>
                   <div>
                     <div className="gx-rel">{x.fold[0].dir && x.fold[0].dir !== 'cpl' && <span className="gx-dir"><Icon name={DIR_ICON[x.fold[0].dir]} /></span>}{foldSummary(x.fold)}</div>
-                    <button className="gx-unfold" onClick={() => setUnfold(true)}>{x.fold.length}단계 펼치기<Icon name="expand_more" /></button>
+                    <button className="gx-unfold" onClick={() => setUnfold(true)}>{x.fold[0].no}–{x.fold[x.fold.length - 1].no}번 · {x.fold.length}단계 펼치기<Icon name="expand_more" /></button>
                   </div>
                   <span className="gx-cf">{x.fold[x.fold.length - 1].conf.toFixed(2)}</span>
                 </li>

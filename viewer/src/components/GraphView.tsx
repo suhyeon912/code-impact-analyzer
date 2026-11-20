@@ -668,7 +668,7 @@ export function GraphView({ out, nodes, focus, onFocus, selected, onSelect, onNa
             }}
             onNodeDoubleClick={(_, node) => { if (!node.id.startsWith('group:')) onFocus(node.id); }}
             onNodeMouseEnter={(_, node) => setHover(node.id)} onNodeMouseLeave={() => setHover(null)}
-            onPaneClick={() => setHighlight(false)}
+            onPaneClick={() => { if (selected) select(null); }} /* 빈 곳 = 선택 해제 (강조 · 번호 · 상세 패널을 함께 닫는다) */
           >
             <Background gap={24} color="#e8e8e8" />
             <LaneOverlay rows={layout.rows} />
@@ -699,7 +699,7 @@ export function GraphView({ out, nodes, focus, onFocus, selected, onSelect, onNa
             <button className="btn btn-ghost" onClick={() => setTopN(5)}>데이터 결합 상위 5</button>
           </div>
         )}
-        {!(noImpact || allFiltered) && <span className="gx-hint"><Icon name="touch_app" />{selected ? '다른 노드를 누르면 상세가 바뀜 · 빈 곳 = 강조 끄기' : '노드를 누르면 경로 강조 + 상세 · 두 번 = 경로만'}</span>}
+        {!(noImpact || allFiltered) && <span className="gx-hint"><Icon name="touch_app" />{selected ? '다른 노드를 누르면 상세가 바뀜 · 빈 곳 = 선택 해제' : '노드를 누르면 경로 강조 + 상세 · 두 번 = 경로만'}</span>}
       </section>
 
       {/* ── 상세 ── */}

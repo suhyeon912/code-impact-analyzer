@@ -16,6 +16,7 @@ import {
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import type { AnalysisOutput, GraphNode, Impacted, Kind } from '../types';
+import { BREAKPOINTS } from '../viewState';
 
 /** 데이터 결합 선 · 라벨 색 : styles.css 의 --coupled (색 역할 2) */
 const COUPLED = '#c4501c';
@@ -80,7 +81,7 @@ export function GraphView({ out, nodes, focus, onFocus, selected, onSelect, onNa
   const [hover, setHover] = useState<string | null>(null);
   const [stepHover, setStepHover] = useState<string | null>(null);
   const [kfocus, setKfocus] = useState<string | null>(null);
-  const [railOpen, setRailOpen] = useState(() => window.innerWidth >= 1280);
+  const [railOpen, setRailOpen] = useState(() => window.innerWidth >= BREAKPOINTS.wide);
   const [insW, setInsW] = useState(() => {
     try { const v = Number(localStorage.getItem('cia.inspectorWidth')); return v >= INS_W.min && v <= INS_W.max ? v : INS_W.def; } catch { return INS_W.def; }
   });

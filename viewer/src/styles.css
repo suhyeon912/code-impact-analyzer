@@ -178,13 +178,6 @@ table.list tr.selected { background: var(--primary-tint); }
 .checklist label { display: flex; gap: 8px; align-items: center; font-weight: 700; color: var(--ink); }
 .rationale { font-size: 12px; margin: 2px 0 0 26px; }
 
-@media (max-width: 1100px) {
-  .report-body { grid-template-columns: 1fr; }
-}
-@media (max-width: 900px) {
-  .cards { grid-template-columns: repeat(2, 1fr); }
-  .graph-body { grid-template-columns: 1fr; }
-}
 
 /* ── 서버 연동 : 새 분석 · 분석 이력 ───────────────────────────── */
 .btn-ghost { background: transparent; border-color: var(--steel); color: inherit; }
@@ -220,10 +213,6 @@ th.actions-cell, td.actions-cell { width: 84px; }
 .icon-btn .icon { margin: 0; font-size: 18px; }
 /* "작업 트리" 가 글자 가운데에서 끊기지 않도록 낱말 단위로 줄바꿈 */
 table.list td { word-break: keep-all; }
-@media (max-width: 760px) {
-  .form-grid { grid-template-columns: 1fr; }
-  .form-grid .actions { grid-column: 1; }
-}
 
 /* ── 저장소 · 비교 (docs/10-frontend.md 10.4) ───────────────────── */
 .compare .row { display: flex; gap: 8px; align-items: center; }
@@ -249,7 +238,7 @@ table.list td { word-break: keep-all; }
 .run-step.done { color: var(--primary); }
 .run-step.now { color: var(--ink); }
 .run-step.fail { color: var(--bloom-deep); }
-@media (max-width: 760px) {
+@media (max-width: 767.98px) {
   .compare .row { flex-wrap: wrap; }
   .compare-grid { grid-template-columns: 1fr; }
 }
@@ -282,7 +271,7 @@ svg.trend { width: 100%; height: auto; display: block; }
 .history .filters select { height: 32px; padding: 0 8px; border: 1px solid var(--steel); border-radius: 4px; font: inherit; font-size: 13px; background: var(--paper); color: var(--ink); }
 .history .filters .count { margin-left: auto; }
 .pager { display: flex; justify-content: center; align-items: center; gap: 12px; margin-top: 12px; }
-@media (max-width: 760px) {
+@media (max-width: 767.98px) {
   .dash-top { grid-template-columns: 1fr; }
 }
 
@@ -320,16 +309,6 @@ details.warnings[open] summary .link { display: none; }
 .inline-evidence td, li.inline-evidence { background: var(--paper); padding: 12px 8px 16px; cursor: var(--cur-default); }
 li.inline-evidence { list-style: none; border: 1px solid var(--primary-soft); border-radius: 10px; margin: -4px 0 8px; padding: 12px 14px; }
 table.list tbody tr.inline-evidence:hover { background: transparent; }
-@media (max-width: 1100px) {
-  .report-side { display: none; }
-  .side-evidence { display: none; }
-  tr.inline-evidence { display: table-row; }
-  li.inline-evidence { display: block; }
-  .cards.cards-5 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
-@media (max-width: 700px) {
-  .cards.cards-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
 /* 프로젝트 목록 : 경로 힌트가 옆 칸과 겹치지 않도록 이름 칸만 늘고 나머지는 내용 폭 */
 table.list.compact { table-layout: auto; }
 table.list.compact td:not(.name) { white-space: nowrap; width: 1%; }
@@ -363,10 +342,6 @@ a.brand { color: var(--paper); text-decoration: none; }
 .tune-box .hint { display: block; margin: 0 0 8px; }
 .tune-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .tune-result { margin-left: 4px; font-size: 13px; }
-@media (max-width: 900px) {
-  .top { flex-wrap: wrap; gap: 8px 16px; }
-  .sub-bar .context { flex-basis: 100%; order: 3; }
-}
 /* 그래프 가독성 */
 .fnode { font-size: 13px; }
 .fnode-name { font-size: 14px; }
@@ -574,7 +549,7 @@ select:disabled, input:disabled + select:disabled { background-color: var(--clou
   background: var(--cloud); color: var(--charcoal); font: inherit; font-size: 13px; cursor: var(--cur-pointer); }
 .home-chip:hover { background: #f0f0f0; color: var(--ink); }
 .home-chip .icon { font-size: 16px; color: var(--graphite); }
-@media (max-width: 640px) {
+@media (max-width: 767.98px) {
   .home { padding-top: 12vh; }
   .home-logo { font-size: 28px; }
   .home-logo .icon { font-size: 32px; }
@@ -697,7 +672,7 @@ select:disabled, input:disabled + select:disabled { background-color: var(--clou
 
 /* ── 13. 좁은 화면 : 표는 글자를 쪼개지 않고 패널 안에서 가로로 밀어 보기, 긴 이름은 줄바꿈 ── */
 .step-name, .step-meta { min-width: 0; overflow-wrap: anywhere; }
-@media (max-width: 760px) {
+@media (max-width: 767.98px) {
   .dash-top { grid-template-columns: minmax(0, 1fr); }
   /* 패널에 overflow 를 주면 펼친 선택 목록이 잘리므로 표 자체를 가로 스크롤 상자로 */
   table.list { display: block; max-width: 100%; overflow-x: auto; }
@@ -705,9 +680,8 @@ select:disabled, input:disabled + select:disabled { background-color: var(--clou
   .list th, .list td { white-space: nowrap; word-break: keep-all; }
   .dash-top .list td.name { white-space: normal; }
 }
-@media (max-width: 760px) { .report-body { grid-template-columns: minmax(0, 1fr) !important; } .report-main, .report-side, .panel { min-width: 0; } }
-@media (max-width: 760px) { .changes .path, p.path { overflow-wrap: anywhere; } ul.symbols li { flex-wrap: wrap; min-width: 0; } ul.symbols li > * { min-width: 0; overflow-wrap: anywhere; } }
-@media (max-width: 760px) { .main-tabs { margin-left: 0; max-width: 100%; overflow-x: auto; } .main-tabs button { white-space: nowrap; word-break: keep-all; padding-left: 12px; padding-right: 12px; } }
+@media (max-width: 767.98px) { .report-main, .panel { min-width: 0; } }
+@media (max-width: 767.98px) { .changes .path, p.path { overflow-wrap: anywhere; } ul.symbols li { flex-wrap: wrap; min-width: 0; } ul.symbols li > * { min-width: 0; overflow-wrap: anywhere; } }
 
 /* 높이가 고정된 버튼 · 칩 · 알약만 줄을 세로 가운데로 (wrap + align-content). 긴 글이 들어가는 배너 · 제목은 아이콘이 따로 줄을 차지하지 않게 nowrap */
 .btn:not(.icon-btn), .home-chip, .kind-tag { flex-wrap: wrap; align-content: center; white-space: nowrap; }
@@ -732,7 +706,7 @@ select:disabled, input:disabled + select:disabled { background-color: var(--clou
 .type-tag, .register code { border-radius: var(--r-mark); }
 .status, .grade, .progress { border-radius: var(--r-pill); }
 .level-legend i { border-radius: 50%; }
-@media (max-width: 760px) { .compare-grid { grid-template-columns: minmax(0, 1fr); } .compare-grid .choice .dd.grow { flex: 1 1 100%; } .dd { max-width: 100%; } .dd.grow .dd-trigger { width: 100%; } }
+@media (max-width: 767.98px) { .compare-grid { grid-template-columns: minmax(0, 1fr); } .compare-grid .choice .dd.grow { flex: 1 1 100%; } .dd { max-width: 100%; } .dd.grow .dd-trigger { width: 100%; } }
 
 /* ── 15. 대화상자 화면 가운데 · 홈 세로 가운데 · 차트 말풍선 · 이력 행 ───────────── */
 /* 가운데 정렬 : 공간이 있으면 화면 정중앙, 창이 낮으면 위부터 보이고 스크롤 (margin auto) */
@@ -829,14 +803,14 @@ th.sortable .sort-icon { font-size: 14px; margin-left: 2px; }
 .ut.on::after { content: ''; position: absolute; left: 12px; right: 12px; bottom: -1px; height: 2px; border-radius: 2px 2px 0 0; background: var(--primary); }
 .ut:focus-visible { outline: 2px solid var(--primary-soft); outline-offset: -6px; border-radius: 8px; }
 .phd .fil { flex: none; align-self: center; margin-right: -6px; }
-@media (max-width: 1279px) {
+@media (max-width: 1279.98px) {
   .phd { flex-direction: column; height: auto; gap: 0; }
   .phd .ctx { height: 44px; padding-right: 40px; }
   .phd .utabs { height: 44px; overflow-x: auto; scrollbar-width: none; }
   .phd .fil { position: absolute; right: 0; top: 7px; }
 }
-@media (max-width: 1023px) { .phd .meta { display: none; } }
-@media (max-width: 767px) { .ptop { padding: 8px 16px; } .phd { margin: 0 16px; } }
+@media (max-width: 1023.98px) { .phd .meta { display: none; } }
+@media (max-width: 767.98px) { .ptop { padding: 8px 16px; } .phd { margin: 0 16px; } }
 
 /* ── 19. 의존 그래프 (캔버스 검토 C-1 ~ C-7) ─────────────────────────
  * 필터 칸 220 | 그래프 | 상세 320 (끌어서 280–480). 그래프가 560 보다 좁아지면 상세는 겹쳐 연다. */
@@ -849,7 +823,7 @@ th.sortable .sort-icon { font-size: 14px; margin-left: 2px; }
 .gx.ins-over .gx-side { position: absolute; right: 0; top: 0; bottom: 0; width: var(--ins-w); z-index: 20; }
 .gx.ins-over .gx-ins { box-shadow: -8px 0 24px rgba(26, 26, 26, 0.12); }
 /* 1279 이하 : 결과 머리가 두 줄 (맥락 / 탭) 이라 그만큼 낮춘다 */
-@media (max-width: 1279px) { .gx { height: calc(100vh - 191px); } }
+@media (max-width: 1279.98px) { .gx { height: calc(100vh - 191px); } }
 
 /* 필터 칸 */
 .gx-rail { display: flex; flex-direction: column; gap: 14px; min-height: 0; overflow: auto; padding: 16px; background: var(--paper); border: 1px solid var(--fog); border-radius: 32px; }
@@ -1027,7 +1001,7 @@ th.sortable .sort-icon { font-size: 14px; margin-left: 2px; }
  * 결과 머리(이름 · 탭)는 의존 그래프에서도 같은 1024 에 고정해, 탭을 바꿔도 머리가 움직이지 않게 한다. 그래프 영역만 화면 폭을 쓴다. */
 .app.narrow main { width: 100%; max-width: 1072px; margin: 0 auto; }
 .app .phd { width: calc(100% - 48px); max-width: 1024px; margin: 0 auto; }
-@media (max-width: 767px) { .app .phd { width: calc(100% - 32px); } .app.narrow main { padding-left: 16px; padding-right: 16px; } }
+@media (max-width: 767.98px) { .app .phd { width: calc(100% - 32px); } .app.narrow main { padding-left: 16px; padding-right: 16px; } }
 /* 세로 스크롤 막대가 있는 화면(영향 보고 등)과 없는 화면(의존 그래프)에서 가운데가 6px 어긋나지 않게 막대 자리를 늘 비워 둔다 */
 html { scrollbar-gutter: stable; }
 /* 대화상자 · 우클릭 메뉴가 열리면 스크롤 막대 자리(gutter)도 같이 어둡게. 덮개(fixed)는 그 자리를 덮지 못해 밝은 띠로 보였음 */
@@ -1038,12 +1012,6 @@ html:has(.rm-dim:not(.out)) { background-color: #b6b6b6; } /* 흰 화면 위 덮
 .pnav .pi.pi > .icon.icon.icon { top: 0.25em; margin: -0.25em 0 0.25em; } /* 알약 메뉴 아이콘(20px)은 0.2em 으로는 이름보다 1px 높아 0.25em 내린다. 오른쪽 여백 없이 gap 으로만 띄운다 */
 .dd.asw .dd-trigger { align-items: center !important; }
 .dd.asw .dd-caret { top: 0 !important; margin: 0 !important; }
-/* 숫자 카드 : 1024 본문에서는 위험도 카드만 조금 넓게 (값 한 줄) */
-/* (좁은 화면은 위 1100 · 700 단계의 3열 · 2열을 그대로 쓴다) */
-@media (min-width: 900px) {
-  .app.narrow .cards.cards-5 { grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.45fr); }
-  .app.narrow .cards.cards-5 .card:last-child .card-value { font-size: 26px; white-space: nowrap; }
-}
 .gx-rail { overflow-x: hidden; }
 /* 결과 머리 줄을 알약 아래 ~ 구분선 사이 가운데에 : 알약 아래 여백을 8 → 4 로 줄이면 글자 위 · 아래 빈칸이 같아진다 (각 19.5px).
    (머리가 두 줄이 되는 1023 이하는 그대로). 줄어든 4px 만큼 그래프 높이를 늘려 아래 여백은 유지 */
@@ -1051,11 +1019,9 @@ html:has(.rm-dim:not(.out)) { background-color: #b6b6b6; } /* 흰 화면 위 덮
   .ptop { padding-bottom: 4px; }
   .gx { height: calc(100vh - 146px); }
 }
-@media (min-width: 1024px) and (max-width: 1279px) { .gx { height: calc(100vh - 187px); } }
+@media (min-width: 1024px) and (max-width: 1279.98px) { .gx { height: calc(100vh - 187px); } }
 /* 휴대폰 폭 : 미니맵 · 안내 말풍선이 그래프 반을 가리므로 숨긴다 (끌어서 이동은 그대로) */
-@media (max-width: 767px) { .gx-minimap, .gx-hint { display: none; } }
-/* 2열일 때 홀로 남는 위험도 카드는 한 줄을 다 쓴다 */
-@media (max-width: 700px) { .cards.cards-5 > .card:last-child { grid-column: 1 / -1; } }
+@media (max-width: 767.98px) { .gx-minimap, .gx-hint { display: none; } }
 
 /* ── 21. 홈 · 새 저장소 등록 대화상자 (캔버스 검토 A) ───────────────── */
 .dlg-dim { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(26, 26, 26, 0.4); animation: fade-in 0.15s ease-out both; }

@@ -376,12 +376,12 @@ th.sortable:hover { color: var(--ink); }
 .more { display: flex; gap: 12px; align-items: center; justify-content: center; margin-top: 12px; }
 .register code { font-family: inherit; font-size: 12px; font-weight: 700; background: var(--fog); padding: 0 4px; border-radius: 3px; }
 
-/* ── 아이콘 (Material Symbols Rounded) ────────────────────────── */
-.icon { font-size: 18px; line-height: 1; vertical-align: -4px; font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 20; flex-shrink: 0; }
+/* ── 아이콘 (Lucide · SVG) : 크기 = font-size (1em), 색 = currentColor. 기본 18 ~ 20px, 보조 14 ~ 16px, 선 2 ── */
+.icon { display: inline-block; width: 1em; height: 1em; font-size: 18px; vertical-align: middle; flex-shrink: 0; overflow: visible; }
 button .icon, .btn .icon, label.btn .icon { margin-right: 4px; }
 .btn, .main-tabs button, .tabs button, .link { display: inline-flex; align-items: center; gap: 2px; }
 .main-tabs button .icon { font-size: 18px; }
-.sub-tabs button .icon { font-size: 17px; }
+.sub-tabs button .icon { font-size: 18px; }
 h3 > .icon { font-size: 20px; color: var(--graphite); margin-right: -2px; }
 .card-label { display: flex; align-items: center; gap: 6px; }
 .card-label .icon { font-size: 18px; }
@@ -393,7 +393,7 @@ h3 > .icon { font-size: 20px; color: var(--graphite); margin-right: -2px; }
 .banner { display: flex; align-items: flex-start; gap: 8px; }
 details.warnings { display: block; }
 details.warnings summary { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.link .icon { font-size: 17px; }
+.link .icon { font-size: 16px; }
 .focus-banner { align-items: center; }
 .sym-link .icon { font-size: 16px; }
 
@@ -440,7 +440,7 @@ input[type='checkbox'] {
   transition: background 0.12s, border-color 0.12s;
 }
 /* 체크 표시 : 끝이 둥근 체크(check.svg)를 마스크로 그린다. 글꼴 기준선에 따라 위아래로 밀리지 않고
-   상자 정가운데(12px, 상자 18px)에 놓인다. 모양은 Material Symbols Rounded 의 check 와 같은 계열 */
+   상자 정가운데(12px, 상자 18px)에 놓인다. 모양은 Lucide check (12px 로 작아 선을 3 으로 : 18px 아이콘의 선 2 와 같은 1.5px 굵기) */
 input[type='checkbox']::after {
   content: ''; width: 12px; height: 12px; background: var(--paper);
   -webkit-mask: url('./check.svg') center / contain no-repeat; mask: url('./check.svg') center / contain no-repeat;
@@ -504,13 +504,13 @@ pre.diff .d-del { background: var(--danger-tint); color: #a3201f; }
 .btn:not(.btn-primary):not(.icon-btn):hover:not(:disabled) { background: var(--cloud); }
 .btn-ghost:not(.icon-btn) { color: var(--charcoal); }
 .btn-primary { border-radius: 6px; }
-/* select : 기본 화살표 대신 끝이 둥근 아래 화살표 */
+/* select : 기본 화살표 대신 Lucide chevron-down (선 2) */
 select {
   -webkit-appearance: none; appearance: none; padding-right: 34px !important; cursor: var(--cur-pointer);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7.5 10l4.5 4.5 4.5-4.5' fill='none' stroke='%233d3d3d' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6' fill='none' stroke='%233d3d3d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important;
   background-repeat: no-repeat !important; background-position: right 9px center !important; background-size: 18px 18px !important;
 }
-.source select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7.5 10l4.5 4.5 4.5-4.5' fill='none' stroke='%23ffffff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important; }
+.source select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important; }
 /* 알약 : 높이 22 고정, 아이콘 14 상자 → 상하 정확히 4px */
 .kind-tag { height: 22px; padding: 0 12px; line-height: 14px; box-sizing: border-box; vertical-align: middle; }
 .kind-tag .icon { width: 14px; height: 14px; display: flex; align-items: center; justify-content: center; }
@@ -547,7 +547,7 @@ select:disabled, input:disabled + select:disabled { background-color: var(--clou
 .home-sep { width: 1px; height: 28px; background: var(--fog); flex-shrink: 0; }
 .home-go { margin-left: auto; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0;
   border: 0; border-radius: 50%; background: var(--primary); color: var(--paper); cursor: var(--cur-pointer); }
-.home-go .icon { font-size: 24px; }
+.home-go .icon { font-size: 20px; }
 .home-go:hover:not(:disabled) { background: #0b3a99; }
 .home-go:disabled { background: var(--steel); cursor: var(--cur-default); }
 .home-status { margin: -16px 0 0; font-size: 13px; }
@@ -636,7 +636,7 @@ select:disabled, input:disabled + select:disabled { background-color: var(--clou
 :is(.banner, .dlg-err):has(> .icon) { align-items: flex-start !important; }
 @property --row-lh { syntax: '<length>'; inherits: true; initial-value: 0px; }
 :is(.banner, .dlg-err) { --row-lh: 1lh; } /* 알림 글 한 줄 높이 (px 로 계산되어 아이콘에 넘어감) */
-.home .home-logo > .icon.icon { top: 0.06em !important; } /* 로고 글은 영문 대문자뿐이라 대문자 가운데(상자 가운데보다 약 2px 아래)에 맞춘다 */
+.home .home-logo > .icon.icon { top: 0.03em !important; } /* 로고 글은 영문 대문자뿐이라 대문자 가운데(상자 가운데보다 약 1px 아래)에 맞춘다 */
 :is(.banner, .dlg-err) > .icon.icon { margin-top: calc((var(--row-lh) - 1em) / 2) !important; } /* 11 의 아이콘 규칙보다 우선 */
 .link.inline.tune-toggle { margin-left: auto; font-size: 13px; }
 
@@ -671,7 +671,7 @@ select:disabled, input:disabled + select:disabled { background-color: var(--clou
   border-radius: 20px; box-shadow: 0 16px 48px rgba(26, 26, 26, 0.18); }
 .guide .btn.icon-btn.guide-x { position: absolute; top: 16px; right: 16px; }
 .guide h2 { display: flex; gap: 8px; margin: 0 0 6px; font-size: 20px; color: var(--ink); }
-.guide h2 .icon { font-size: 24px; color: var(--primary); }
+.guide h2 .icon { font-size: 20px; color: var(--primary); }
 .guide-lead { margin: 0 0 18px; font-size: 14px; color: var(--graphite); }
 .guide-steps { margin: 0; padding: 0; list-style: none; counter-reset: step; }
 .guide-steps li { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 4px 14px; padding: 16px 0; border-top: 1px solid var(--fog); counter-increment: step; }
@@ -742,11 +742,11 @@ select:disabled, input:disabled + select:disabled { background-color: var(--clou
 tr.row-link { cursor: var(--cur-pointer); }
 tr.row-link:hover { background: var(--cloud); }
 .open-dot { display: inline-block; width: 6px; height: 6px; margin-left: 6px; border-radius: 50%; background: var(--primary); vertical-align: 2px; }
-/* 16. 글자 기호 대신 Material Symbols Rounded 아이콘 · 그린 점 (✓ ● ○ ✕ ▾ ▴ ★ 을 쓰지 않는다). diff 만 고정폭 글꼴 */
+/* 16. 글자 기호 대신 Lucide 아이콘 · 그린 점 (✓ ● ○ ✕ ▾ ▴ ★ 을 쓰지 않는다). diff 만 고정폭 글꼴 */
 .run-step { display: inline-flex; gap: 4px; }
 .run-step .icon { font-size: 16px; }
 th.sortable .sort-icon { font-size: 14px; margin-left: 2px; }
-.star-icon { font-size: 1.1em; margin-right: 3px; font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 20; }
+.star-icon { font-size: 1.1em; margin-right: 3px; }
 .legend .star-icon { color: var(--ink); }
 .sym-dot { display: inline-block; width: 6px; height: 6px; margin: 0 6px 0 1px; border-radius: 50%; background: currentColor; vertical-align: .15em; }
 
@@ -934,7 +934,7 @@ th.sortable .sort-icon { font-size: 14px; margin-left: 2px; }
 .gx-hint .icon { font-size: 16px; }
 .gx-minimap { border: 1px solid var(--fog); border-radius: 12px; overflow: hidden; }
 .gx-empty { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; font-size: 13px; color: var(--graphite); }
-.gx-empty .icon { font-size: 26px; color: #8a8a8a; }
+.gx-empty .icon { font-size: 20px; color: #8a8a8a; }
 .gx-empty b { font-size: 14px; color: var(--ink); }
 
 /* 상세 */
@@ -987,7 +987,7 @@ th.sortable .sort-icon { font-size: 14px; margin-left: 2px; }
 .gx-unfold { display: inline-flex; align-items: center; gap: 2px; height: 24px; margin-left: -8px; padding: 0 6px 0 8px; border: 0; border-radius: 8px; background: var(--cloud); font: inherit; font-size: 12px; font-weight: 700; color: var(--primary); cursor: var(--cur-pointer); }
 .gx-unfold .icon { font-size: 16px; }
 .gx-legend { margin: 8px 0 0; font-size: 11px; line-height: 1.6; color: var(--graphite); }
-.gx-legend .icon { font-size: 13px; vertical-align: -2px; }
+.gx-legend .icon { font-size: 14px; }
 .gx-rh + .gx-refs, .gx-refs { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
 .gx-ibody .gx-rh { margin: 8px 0 4px; justify-content: flex-start; gap: 6px; font-size: 12px; color: var(--graphite); }
 .gx-ibody .gx-rh .icon { font-size: 16px; }
@@ -1039,7 +1039,7 @@ html:has(.rm-dim:not(.out)) { background-color: #b6b6b6; } /* 흰 화면 위 덮
 .dlg-dim { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(26, 26, 26, 0.4); animation: fade-in 0.15s ease-out both; }
 .dlg { width: 100%; max-width: 520px; padding: 24px; border-radius: 32px; background: var(--paper); box-shadow: 0 16px 48px rgba(26, 26, 26, 0.24); text-align: left; }
 .dlg h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 18px; color: var(--ink); }
-.dlg h2 > .icon { font-size: 22px; color: var(--primary); top: 0; margin: 0; }
+.dlg h2 > .icon { font-size: 20px; color: var(--primary); top: 0; margin: 0; }
 .dlg-lead { margin: 0 0 18px; font-size: 13px; line-height: 1.6; color: var(--graphite); }
 /* ── 공통 글자 입력칸 (components/TextField.tsx) : 새 분석 화면 · 등록 대화상자가 같이 씀 ── */
 .tf { display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 700; color: var(--ink); }
@@ -1108,6 +1108,8 @@ html { cursor: var(--cur-default); }
 .react-flow .react-flow__pane.dragging { cursor: var(--cur-grabbing); }
 .react-flow .react-flow__node, .react-flow .react-flow__edge.selectable, .react-flow .react-flow__pane.selection { cursor: var(--cur-pointer); }
 .react-flow .react-flow__controls-button { cursor: var(--cur-pointer); }
+/* 그래프 확대 · 축소 · 맞춤 : 라이브러리 기본 규칙(12px · 채움)을 Lucide 선 아이콘 16px 로 */
+.react-flow .react-flow__controls-button svg.icon { width: 16px; height: 16px; max-width: none; max-height: none; fill: none; color: var(--charcoal); }
 
 /* ── 23. 우클릭 원형 메뉴 : 누른 자리를 가운데로 아이콘 원. 올리면 바깥쪽으로 이름이 펼쳐지는 알약 ── */
 .rm-dim { position: fixed; inset: 0; z-index: 1000; background: rgba(26, 26, 26, 0.32); backdrop-filter: blur(2px); animation: rm-fade 0.16s ease-out both; }
@@ -1167,9 +1169,6 @@ html { cursor: var(--cur-default); }
 .dlg .guide-steps { margin-bottom: 4px; }
 .dlg:focus { outline: 0; }
 
-/* 아이콘 글꼴이 오기 전에는 아이콘 이름(예 : space_dashboard)이 보이지 않는 글자로 자리를 차지해 메뉴 · 단추가 길어졌다가 줄어든다.
- * 아이콘은 늘 한 글자 폭(1em)이라 미리 폭을 고정해 둔다. :where = 우선순위 0 (자리마다 정한 폭이 이긴다), clip 은 기준선을 바꾸지 않는다 */
-:where(.material-symbols-rounded) { width: 1em; overflow: clip; }
 
 /* ── 카드 정보 줄이기 : 보조 설명은 말풍선 · 근거는 접어 두기 ── */
 button.card { position: relative; }
@@ -1365,7 +1364,7 @@ tr.flash > td:not(:first-child), li.feature.flash { animation: flash-node 1.2s e
 .gap-tag .icon.icon, .gap-ok .icon.icon { vertical-align: 0; }
 .dl-legend > span { display: inline-flex; align-items: center; }
 th .th-in { display: inline-flex; align-items: center; vertical-align: middle; }
-.gx-legend { display: flex; flex-wrap: wrap; align-items: center; column-gap: 4px; }
+.gx-legend > span { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; vertical-align: top; } /* 아이콘과 설명이 다른 줄로 갈라지지 않게 한 묶음 */
 .compare label.check .hint { margin-top: 0; } /* 비교 화면 안내글 공통 규칙(위 12px)이 체크 줄 안 안내글까지 내려 붙던 것 */
 /* 체크리스트 : 좁은 화면에서 글이 두 줄이 되면 체크 상자를 첫 줄 가운데에 */
 .checklist label { align-items: flex-start; --row-lh: 1lh; }

@@ -11,7 +11,7 @@ import { Dropdown } from './Dropdown';
 import { Inspector } from '../graph/Inspector';
 import { couplingOf, edgeIndex, explainPath, pathEdges as edgesFromPaths } from '../graph/path';
 import {
-  Background, Controls, MarkerType, MiniMap, ReactFlow, useStore,
+  Background, ControlButton, Controls, MarkerType, MiniMap, ReactFlow, useStore,
   type Edge, type Node, type ReactFlowInstance,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
@@ -611,7 +611,12 @@ export function GraphView({ out, nodes, focus, onFocus, selected, onSelect, onNa
             <Background gap={24} color="#e8e8e8" />
             <LaneOverlay rows={layout.rows} nodeH={NODE_H} lodZoom={LOD_ZOOM} />
             <LodWatch onChange={setLod} />
-            <Controls showInteractive={false} onFitView={fit} fitViewOptions={{ padding: 0.1 }} />
+            {/* 확대 · 축소 · 화면 맞춤 : 라이브러리 기본 아이콘 대신 공통 아이콘 (Lucide) */}
+            <Controls showInteractive={false} showZoom={false} showFitView={false}>
+              <ControlButton onClick={() => rf.current?.zoomIn()} title="확대" aria-label="확대"><Icon name="zoom_in" /></ControlButton>
+              <ControlButton onClick={() => rf.current?.zoomOut()} title="축소" aria-label="축소"><Icon name="zoom_out" /></ControlButton>
+              <ControlButton onClick={fit} title="화면에 맞추기" aria-label="화면에 맞추기"><Icon name="fit_screen" /></ControlButton>
+            </Controls>
             {big && <MiniMap pannable zoomable className="gx-minimap" nodeStrokeWidth={2}
                              nodeColor={(n) => (n.id === selected ? '#024ad8' : (n.data as ImpactNodeData)?.kind === 'DATA_COUPLED' ? '#f3c9b3' : '#c2c2c2')} />}
           </ReactFlow>

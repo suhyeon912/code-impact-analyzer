@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
  * 앱 공통 보고 부품 (시안 14 · Report parts). 모양은 styles.css 의 .sub-score · .tune-box · pre.diff 한 곳.
  */
 
-/** 위험도 요소 한 줄 : 이름 · 막대 · 점수 · ×가중치 (조정 중이면 아래에 슬라이더), 아래 보조 글 */
+/** 위험도 요소 한 줄 : 이름 · 막대 · 점수 (조정 중이면 ×가중치와 아래에 슬라이더), 아래 보조 글 */
 export function ScoreRow({ label, value, measurable, weight, slider, note }: {
   label: string;
   value: number;
@@ -18,7 +18,7 @@ export function ScoreRow({ label, value, measurable, weight, slider, note }: {
       <span className="sub-label">{label}</span>
       <div className="bar"><span style={{ width: `${measurable ? value : 0}%` }} /></div>
       <span className="sub-value">{measurable ? value.toFixed(1) : '측정 불가'}</span>
-      <span className="muted sub-weight">×{weight?.toFixed(2)}</span>
+      {weight != null && <span className="muted sub-weight">×{weight.toFixed(2)}</span>}
       {slider}
       {note && <div className="muted sub-note">{note}</div>}
     </div>

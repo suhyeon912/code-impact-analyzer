@@ -1,4 +1,4 @@
-import { KindTag, TypeTag } from './Tags';
+import { KindTag } from './Tags';
 import { displayName, isCouplingRelation, location } from '../model';
 import type { GraphNode, Impacted } from '../types';
 
@@ -24,6 +24,8 @@ export function relationLabel(relation: string, index = 0) {
 
 /** 변경 지점부터 대상 노드까지의 근거. 모든 영향 판정은 이 경로로 설명되어야 한다. */
 export function EvidencePath({ target, nodes }: { target: Impacted; nodes: Map<string, GraphNode> }) {
+  // 단계마다 2줄 : 굵은 이름 / 회색 「관계 · 파일:줄」. 신뢰도는 마지막 단계만.
+  const last = target.evidencePath.length - 1;
   return (
     <div className="evidence">
       <div className="evidence-head">
@@ -34,14 +36,13 @@ export function EvidencePath({ target, nodes }: { target: Impacted; nodes: Map<s
       <ol className="steps">
         {target.evidencePath.map((s, i) => (
           <li key={i} className={isCouplingRelation(s.relation) || (s.relation === 'CHANGED' && i > 0) ? 'step coupling' : 'step'}>
-            <span className="step-rel">{relationLabel(s.relation, i)}</span>
-            <span className="step-name">
+            <span className="step-name" title={s.nodeType}>
               {displayName(s.nodeKey, s.nodeName, nodes)}
-              <TypeTag>{s.nodeType}</TypeTag>
+              {i === last && <span className="conf">{s.confidence.toFixed(2)}</span>}
             </span>
             <span className="step-meta">
-              {location(s.nodeKey, nodes) ?? ''}
-              <span className="conf">{s.confidence.toFixed(2)}</span>
+              <span className="step-rel">{relationLabel(s.relation, i)}</span>
+              {location(s.nodeKey, nodes) && <> · {location(s.nodeKey, nodes)}</>}
             </span>
           </li>
         ))}

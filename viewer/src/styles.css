@@ -93,7 +93,6 @@ main { padding: 24px; flex: 1; }
 .card { background: var(--paper); border: 1px solid var(--fog); border-radius: 16px; padding: 18px 22px; box-shadow: var(--shadow); }
 .card-label { font-size: 13px; font-weight: 700; color: var(--graphite); }
 .card-value { font-size: 32px; font-weight: 700; color: var(--ink); line-height: 1.1; margin: 6px 0 4px; }
-.card-sub { font-size: 12px; color: var(--graphite); }
 .card.warn .card-value { color: var(--coupled); }
 .card.risk-LOW .card-value { color: var(--storm-deep); }
 .card.risk-MEDIUM .card-value { color: var(--primary); }
@@ -125,7 +124,7 @@ table.list tr.selected { background: var(--primary-tint); }
 .evidence-head strong { color: var(--ink); }
 .steps { list-style: none; margin: 0 0 0 6px; padding: 0; border-left: 2px solid var(--fog); }
 .step { position: relative; padding: 6px 0 6px 20px; display: grid; gap: 2px; }
-.step::before { content: ''; position: absolute; left: -8px; top: 10px; width: 14px; height: 14px; border-radius: 50%; background: var(--paper); border: 2px solid var(--code); }
+.step::before { content: ''; position: absolute; left: -9px; top: 8px; width: 16px; height: 16px; box-sizing: border-box; border-radius: 50%; background: var(--paper); border: 2px solid var(--code); }
 .step.coupling::before { border-color: var(--coupled); }
 .step-rel { font-size: 11px; color: var(--graphite); }
 .step.coupling .step-rel { color: var(--coupled); font-weight: 700; }
@@ -972,7 +971,7 @@ th.sortable .sort-icon { font-size: 14px; margin-left: 2px; }
 .gx-note { display: flex; gap: 6px; align-items: flex-start; padding: 8px 10px; border-radius: 12px; background: var(--cloud); font-size: 12px; line-height: 1.5; }
 .gx-note .icon { font-size: 16px; color: var(--graphite); }
 .gx-note .link { margin: 0; font-size: 12px; }
-.gx-met { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 2px; border: 1px solid var(--fog); border-radius: 12px; }
+.gx-met { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin-top: 2px; border: 1px solid var(--fog); border-radius: 12px; }
 .gx-met div { display: grid; gap: 2px; padding: 8px 12px; font-size: 11px; color: var(--graphite); }
 .gx-met div + div { border-left: 1px solid var(--fog); }
 .gx-met b { font-size: 18px; color: var(--ink); font-variant-numeric: tabular-nums; }
@@ -1201,3 +1200,21 @@ html { cursor: var(--cur-default); }
 /* 아이콘 글꼴이 오기 전에는 아이콘 이름(예 : space_dashboard)이 보이지 않는 글자로 자리를 차지해 메뉴 · 단추가 길어졌다가 줄어든다.
  * 아이콘은 늘 한 글자 폭(1em)이라 미리 폭을 고정해 둔다. :where = 우선순위 0 (자리마다 정한 폭이 이긴다), clip 은 기준선을 바꾸지 않는다 */
 :where(.material-symbols-rounded) { width: 1em; overflow: clip; }
+
+/* ── 카드 정보 줄이기 : 보조 설명은 말풍선 · 근거는 접어 두기 ── */
+button.card { position: relative; }
+.info-tip { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; color: var(--graphite); vertical-align: middle; cursor: var(--cur-default); }
+.info-tip .icon { font-size: 15px; }
+.info-tip:hover, .info-tip:focus-visible { color: var(--primary); outline: none; }
+.info-tip[data-tip]::after { width: max-content; max-width: 260px; white-space: normal; font-weight: 400; line-height: 1.5; text-align: left; }
+.info-tip.tip-l[data-tip]::after { left: -8px; transform: translate(0, -4px); }
+.info-tip.tip-l[data-tip]:hover::after, .info-tip.tip-l[data-tip]:focus-visible::after { transform: translate(0, 0); }
+.gx-met span { display: inline-flex; align-items: center; gap: 2px; }
+details.fold > summary { display: inline-flex; align-items: center; gap: 4px; list-style: none; cursor: var(--cur-pointer); font-size: 13px; font-weight: 700; color: var(--primary); }
+details.fold > summary::-webkit-details-marker { display: none; }
+details.fold > summary small { margin-left: 6px; font-weight: 400; color: var(--graphite); font-size: 11px; }
+details.fold .fold-chev { transition: transform 0.15s; }
+details.fold[open] .fold-chev { transform: rotate(90deg); }
+details.fold[open] > summary { margin-bottom: 8px; }
+.step-name .conf { font-weight: 400; color: var(--graphite); }
+.step-meta .step-rel { font-size: inherit; }

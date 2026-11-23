@@ -5,7 +5,7 @@ import { ApiError, getDashboard, type Dashboard } from '../api';
 import { fmtTime } from '../model';
 import { Icon } from './Icon';
 import { Panel } from './Surface';
-import { Banner } from './Feedback';
+import { Banner, InfoTip } from './Feedback';
 import { RiskChip, StatusChip, CompareRange } from './Tags';
 import { Button, IconButton } from './Button';
 import { Dropdown } from './Dropdown';
@@ -61,6 +61,7 @@ export function DashboardView({ serverUp, onOpen, onNew }: { serverUp: boolean; 
               <Dropdown label="기간" value={days} onChange={setDays} className="dd-inline"
                         options={[7, 30, 90].map((d) => ({ value: d, label: `${d}일` }))} />
               분석 {p.analyses}건
+              <InfoTip text="평균과 등급 분포는 데이터 결합을 끈 대조군 실행을 빼고 셉니다." />
             </h3>
             <LevelLegend />
           </div>
@@ -70,7 +71,6 @@ export function DashboardView({ serverUp, onOpen, onNew }: { serverUp: boolean; 
             <div><span className="stat">{p.failed}</span><span className="muted">실패</span></div>
           </div>
           <LevelBar byLevel={p.byLevel} />
-          <p className="muted hint">평균과 등급 분포는 데이터 결합을 끈 대조군 실행을 빼고 셉니다.</p>
         </Panel>
       </div>
 

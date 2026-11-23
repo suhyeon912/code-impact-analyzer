@@ -82,18 +82,36 @@ export function Dialog({ title, icon, lead, onClose, children, actions, wide, in
  * 펼침 알림 : 알림 띠 모양의 한 줄 요약 + 「자세히」, 누르면 아래에 내용이 펼쳐진다 (예 : 분석 경고 목록).
  */
 export function Disclosure({ tone = 'muted', icon, summary, defaultOpen, children, className }: {
-  tone?: 'info' | 'caution' | 'warn' | 'muted';
+  /** fold = 띠 없이 「› 제목」 글자만 (예 : 주요 요인 · 참조처럼 평소엔 접어 두는 근거) */
+  tone?: 'info' | 'caution' | 'warn' | 'muted' | 'fold';
   icon?: string;
   summary: ReactNode;
   defaultOpen?: boolean;
   children: ReactNode;
   className?: string;
 }) {
+  if (tone === 'fold') {
+    return (
+      <details className={`fold${className ? ` ${className}` : ''}`} open={defaultOpen}>
+        <summary><Icon name="chevron_right" className="fold-chev" />{summary}</summary>
+        {children}
+      </details>
+    );
+  }
   return (
     <details className={`banner${tone === 'info' ? '' : ` ${tone}`}${className ? ` ${className}` : ''}`} open={defaultOpen}>
       <summary>{icon && <Icon name={icon} />}{summary} <LinkButton as="span" inline iconEnd="expand_more">자세히</LinkButton></summary>
       {children}
     </details>
+  );
+}
+
+/** ⓘ 말풍선 : 카드 · 제목 옆에 붙여 설명 문단 대신 쓴다. 올리거나 Tab 으로 닿으면 보인다. */
+export function InfoTip({ text, className }: { text: string; className?: string }) {
+  return (
+    <span className={`info-tip tip-b${className ? ` ${className}` : ''}`} tabIndex={0} role="img" aria-label={text} data-tip={text}>
+      <Icon name="info" />
+    </span>
   );
 }
 

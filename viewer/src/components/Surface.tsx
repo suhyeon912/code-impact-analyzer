@@ -14,16 +14,17 @@ export function StatCard({ label, icon, value, sub, tone, onClick }: {
   label: string;
   icon: string;
   value: ReactNode;
+  /** 보조 설명. 카드에 줄로 쓰지 않고 올렸을 때 말풍선으로 보인다 */
   sub?: string;
   /** 숫자 색 (예 : 'coupled' 데이터 결합 · 'risk-MEDIUM' 등급) */
   tone?: string;
   onClick?: () => void;
 }) {
   return (
-    <button type="button" className={`card${tone ? ` ${tone}` : ''}`} onClick={onClick} disabled={!onClick}>
+    <button type="button" className={`card${sub ? ' tip-b' : ''}${tone ? ` ${tone}` : ''}`} onClick={onClick} disabled={!onClick}
+            data-tip={sub} aria-description={sub}>
       <div className="card-label"><Icon name={icon} />{label}</div>
       <div className="card-value">{value}</div>
-      {sub && <div className="card-sub">{sub}</div>}
     </button>
   );
 }
@@ -40,6 +41,7 @@ export function ListCard({ title, meta, sub, selected, onSelect }: {
   title: ReactNode;
   /** 이름 줄 오른쪽 (꼬리표 · 신뢰도 막대 · 공백 표시) */
   meta?: ReactNode;
+  /** 둘째 줄. 고른 카드에서만 보인다 */
   sub?: ReactNode;
   selected?: boolean;
   onSelect?: () => void;
@@ -49,7 +51,7 @@ export function ListCard({ title, meta, sub, selected, onSelect }: {
         aria-selected={onSelect ? !!selected : undefined}
         onKeyDown={onSelect ? (e) => { if (e.key === 'Enter') onSelect(); } : undefined}>
       <div className="feature-head"><span className="feature-name">{title}</span>{meta}</div>
-      {sub && <div className="muted feature-sub">{sub}</div>}
+      {sub && selected && <div className="muted feature-sub">{sub}</div>}
     </li>
   );
 }

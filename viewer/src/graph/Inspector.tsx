@@ -4,6 +4,7 @@ import { LAYER_LABEL, displayName, type Layer } from '../model';
 import { Icon } from '../components/Icon';
 import { KindTag, TypeTag } from '../components/Tags';
 import { Button, IconButton, LinkButton } from '../components/Button';
+import { Disclosure, InfoTip } from '../components/Feedback';
 import { biggestDrop, foldSteps, foldSummary, type PathStep } from './path';
 import type { GraphEdge, GraphNode, Impacted } from '../types';
 
@@ -47,6 +48,11 @@ export function Inspector({
   const type = target?.nodeType ?? node?.type ?? '';
   const lines = node?.startLine ? ` : ${node.startLine}${node.endLine && node.endLine !== node.startLine ? `–${node.endLine}` : ''}` : '';
   const drop = biggestDrop(steps);
+  // 신뢰도 설명은 문단 대신 ⓘ 말풍선 하나로
+  const confWhy = '변경(1.00)에서 단계마다 연결 가중치를 곱한 값'
+    + (drop?.ratio !== undefined ? `. 가장 크게 준 곳 : ${drop.no} ${drop.dir === 'cpl' ? '데이터 결합' : drop.text} ×${drop.ratio.toFixed(2)}` : '')
+    + (steps.length > 0 && target && target.confidence > steps[steps.length - 1].conf + 0.005 ? '. 다른 경로와 합쳐 더 높아짐' : '')
+    + ` · 이어지는 영향 ${onward}`;
   const shown = unfold ? steps.map((step) => ({ step })) : foldSteps(steps);
 
   const refs = (dirIn: boolean) => edges
@@ -97,10 +103,10 @@ export function Inspector({
         )}
         {target && (
           <>
-            <MetricGrid items={[['신뢰도', target.confidence.toFixed(2)], ['변경에서', `${Math.max(0, steps.length - 1)}단계`], ['이어지는 영향', onward]]} />
-            <PanelNote className="gx-why" icon="info">변경(1.00)에서 단계마다 연결 가중치를 곱한 값{drop?.ratio !== undefined && <>. 가장 크게 준 곳 : <b>{drop.no} {drop.dir === 'cpl' ? '데이터 결합' : drop.text} ×{drop.ratio.toFixed(2)}</b></>}
-                {steps.length > 0 && target.confidence > steps[steps.length - 1].conf + 0.005 && <>. 다른 경로와 합쳐 더 높아짐</>}
-            </PanelNote>
+            <MetricGrid items={[
+              [<>신뢰도 <InfoTip className="tip-l" text={confWhy} /></>, target.confidence.toFixed(2)],
+              ['변경에서', `${Math.max(0, steps.length - 1)}단계`],
+            ]} />
           </>
         )}
       </div>
@@ -122,9 +128,10 @@ export function Inspector({
         )}
         {(callers.length > 0 || callees.length > 0) && (
           <section>
-            <h4>참조<small>누르면 그 노드로 이동</small></h4>
-            {callers.length > 0 && <><div className="gx-rh"><Icon name="north" />이 노드를 부르는 곳 {callers.length}</div>{refList(callers)}</>}
-            {callees.length > 0 && <><div className="gx-rh"><Icon name="south" />이 노드가 부르는 곳 {callees.length}</div>{refList(callees)}</>}
+            <Disclosure tone="fold" className="gx-refs" summary={<>참조 {callers.length + callees.length}<small>누르면 그 노드로 이동</small></>}>
+              {callers.length > 0 && <><div className="gx-rh"><Icon name="north" />이 노드를 부르는 곳 {callers.length}</div>{refList(callers)}</>}
+              {callees.length > 0 && <><div className="gx-rh"><Icon name="south" />이 노드가 부르는 곳 {callees.length}</div>{refList(callees)}</>}
+            </Disclosure>
           </section>
         )}
       </div>

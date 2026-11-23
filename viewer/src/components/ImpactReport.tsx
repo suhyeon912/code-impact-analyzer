@@ -84,8 +84,8 @@ function FeatureList({ unit, features, unattached, selected, onSelect, nodes }: 
                 <ListCard selected={active} onSelect={() => onSelect(f.node)}
                           title={displayName(f.node.nodeKey, f.node.name, nodes)}
                           meta={<>
-                            {f.node.kind === 'DATA_COUPLED' && <KindTag kind="DATA_COUPLED"><Icon name="link" />데이터 결합</KindTag>}
-                            <ConfBar value={f.node.confidence} />
+                            {f.node.kind === 'DATA_COUPLED' && <KindTag kind="DATA_COUPLED"><Icon name="link" />결합</KindTag>}
+                            <ConfBar value={f.node.confidence} bar={false} />
                             <GapTag gaps={f.gaps} />
                           </>}
                           sub={f.sharedTable
@@ -211,7 +211,6 @@ export function ImpactReport({ out, nodes, analysisId, onNavigate }: {
     );
   }
 
-  const coupledFeatures = features.filter((f) => f.node.kind === 'DATA_COUPLED').length;
   return (
     <div className="report">
       <div className="cards cards-5">
@@ -220,18 +219,12 @@ export function ImpactReport({ out, nodes, analysisId, onNavigate }: {
         <StatCard label="영향 기능" icon="widgets" value={features.length} sub={unit === 'SCREEN' ? '화면' : 'API (화면 없음)'}
               onClick={() => scrollToId('sec-features')} />
         <StatCard label="영향 코드" icon="code" value={code.length} sub={code.length < allCode.length ? `전체 ${allCode.length} 중` : '재테스트 대상'} onClick={() => scrollToId('sec-CODE_IMPACT')} />
-        <StatCard label="데이터 결합" icon="dataset_linked" value={coupled.length} sub={coupled.length < allCoupled.length ? `전체 ${allCoupled.length} 중` : `쓰기 테이블 ${s?.writtenTables ?? 0}`} tone={coupled.length ? 'warn' : ''}
+        <StatCard label="데이터 결합" icon="dataset_linked" value={coupled.length} sub={`${coupled.length < allCoupled.length ? `전체 ${allCoupled.length} 중` : `쓰기 테이블 ${s?.writtenTables ?? 0}`} · 같은 테이블을 써서 함께 영향받을 수 있음`} tone={coupled.length ? 'warn' : ''}
               onClick={() => scrollToId('sec-DATA_COUPLED')} />
         <StatCard label="위험도" icon="speed" value={risk ? `${risk.level} ${risk.total.toFixed(1)}` : '-'} sub="/ 100 · 우선순위 지표" tone={`risk risk-${risk?.level}`}
               onClick={risk ? () => scrollToId('sec-risk') : undefined} />
       </div>
 
-      {!!s?.dataCoupled && (
-        <Banner tone="caution" icon="warning">
-          코드 호출로 연결되지 않았지만 같은 테이블을 쓰는 대상 {s.dataCoupled}건이 추가로 영향받을 수 있습니다
-          {coupledFeatures > 0 && ` (기능 ${coupledFeatures}건)`}.
-        </Banner>
-      )}
       {s?.truncated && <Banner icon="content_cut">탐색 상한에 도달하여 결과 일부가 잘렸습니다.</Banner>}
       {warnings}
 
@@ -316,7 +309,7 @@ function RiskPanel({ risk, analysisId, onTests }: { risk: RiskScore; analysisId?
       </h3>
       {risk.subScores.map((sub) => (
         <ScoreRow key={sub.name} label={SUB_LABEL[sub.name] ?? sub.name} value={sub.value} measurable={sub.measurable} note={sub.note}
-                  weight={tuning ? normalized[sub.name] : risk.weights[sub.name]}
+                  weight={tuning ? normalized[sub.name] : undefined}
                   slider={tuning && (
                     <Slider className="weight-slider" min={0} max={0.5} step={0.01} value={weights[sub.name] ?? 0}
                             disabled={!sub.measurable} label={`${SUB_LABEL[sub.name] ?? sub.name} 가중치`}
@@ -338,12 +331,15 @@ function RiskPanel({ risk, analysisId, onTests }: { risk: RiskScore; analysisId?
           {error && <Banner tone="warn">{error}</Banner>}
         </TuneBox>
       )}
-      <h4>주요 요인</h4>
-      <ul className="contributors">
-        {risk.contributors.map((c) => (
-          <li key={c.factor}><span>{c.factor}</span><span className="muted">{c.value}</span><span>기여 {c.impact.toFixed(1)}</span></li>
-        ))}
-      </ul>
+      {risk.contributors.length > 0 && (
+        <Disclosure tone="fold" summary={`주요 요인 ${risk.contributors.length}개`}>
+          <ul className="contributors">
+            {risk.contributors.map((c) => (
+              <li key={c.factor}><span>{c.factor}</span><span className="muted">{c.value}</span><span>기여 {c.impact.toFixed(1)}</span></li>
+            ))}
+          </ul>
+        </Disclosure>
+      )}
     </Panel>
   );
 }

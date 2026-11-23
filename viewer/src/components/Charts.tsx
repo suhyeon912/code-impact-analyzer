@@ -125,10 +125,10 @@ export function TrendChart({ items, onOpen }: { items: AnalysisListItem[]; onOpe
 }
 
 /** 신뢰도 막대 + 값 (0 ~ 1) : 목록 카드 · 표에서 같은 모양 */
-export function ConfBar({ value, className }: { value: number; className?: string }) {
+export function ConfBar({ value, className, bar = true }: { value: number; className?: string; bar?: boolean }) {
   return (
     <span className={className ?? 'feature-conf'}>
-      <span className="conf-bar"><span style={{ width: `${value * 100}%` }} /></span>
+      {bar && <span className="conf-bar"><span style={{ width: `${value * 100}%` }} /></span>}
       <span className="conf">{value.toFixed(2)}</span>
     </span>
   );

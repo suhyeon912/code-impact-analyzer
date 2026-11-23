@@ -50,8 +50,8 @@ export function CompareRange({ a }: { a: AnalysisListItem }) {
 /** 테스트 공백 : 있으면 호박 경고, 없으면 회색 확인 */
 export function GapTag({ gaps }: { gaps: number }) {
   return gaps > 0
-    ? <span className="gap-tag" title="경로 위 노드 중 테스트가 커버하지 않는 수"><Icon name="report" />테스트 공백 {gaps}</span>
-    : <span className="muted gap-ok"><Icon name="check_circle" />테스트 공백 없음</span>;
+    ? <span className="gap-tag" title="경로 위 노드 중 테스트가 커버하지 않는 수"><Icon name="report" />공백 {gaps}</span>
+    : <span className="muted gap-ok"><Icon name="check_circle" />공백 없음</span>;
 }
 
 /**

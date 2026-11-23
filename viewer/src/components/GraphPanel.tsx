@@ -134,8 +134,8 @@ export function FileLocation({ path, lines }: { path: string; lines?: string }) 
 }
 
 /** 숫자 세 칸 (이름 + 큰 숫자) */
-export function MetricGrid({ items }: { items: [string, ReactNode][] }) {
-  return <div className="gx-met">{items.map(([k, v]) => <div key={k}>{k}<b>{v}</b></div>)}</div>;
+export function MetricGrid({ items }: { items: [ReactNode, ReactNode][] }) {
+  return <div className="gx-met">{items.map(([k, v], i) => <div key={i}><span>{k}</span><b>{v}</b></div>)}</div>;
 }
 
 /** 작은 회색 안내 (아이콘 + 글) */

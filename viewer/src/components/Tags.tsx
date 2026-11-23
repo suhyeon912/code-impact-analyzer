@@ -70,3 +70,19 @@ export function Chip({ icon, children, onClick, plain, className }: {
     </button>
   );
 }
+
+/**
+ * 대상 이름 칸 (E-5 · 1) : 유형 꼬리표 · 클래스(회색) · 메서드(굵게) 한 줄. 좁으면 클래스부터 줄이고 메서드는 남긴다.
+ * 클래스 · 메서드 구분은 화면에서만 (마지막 '.' 기준). API · SQL · TABLE 처럼 점이 이름의 일부인 유형은 통째로 굵게.
+ */
+export function NameCell({ name, type, title }: { name: string; type?: string; title?: string }) {
+  const whole = !type || ['API', 'SQL', 'TABLE', 'SCREEN', 'FILE'].includes(type);
+  const dot = whole ? -1 : name.lastIndexOf('.');
+  return (
+    <span className="name-cell" title={title ?? name}>
+      {type && <TypeTag>{type}</TypeTag>}
+      {dot > 0 && <span className="nc-owner">{name.slice(0, dot + 1)}</span>}
+      <b className="nc-main">{dot > 0 ? name.slice(dot + 1) : name}</b>
+    </span>
+  );
+}

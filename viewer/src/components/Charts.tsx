@@ -133,3 +133,25 @@ export function ConfBar({ value, className, bar = true }: { value: number; class
     </span>
   );
 }
+
+/** 신뢰도 등급 (E-4 · 3) : 높음 0.8↑ · 보통 0.5 ~ 0.8 · 낮음 0.5↓. 색은 쓰지 않고 점의 채움으로만 구분한다 */
+export const CONF_BANDS = [
+  { key: 'high', label: '높음', range: '0.8 이상', min: 0.8 },
+  { key: 'mid', label: '보통', range: '0.5 ~ 0.8', min: 0.5 },
+  { key: 'low', label: '낮음', range: '0.5 미만', min: 0 },
+] as const;
+export const confBand = (v: number) => CONF_BANDS.find((b) => v >= b.min) ?? CONF_BANDS[2];
+export const CONF_HELP = '이 대상이 정말 영향받는지에 대한 근거의 강도 (대상마다 하나). 변경 1.00 에서 연결 단계마다 곱해 줄어든다. 위험하다는 뜻이 아니다. 높음 0.8↑ · 보통 0.5~0.8 · 낮음 0.5↓';
+
+/** 신뢰도 점 + 숫자 : 표 · 카드의 신뢰도 칸 (등급 이름은 말풍선 · 범례로) */
+export function ConfDot({ value }: { value: number }) {
+  const b = confBand(value);
+  return <span className={`conf-dot cd-${b.key}`} title={`신뢰도 ${b.label} (${b.range})`}><i aria-hidden="true" />{value.toFixed(2)}</span>;
+}
+
+/** 신뢰도 범례 한 줄 */
+export function ConfLegend() {
+  return (
+    <span className="conf-legend">신뢰도{CONF_BANDS.map((b) => <span key={b.key} className={`conf-dot cd-${b.key}`}><i aria-hidden="true" />{b.label} {b.range}</span>)}</span>
+  );
+}

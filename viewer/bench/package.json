@@ -1,0 +1,13 @@
+{
+  "name": "impact-viewer-bench",
+  "private": true,
+  "description": "영향 보고 성능 측정 (앱 빌드와 분리 — 이 폴더에서만 npm install)",
+  "type": "module",
+  "scripts": {
+    "amplify": "node amplify.mjs",
+    "measure": "node measure.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "1.48.2"
+  }
+}

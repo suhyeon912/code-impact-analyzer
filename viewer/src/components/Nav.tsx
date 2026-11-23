@@ -1,5 +1,6 @@
 import { Icon } from './Icon';
 import { Button, LinkButton } from './Button';
+import type { ReactNode } from 'react';
 
 /**
  * 앱 공통 이동 (시안 4 · Nav · Tabs).
@@ -60,6 +61,23 @@ export function LoadMore({ shown, total, onMore, onAll }: { shown: number; total
     <div className="more">
       <Button icon="expand_more" onClick={onMore}>더 보기 ({shown} / {total})</Button>
       {onAll && <LinkButton inline onClick={onAll}>모두 펼치기</LinkButton>}
+    </div>
+  );
+}
+
+/** 표 안 종류 탭 (E-2 · 4) : 알약 칩 한 줄, 고른 것 = 진한 바탕. 결과 화면 밑줄 탭과 단계를 구분한다 */
+export function ChipTabs<T extends string>({ tabs, value, onChange, label }: {
+  tabs: { value: T; label: ReactNode; count?: number }[];
+  value: T;
+  onChange: (v: T) => void;
+  label: string;
+}) {
+  return (
+    <div className="chip-tabs" role="tablist" aria-label={label}>
+      {tabs.map((t) => (
+        <button key={t.value} type="button" role="tab" aria-selected={value === t.value} className={`ct${value === t.value ? ' on' : ''}`}
+                onClick={() => onChange(t.value)}>{t.label}{t.count != null && <b>{t.count}</b>}</button>
+      ))}
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { fmtTime, indexNodes, refLabel, repoName, shortSha } from './model';
 import { ApiError, listAnalyses, loadAnalysis, type AnalysisListItem } from './api';
 import { ImpactReport } from './components/ImpactReport';
@@ -10,7 +10,7 @@ import { HistoryView } from './components/HistoryView';
 import { DashboardView } from './components/DashboardView';
 import { HomeView } from './components/HomeView';
 import { Dropdown } from './components/Dropdown';
-import { type AnalysisTab, type Route, formatRoute, parseRoute } from './route';
+import { type AnalysisTab, type Route, FILTER_DEFAULTS, formatRoute, parseRoute } from './route';
 import { Banner } from './components/Feedback';
 import { RiskChip } from './components/Tags';
 import { IconButton } from './components/Button';
@@ -114,8 +114,27 @@ export function App() {
 
   // 화면 단위 : 메뉴 · 분석 결과 탭 · 분석이 바뀔 때만 새 화면으로 본다 (그래프 안 초점 이동은 같은 화면)
   const screen = route.view === 'analysis' ? `analysis:${source}:${tab}` : route.view;
-  // 새 화면은 맨 위에서 시작한다 (앞 화면의 스크롤 위치가 남지 않게)
-  useEffect(() => { window.scrollTo(0, 0); }, [screen]);
+  // 화면이 바뀌면 맨 위에서 시작한다. 단, 같은 분석의 결과 탭끼리 오가면 그 탭에서 보던 위치로 돌아간다 (E-3 · 5).
+  const scrolls = useRef(new Map<string, number>());
+  const screenRef = useRef(screen);
+  const settling = useRef(false);   // 화면이 바뀌는 동안 생기는 스크롤(내용이 짧아져 밀림)은 저장하지 않는다
+  useEffect(() => {
+    const save = () => { if (!settling.current) scrolls.current.set(screenRef.current, window.scrollY); };
+    window.addEventListener('scroll', save, { passive: true });
+    return () => window.removeEventListener('scroll', save);
+  }, []);
+  if (screenRef.current !== screen) {
+    // 렌더 중 화면이 바뀌었음을 알면 바로 막는다 (이 렌더가 그려지며 생기는 스크롤 이벤트보다 먼저)
+    settling.current = true;
+    screenRef.current = screen;
+  }
+  useEffect(() => {
+    const y = scrolls.current.get(screen) ?? 0;
+    // 새 탭 내용이 그려진 다음 프레임에 맞추고, 늦게 그려지는 부분(그래프 등)을 위해 한 번 더
+    const r1 = requestAnimationFrame(() => window.scrollTo(0, y));
+    const t = window.setTimeout(() => { window.scrollTo(0, y); settling.current = false; }, 120);
+    return () => { cancelAnimationFrame(r1); window.clearTimeout(t); };
+  }, [screen]);
   // 서버 확인 전에는 서버 화면을 그리지 않는다 (「연결되지 않음」 문구가 번쩍이지 않게)
   const checking = serverUp === null && route.view !== 'home' && route.view !== 'analysis';
 
@@ -124,7 +143,12 @@ export function App() {
   const openFile = async (file: File | undefined) => {
     if (!file) return;
     try {
-      setUploaded(JSON.parse(await file.text()));
+      performance.mark('cia:open:start');
+      const text = await file.text();
+      performance.mark('cia:open:read');
+      const parsed = JSON.parse(text);
+      performance.mark('cia:open:parsed');
+      setUploaded(parsed);
       go({ view: 'analysis', source: 'file', tab: 'report' });
     } catch {
       setError('엔진이 출력한 JSON 파일이 아닙니다.');
@@ -135,12 +159,23 @@ export function App() {
   const finished = (id: number) => { refresh(id); openAnalysis(id); };
 
   const wide = route.view === 'analysis' && tab === 'graph';
+  const reportWide = route.view === 'analysis' && tab === 'report';
+  // 결과 화면이 공유하는 주소 상태 (선택 노드 · 공통 필터)
+  const analysisRoute = route.view === 'analysis' ? { ...route, source } : { view: 'analysis' as const, source, tab };
+  const filters = { min: analysisRoute.min ?? FILTER_DEFAULTS.min, cpl: analysisRoute.cpl ?? FILTER_DEFAULTS.cpl };
+  // 같은 화면 안 선택 · 필터는 기록을 남기지 않는다 (replace). 다른 화면으로 넘어갈 때만 push (E-5 · 2)
+  const setShared = (patch: { node?: string | null; min?: number; cpl?: number }, push = false) => {
+    const next = { ...analysisRoute, ...('node' in patch ? { node: patch.node ?? undefined } : {}),
+                   ...(patch.min != null ? { min: patch.min } : {}), ...(patch.cpl != null ? { cpl: patch.cpl } : {}) };
+    if (next.node === analysisRoute.node && next.min === analysisRoute.min && next.cpl === analysisRoute.cpl) return;
+    go(next, { replace: !push });
+  };
   const completed = analyses.filter((a) => a.status.startsWith('COMPLETED'));
   const repo = out?.changes?.repositories[0];
   const listed = source.startsWith('api:') ? analyses.find((a) => `api:${a.id}` === source) : undefined;
   const when = fmtTime(listed?.finishedAt ?? listed?.createdAt ?? out?.meta.generatedAt);
   return (
-    <div className={`app${wide ? '' : ' narrow'}`}>{/* 본문은 가운데 1024 (검토 B). 의존 그래프만 화면 폭 그대로 */}
+    <div className={`app${wide ? '' : ' narrow'}${reportWide ? ' report-wide' : ''}`}>{/* 본문은 가운데 1024 (검토 B). 의존 그래프만 화면 폭 그대로 */}
       {/* 홈은 로고 · 비교 한 줄만 둔다. 다른 화면은 가운데 알약 메뉴 (집 = 홈) */}
       {route.view !== 'home' && (
         <header className="ptop">
@@ -174,7 +209,7 @@ export function App() {
             )}
             {out?.risk && <RiskChip level={out.risk.level} total={out.risk.total} />}
           </div>
-          <ResultTabs label="분석 결과 화면" value={tab} onChange={(t) => go({ view: 'analysis', source, tab: t })}
+          <ResultTabs label="분석 결과 화면" value={tab} onChange={(t) => go({ ...analysisRoute, tab: t, focus: undefined })}
                       tabs={ANALYSIS_TABS.map((t) => ({ value: t.tab, label: t.label }))} />
           <IconButton icon="upload_file" label="파일 열기" tip="파일 열기 (엔진 CLI 결과 JSON)" tipSide="right" className="fil"
                       file={{ accept: '.json', onPick: openFile }} />
@@ -201,21 +236,24 @@ export function App() {
           // 다른 분석을 고르면 새 결과가 올 때까지 앞 결과를 흐리게 둔다 (빈 화면으로 바뀌지 않게)
           <div className={`result${loading ? ' stale' : ''}`} aria-busy={loading}>
             {tab === 'report' && (
-              <ImpactReport key={outSrc} out={out} nodes={nodes}
+              <ImpactReport key={outSrc} out={out} nodes={nodes} viewKey={outSrc}
                             analysisId={source.startsWith('api:') ? Number(source.slice(4)) : undefined}
-                            onNavigate={(t) => go({ view: 'analysis', source, tab: t })} />
+                            selectedKey={analysisRoute.node} onSelect={(key) => setShared({ node: key })}
+                            filters={filters} onFilters={(f) => setShared(f)}
+                            onNavigate={(t) => go({ ...analysisRoute, tab: t, focus: undefined })} />
             )}
             {tab === 'graph' && (
               <GraphView key={outSrc} out={out} nodes={nodes}
                          focus={route.view === 'analysis' ? route.focus : undefined}
-                         onFocus={(key) => go({ view: 'analysis', source, tab: 'graph', focus: key ?? undefined, node: route.view === 'analysis' ? route.node : undefined })}
-                         selected={route.view === 'analysis' ? route.node : undefined}
-                         onSelect={(key, push) => go({ view: 'analysis', source, tab: 'graph', focus: route.view === 'analysis' ? route.focus : undefined, node: key ?? undefined }, { replace: !push })}
-                         onNavigate={(t) => go({ view: 'analysis', source, tab: t })} />
+                         onFocus={(key) => go({ ...analysisRoute, tab: 'graph', focus: key ?? undefined })}
+                         selected={analysisRoute.node}
+                         onSelect={(key, push) => go({ ...analysisRoute, tab: 'graph', node: key ?? undefined }, { replace: !push })}
+                         filters={filters} onFilters={(f) => setShared(f)}
+                         onNavigate={(t) => go({ ...analysisRoute, tab: t, focus: undefined })} />
             )}
             {tab === 'changes' && (
               <ChangesView out={out} analysisId={source.startsWith('api:') ? Number(source.slice(4)) : undefined}
-                           onFocus={(key) => go({ view: 'analysis', source, tab: 'graph', focus: key })} />
+                           onFocus={(key) => go({ ...analysisRoute, tab: 'graph', focus: key })} />
             )}
             {tab === 'tests' && <TestSupportView key={outSrc} out={out} nodes={nodes} />}
           </div>

@@ -15,3 +15,4 @@ metrics/*.json
 # 검증용 예제는 자체 Git 이력이 필요하므로 번들(fixtures/sample-project.bundle)로 보관한다
 fixtures/sample-project/
 *.tsbuildinfo
+viewer/bench/data/

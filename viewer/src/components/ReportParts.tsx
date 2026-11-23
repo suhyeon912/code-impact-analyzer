@@ -5,16 +5,18 @@ import type { ReactNode } from 'react';
  */
 
 /** 위험도 요소 한 줄 : 이름 · 막대 · 점수 (조정 중이면 ×가중치와 아래에 슬라이더), 아래 보조 글 */
-export function ScoreRow({ label, value, measurable, weight, slider, note }: {
+export function ScoreRow({ label, value, measurable, weight, slider, note, lead }: {
   label: string;
   value: number;
   measurable: boolean;
   weight?: number;
   slider?: ReactNode;
   note?: string | null;
+  /** 기여 1 위 : 이름 · 막대를 굵게 (등급 색은 쓰지 않음) */
+  lead?: boolean;
 }) {
   return (
-    <div className="sub-score">
+    <div className={`sub-score${lead ? ' lead' : ''}`}>
       <span className="sub-label">{label}</span>
       <div className="bar"><span style={{ width: `${measurable ? value : 0}%` }} /></div>
       <span className="sub-value">{measurable ? value.toFixed(1) : '측정 불가'}</span>

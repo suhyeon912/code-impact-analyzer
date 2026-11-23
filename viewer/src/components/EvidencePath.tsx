@@ -1,4 +1,8 @@
+import { useState } from 'react';
 import { KindTag } from './Tags';
+import { CONF_HELP, ConfDot } from './Charts';
+import { InfoTip } from './Feedback';
+import { LinkButton } from './Button';
 import { displayName, isCouplingRelation, location } from '../model';
 import type { GraphNode, Impacted } from '../types';
 
@@ -22,31 +26,85 @@ export function relationLabel(relation: string, index = 0) {
   return RELATION_LABEL[relation] ?? relation;
 }
 
-/** 변경 지점부터 대상 노드까지의 근거. 모든 영향 판정은 이 경로로 설명되어야 한다. */
-export function EvidencePath({ target, nodes }: { target: Impacted; nodes: Map<string, GraphNode> }) {
-  // 단계마다 2줄 : 굵은 이름 / 회색 「관계 · 파일:줄」. 신뢰도는 마지막 단계만.
-  const last = target.evidencePath.length - 1;
+const coupledStep = (relation: string, i: number) => isCouplingRelation(relation) || (relation === 'CHANGED' && i > 0);
+
+/**
+ * 변경 지점부터 대상 노드까지의 근거. 모든 영향 판정은 이 경로로 설명되어야 한다.
+ *  - 단계마다 2줄 (이름 / 관계 · 파일:줄) + 그 단계까지 남은 신뢰도 막대 (색 = 종류, 길이 = 신뢰도 · E-5 · 3)
+ *  - 가장 크게 깎인 단계는 색이 아니라 글자(×0.60)로 표시
+ *  - compact : 단계가 많으면 처음 · 가장 큰 감소 · 끝만 두고 가운데를 접는다 (그래프 상세와 같은 규칙)
+ *  - onStep : 단계를 누르면 그 노드를 고른다 (영향 목록에 있는 노드만)
+ */
+export function EvidencePath({ target, nodes, compact, onStep, canSelect, footer }: {
+  target: Impacted; nodes: Map<string, GraphNode>;
+  compact?: boolean;
+  onStep?: (nodeKey: string) => void;
+  canSelect?: (nodeKey: string) => boolean;
+  footer?: React.ReactNode;
+}) {
+  const steps = target.evidencePath;
+  const last = steps.length - 1;
+  // 가장 큰 감소 : 앞 단계 대비 비율이 가장 작은 단계 (1 미만일 때만)
+  let drop = -1, ratio = 1;
+  steps.forEach((s, i) => {
+    if (i === 0 || steps[i - 1].confidence <= 0) return;
+    const r = s.confidence / steps[i - 1].confidence;
+    if (r < ratio - 1e-6) { ratio = r; drop = i; }
+  });
+  const [open, setOpen] = useState(false);
+  const keep = new Set([0, last, drop, drop - 1].filter((i) => i >= 0));
+  const folding = compact && !open && steps.length > 5;
+
+  const rows: React.ReactNode[] = [];
+  let hidden: number[] = [];
+  const flush = () => {
+    if (!hidden.length) return;
+    const a = hidden[0], b = hidden[hidden.length - 1];
+    rows.push(
+      <li key={`f${a}`} className="step fold">
+        <LinkButton inline iconEnd="expand_more" onClick={() => setOpen(true)}>
+          {a + 1}–{b + 1}번 · {hidden.length}단계 펼치기 ({steps[a].confidence.toFixed(2)} → {steps[b].confidence.toFixed(2)})
+        </LinkButton>
+      </li>,
+    );
+    hidden = [];
+  };
+  steps.forEach((s, i) => {
+    if (folding && !keep.has(i)) { hidden.push(i); return; }
+    flush();
+    const coupled = coupledStep(s.relation, i);
+    const pick = onStep && (canSelect?.(s.nodeKey) ?? true) && s.nodeKey !== target.nodeKey;
+    const loc = location(s.nodeKey, nodes);
+    rows.push(
+      <li key={i} className={`step${coupled ? ' coupling' : ''}${pick ? ' pick' : ''}`}
+          onClick={pick ? () => onStep!(s.nodeKey) : undefined} tabIndex={pick ? 0 : undefined}
+          onKeyDown={pick ? (e) => { if (e.key === 'Enter') onStep!(s.nodeKey); } : undefined}>
+        <span className="step-name" title={s.nodeType}>
+          {displayName(s.nodeKey, s.nodeName, nodes)}
+          <span className="step-conf">{s.confidence.toFixed(2)}</span>
+        </span>
+        <span className="step-meta">
+          <span className="step-rel">{relationLabel(s.relation, i)}</span>
+          {loc && <> · {loc}</>}
+          {i === drop && <span className="step-drop">×{ratio.toFixed(2)} 가장 큰 감소</span>}
+        </span>
+        <span className="step-bar" aria-hidden="true"><i style={{ width: `${Math.max(0, Math.min(1, s.confidence)) * 100}%` }} /></span>
+      </li>,
+    );
+  });
+  flush();
+
   return (
     <div className="evidence">
       <div className="evidence-head">
         <KindTag kind={target.kind} />
         <strong>{displayName(target.nodeKey, target.name, nodes)}</strong>
-        <span className="muted">신뢰도 {target.confidence.toFixed(2)}</span>
+        <ConfDot value={target.confidence} />
+        <InfoTip text={CONF_HELP} />
       </div>
-      <ol className="steps">
-        {target.evidencePath.map((s, i) => (
-          <li key={i} className={isCouplingRelation(s.relation) || (s.relation === 'CHANGED' && i > 0) ? 'step coupling' : 'step'}>
-            <span className="step-name" title={s.nodeType}>
-              {displayName(s.nodeKey, s.nodeName, nodes)}
-              {i === last && <span className="conf">{s.confidence.toFixed(2)}</span>}
-            </span>
-            <span className="step-meta">
-              <span className="step-rel">{relationLabel(s.relation, i)}</span>
-              {location(s.nodeKey, nodes) && <> · {location(s.nodeKey, nodes)}</>}
-            </span>
-          </li>
-        ))}
-      </ol>
+      <p className="muted evidence-sub">변경에서 {steps.length - 1}단계 · 막대 = 그 단계까지 남은 신뢰도{onStep ? ' · 단계를 누르면 그 대상으로' : ''}</p>
+      <ol className="steps">{rows}</ol>
+      {footer}
     </div>
   );
 }

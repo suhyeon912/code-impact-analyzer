@@ -57,16 +57,20 @@ function LodWatch({ onChange }: { onChange: (lod: boolean) => void }) {
  * 왼쪽 필터 칸 · 가운데 그래프 · 오른쪽 상세. 노드를 고르면 변경 지점까지의 경로를 번호와 함께 강조하고 나머지는 흐리게.
  * 배치는 필터가 바뀔 때만 다시 계산하고, 고르기 · 강조 · 올리기는 모양만 바꾼다. 위치 · 배율은 [맞춤] 을 누를 때만 바뀐다.
  */
-export function GraphView({ out, nodes, focus, onFocus, selected, onSelect, onNavigate }: {
+export function GraphView({ out, nodes, focus, onFocus, selected, onSelect, onNavigate, filters, onFilters }: {
   out: AnalysisOutput; nodes: Map<string, GraphNode>;
   /** 주소(?focus=)로 받은 「경로만 보기」 노드 */
   focus?: string; onFocus: (nodeKey: string | null) => void;
   /** 주소(?node=)로 받은 고른 노드. push = 참조 · 검색으로 옮김 (뒤로 가기로 돌아올 수 있게 기록) */
   selected?: string; onSelect: (nodeKey: string | null, push: boolean) => void;
   onNavigate: (tab: 'report' | 'changes') => void;
+  /** 공통 필터 (주소 ?min · ?cpl) — 영향 보고와 같은 값 */
+  filters: { min: number; cpl: number }; onFilters: (f: { min?: number; cpl?: number }) => void;
 }) {
-  const [minConf, setMinConf] = useState(DEFAULTS.minConf);
-  const [topN, setTopN] = useState(DEFAULTS.topN);
+  const minConf = filters.min;
+  const topN = filters.cpl;
+  const setMinConf = (v: number) => onFilters({ min: v });
+  const setTopN = (v: number) => onFilters({ cpl: v });
   const [kinds, setKinds] = useState<Record<Kind, boolean>>(ALL_KINDS);
   const [hiddenLayers, setHiddenLayers] = useState<Set<Layer>>(new Set());
   const [showIsolated, setShowIsolated] = useState(false);
@@ -486,7 +490,7 @@ export function GraphView({ out, nodes, focus, onFocus, selected, onSelect, onNa
 
   const applied = (minConf !== DEFAULTS.minConf ? 1 : 0) + (topN !== DEFAULTS.topN ? 1 : 0)
     + (Object.values(kinds).some((v) => !v) ? 1 : 0) + (hiddenLayers.size ? 1 : 0) + (showIsolated ? 1 : 0);
-  const reset = () => { setMinConf(DEFAULTS.minConf); setTopN(DEFAULTS.topN); setKinds(ALL_KINDS); setHiddenLayers(new Set()); setShowIsolated(false); };
+  const reset = () => { onFilters({ min: DEFAULTS.minConf, cpl: DEFAULTS.topN }); setKinds(ALL_KINDS); setHiddenLayers(new Set()); setShowIsolated(false); };
   const toggleLayer = (l: Layer) => setHiddenLayers((s) => { const n = new Set(s); if (n.has(l)) n.delete(l); else n.add(l); return n; });
   const focusNode = focus ? nameOf(focus) : '';
   const noImpact = impacted.size === 0;

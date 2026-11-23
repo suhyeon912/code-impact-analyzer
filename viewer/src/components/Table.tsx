@@ -31,9 +31,12 @@ export function SortTh({ label, active, desc, onClick, style, dirLabel, info }: 
   return (
     <th style={style} className="sortable" aria-sort={active ? (desc ? 'descending' : 'ascending') : 'none'} onClick={onClick}
         title={dirLabel ? `누르면 ${active && desc ? dirLabel[1] : dirLabel[0]}` : undefined}>
-      {label}{active && <Icon name={desc ? 'arrow_downward' : 'arrow_upward'} className="sort-icon" />}
-      {active && dirLabel && <span className="sort-dir">{desc ? dirLabel[0] : dirLabel[1]}</span>}
-      {info}
+      {/* 글 · 화살표 · 방향 · ⓘ 를 한 줄 가운데로 (칸 자체는 표 칸이라 flex 를 줄 수 없어 안쪽을 감싼다) */}
+      <span className="th-in">
+        {label}{active && <Icon name={desc ? 'arrow_downward' : 'arrow_upward'} className="sort-icon" />}
+        {active && dirLabel && <span className="sort-dir">{desc ? dirLabel[0] : dirLabel[1]}</span>}
+        {info}
+      </span>
     </th>
   );
 }

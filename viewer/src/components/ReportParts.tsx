@@ -5,11 +5,13 @@ import type { ReactNode } from 'react';
  */
 
 /** 위험도 요소 한 줄 : 이름 · 막대 · 점수 (조정 중이면 ×가중치와 아래에 슬라이더), 아래 보조 글 */
-export function ScoreRow({ label, value, measurable, weight, slider, note, lead }: {
+export function ScoreRow({ label, value, measurable, weight, contribution, slider, note, lead }: {
   label: string;
   value: number;
   measurable: boolean;
   weight?: number;
+  /** 총점에 더한 몫 (점수 × 가중치). 줄 순서의 기준이라 함께 보인다 */
+  contribution?: number;
   slider?: ReactNode;
   note?: string | null;
   /** 기여 1 위 : 이름 · 막대를 굵게 (등급 색은 쓰지 않음) */
@@ -20,7 +22,11 @@ export function ScoreRow({ label, value, measurable, weight, slider, note, lead 
       <span className="sub-label">{label}</span>
       <div className="bar"><span style={{ width: `${measurable ? value : 0}%` }} /></div>
       <span className="sub-value">{measurable ? value.toFixed(1) : '측정 불가'}</span>
-      {weight != null && <span className="muted sub-weight">×{weight.toFixed(2)}</span>}
+      {(weight != null || contribution != null) && (
+        <span className="muted sub-weight" title="총점에 더한 몫 = 점수 × 가중치">
+          {weight != null && <>×{weight.toFixed(2)} </>}{contribution != null && <>+{contribution.toFixed(1)}</>}
+        </span>
+      )}
       {slider}
       {note && <div className="muted sub-note">{note}</div>}
     </div>

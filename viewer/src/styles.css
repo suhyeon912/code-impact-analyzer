@@ -131,11 +131,11 @@ table.list tr.selected { background: var(--primary-tint); }
 .step-name { font-weight: 700; color: var(--ink); }
 .step-meta { font-size: 12px; color: var(--graphite); }
 
-.sub-score { display: grid; grid-template-columns: 90px 1fr 70px 46px; gap: 8px; align-items: center; margin: 8px 0; }
+.sub-score { display: grid; grid-template-columns: 90px 1fr 56px 92px; gap: 8px; align-items: center; margin: 8px 0; }
 .sub-score .bar { height: 8px; background: var(--fog); border-radius: 9999px; }
 .sub-score .bar span { display: block; height: 100%; background: var(--charcoal); border-radius: 9999px; }
 .sub-value { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; color: var(--ink); }
-.sub-weight { font-size: 12px; }
+.sub-weight { font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .sub-note { grid-column: 1 / -1; font-size: 12px; margin-top: -4px; }
 .contributors { list-style: none; padding: 0; margin: 0; }
 .contributors li { display: grid; grid-template-columns: 1fr 60px 70px; padding: 6px 0; border-bottom: 1px solid var(--fog); }
@@ -1306,7 +1306,11 @@ th .info-tip { margin-left: 2px; }
 .step-name { display: flex; align-items: baseline; gap: 6px; }
 .step-name .step-conf { margin-left: auto; font-weight: 400; font-size: 12px; color: var(--graphite); font-variant-numeric: tabular-nums; }
 .step-drop { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 4px; background: var(--cloud); border: 1px solid var(--fog); font-size: 11px; font-weight: 700; color: var(--ink); }
-.step-bar { display: block; height: 4px; margin-top: 3px; border-radius: 9999px; background: var(--cloud); overflow: hidden; }
+.step-bar { position: relative; display: block; height: 4px; margin-top: 3px; border-radius: 9999px; background: var(--cloud); overflow: hidden; }
+/* 눈금 : 신뢰도 등급 경계 0.5 · 0.8 (범례와 같은 기준). 막대 위를 바탕색으로 가른다 */
+.step-bar::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(to right, transparent calc(50% - 1px), var(--paper) calc(50% - 1px), var(--paper) calc(50% + 1px), transparent calc(50% + 1px),
+    transparent calc(80% - 1px), var(--paper) calc(80% - 1px), var(--paper) calc(80% + 1px), transparent calc(80% + 1px)); }
 .step-bar i { display: block; height: 100%; border-radius: 9999px; background: var(--code); }
 .step.coupling .step-bar i { background: var(--coupled); }
 .step.pick { cursor: var(--cur-pointer); border-radius: 8px; }
@@ -1339,3 +1343,15 @@ tr.flash > td:not(:first-child), li.feature.flash { animation: flash-node 1.2s e
 /* 숨은 ⓘ 말풍선이 화면 가장자리에서 가로 스크롤을 만들지 않게 : 보일 때만 그린다 */
 .info-tip[data-tip]:not(:hover):not(:focus-visible)::after, .info-tip[data-tip]:not(:hover):not(:focus-visible)::before { display: none; }
 @media (max-width: 767.98px) { .detail-list .feature-head { flex-wrap: nowrap; } .detail-list .feature-name { flex: 1 1 auto; } .detail-list .name-cell .type-tag { display: none; } }
+
+/* 고른 대상의 증거 경로 위 행 : 테두리만 있는 회색 꼬리표 (선택 = 파란 바탕과 구분) */
+.path-step { display: inline-flex; align-items: center; height: 18px; padding: 0 6px; margin-left: 6px; border: 1px solid var(--steel); border-radius: 9999px;
+  font-size: 11px; font-weight: 700; line-height: 1; color: var(--charcoal); background: transparent; white-space: nowrap; vertical-align: middle; font-variant-numeric: tabular-nums; }
+.dl-legend .path-step { margin-left: 0; margin-right: 4px; }
+.feature-head .path-step { margin-left: 0; }
+/* 위험도 상세 : 좁은 화면은 이름 · 점수 칸을 줄여 기여 칸(×가중치 +몫)이 들어가게 */
+@media (max-width: 767.98px) {
+  .sub-score { grid-template-columns: 64px minmax(0, 1fr) 40px auto; gap: 6px; }
+  .sub-score .sub-label { font-size: 13px; }
+  .sub-weight { font-size: 11px; }
+}

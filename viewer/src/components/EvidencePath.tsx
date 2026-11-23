@@ -88,7 +88,7 @@ export function EvidencePath({ target, nodes, compact, onStep, canSelect, footer
           {loc && <> · {loc}</>}
           {i === drop && <span className="step-drop">×{ratio.toFixed(2)} 가장 큰 감소</span>}
         </span>
-        <span className="step-bar" aria-hidden="true"><i style={{ width: `${Math.max(0, Math.min(1, s.confidence)) * 100}%` }} /></span>
+        <span className="step-bar" aria-hidden="true" title={`신뢰도 ${s.confidence.toFixed(2)} (0 ~ 1.00)`}><i style={{ width: `${Math.max(0, Math.min(1, s.confidence)) * 100}%` }} /></span>
       </li>,
     );
   });
@@ -102,7 +102,7 @@ export function EvidencePath({ target, nodes, compact, onStep, canSelect, footer
         <ConfDot value={target.confidence} />
         <InfoTip text={CONF_HELP} />
       </div>
-      <p className="muted evidence-sub">변경에서 {steps.length - 1}단계 · 막대 = 그 단계까지 남은 신뢰도{onStep ? ' · 단계를 누르면 그 대상으로' : ''}</p>
+      <p className="muted evidence-sub">변경에서 {steps.length - 1}단계 · 막대 = 그 단계의 신뢰도 (끝 = 1.00, 눈금 0.5 · 0.8 = 등급 경계){onStep ? ' · 단계를 누르면 그 대상으로' : ''}</p>
       <ol className="steps">{rows}</ol>
       {footer}
     </div>

@@ -9,7 +9,7 @@ import { Icon } from './Icon';
 import { ChipTabs, LoadMore } from './Nav';
 import { Panel, StatCard, ListCards, ListCard, ListCardDetail, SelectionBar } from './Surface';
 import { Banner, Disclosure, InfoTip } from './Feedback';
-import { KindTag, RiskChip, GapTag, NameCell } from './Tags';
+import { KindTag, RiskChip, GapTag, NameCell, PathStepTag } from './Tags';
 import { PanelNote } from './GraphPanel';
 import { Slider } from './Choice';
 import { Button, LinkButton } from './Button';
@@ -110,7 +110,7 @@ export function ImpactReport({ out, nodes, analysisId, viewKey, selectedKey, onS
         sharedTable: n.kind === 'DATA_COUPLED' ? table?.nodeName : undefined,
         gaps: n.evidencePath.filter((s) => gapKeys.has(s.nodeKey)).length,
       };
-    }).sort((a, b) => b.node.confidence - a.node.confidence);
+    }).sort((a, b) => confRank(b.node) - confRank(a.node) || a.name.localeCompare(b.name) || a.node.nodeKey.localeCompare(b.node.nodeKey));
     // 닿는 기능 : 그 노드가 어느 기능의 증거 경로 위에 있나
     const reach = new Map<string, string[]>();
     for (const f of feats) for (const s of f.node.evidencePath) {
@@ -135,16 +135,23 @@ export function ImpactReport({ out, nodes, analysisId, viewKey, selectedKey, onS
             : ['METHOD', 'FUNCTION', 'CLASS', 'COMPONENT'].includes(n.nodeType) ? 'ok' : 'none',
       };
     });
-    // 정렬 순서는 열마다 한 번만 만들고 기억한다 (E-4 · 결론 3)
-    const byConf = [...list].sort((a, b) => b.n.confidence - a.n.confidence || a.name.localeCompare(b.name));
-    const cache = new Map<string, RowModel[]>([['conf', byConf]]);
-    const ord = (k: 'conf' | 'name' | 'loc') => {
-      let o = cache.get(k);
+    // 정렬 순서는 열 · 방향마다 한 번만 만들고 기억한다 (E-4 · 결론 3).
+    // 방향은 첫 기준에만 적용하고, 같은 값끼리의 보조 기준은 어느 열 · 방향에서나 같다 (화면 신뢰도 → 이름 → 노드 키).
+    const tie = (a: RowModel, b: RowModel) => confRank(b.n) - confRank(a.n) || byName(a, b);
+    const PRIMARY: Record<'conf' | 'name' | 'loc', (a: RowModel, b: RowModel) => number> = {
+      conf: (a, b) => confRank(a.n) - confRank(b.n),
+      name: (a, b) => a.n.nodeType.localeCompare(b.n.nodeType) || a.name.localeCompare(b.name),
+      loc: (a, b) => a.path.localeCompare(b.path, undefined, { numeric: true }),
+    };
+    const cache = new Map<string, RowModel[]>();
+    const ord = (k: 'conf' | 'name' | 'loc', desc: boolean) => {
+      const id = `${k}${desc ? '-' : '+'}`;
+      let o = cache.get(id);
       if (!o) {
-        o = k === 'name'
-          ? [...list].sort((a, b) => a.n.nodeType.localeCompare(b.n.nodeType) || a.name.localeCompare(b.name))
-          : [...list].sort((a, b) => (a.loc ? 0 : 1) - (b.loc ? 0 : 1) || a.path.localeCompare(b.path, undefined, { numeric: true }));
-        cache.set(k, o);
+        const sign = desc ? -1 : 1;
+        // 위치가 없는 행은 방향과 관계없이 맨 아래
+        o = [...list].sort((a, b) => (k === 'loc' ? (a.loc ? 0 : 1) - (b.loc ? 0 : 1) : 0) || sign * PRIMARY[k](a, b) || tie(a, b));
+        cache.set(id, o);
       }
       return o;
     };
@@ -163,7 +170,7 @@ export function ImpactReport({ out, nodes, analysisId, viewKey, selectedKey, onS
     const q = query.trim().toLowerCase();
     const counts: Record<KindTab, number> = { ALL: 0, CODE_IMPACT: 0, DATA_COUPLED: 0, DATA_FOOTPRINT: 0 };
     const visibleKeys = new Set<string>();
-    const base = order(sort.key);
+    const base = order(sort.key, sort.desc);
     const list: RowModel[] = [];
     for (const r of base) {
       const k = r.n.kind as KindTab;
@@ -175,7 +182,6 @@ export function ImpactReport({ out, nodes, analysisId, viewKey, selectedKey, onS
       counts.ALL++; counts[k]++;
       if (kindTab === 'ALL' || kindTab === k) list.push(r);
     }
-    if (sort.key !== 'conf' ? sort.desc : !sort.desc) list.reverse();
     return { list, counts, visibleKeys };
   }, [order, sort, query, minConf, keepCoupled, kindTab, pinned]);
 
@@ -265,6 +271,15 @@ export function ImpactReport({ out, nodes, analysisId, viewKey, selectedKey, onS
     const gapKeys = new Set((tests?.gaps ?? []).map((g) => g.nodeKey));
     return n.evidencePath.filter((st) => gapKeys.has(st.nodeKey)).length;
   };
+  // 고른 대상의 증거 경로 위 노드 → 단계 번호 (상세 목록에 「경로 n」 으로 표시, 고른 대상 자신은 빼고)
+  const pathSteps = useMemo(() => {
+    const m = new Map<string, number[]>();
+    selected?.evidencePath.forEach((st, i) => {
+      if (st.nodeKey === selected.nodeKey) return;
+      m.set(st.nodeKey, [...(m.get(st.nodeKey) ?? []), i + 1]);
+    });
+    return m;
+  }, [selected]);
   const evidence = (n: Impacted, compact: boolean) => (
     <EvidencePath target={n} nodes={nodes} compact={compact} onStep={pickFromPath} canSelect={(k) => byKey.has(k)}
                   footer={(
@@ -314,7 +329,7 @@ export function ImpactReport({ out, nodes, analysisId, viewKey, selectedKey, onS
               <ChipTabs label="영향 종류" value={kindTab} onChange={(v) => { setKindTab(v); setLimit(PAGE); }}
                         tabs={[{ value: 'ALL' as KindTab, label: '전체', count: pass.counts.ALL },
                                ...TABLE_KINDS.map((k) => ({ value: k as KindTab, label: <KindTag kind={k} />, count: pass.counts[k] }))]} />
-              <span className="dl-legend"><ConfLegend /><span>왼쪽 띠 = 종류</span></span>
+              <span className="dl-legend"><ConfLegend /><span>왼쪽 띠 = 종류</span>{pathSteps.size > 0 && <span><span className="path-step">경로 n</span> = 고른 대상의 증거 경로 단계</span>}</span>
             </div>
             {selHidden && (
               <PanelNote icon="filter_alt_off">고른 대상 <b>{displayName(selected!.nodeKey, selected!.name, nodes)}</b> 이 지금 필터에서 숨겨져 있습니다. <LinkButton inline onClick={() => setPinned(selKey!)}>잠시 표시</LinkButton></PanelNote>
@@ -324,7 +339,7 @@ export function ImpactReport({ out, nodes, analysisId, viewKey, selectedKey, onS
             )}
             {unattached > 0 && <p className="muted hint dl-unattached">기능에 연결되지 않은 영향 {unattached}건 — 「닿는 기능」 이 — 인 행 (배치 · 내부 유틸 · 테스트 코드 등)</p>}
             <DetailList rows={pass.list} limit={limit} setLimit={setLimit} sort={sort} setSort={setSort}
-                        mobile={bp === 'mobile'} selectedKey={selKey} onSelect={pick} inline={!wide}
+                        mobile={bp === 'mobile'} selectedKey={selKey} onSelect={pick} inline={!wide} pathSteps={pathSteps}
                         evidence={(n) => evidence(n, true)} />
           </Panel>
 
@@ -373,8 +388,8 @@ function SummaryRow({ risk, features, unit, code, codeAll, coupled, coupledAll, 
             <div className="verdict-ticks"><span style={{ flexGrow: 30 }}>LOW 0</span><span style={{ flexGrow: 30 }}>MEDIUM 30</span><span style={{ flexGrow: 20 }}>HIGH 60</span><span style={{ flexGrow: 20 }}>CRITICAL 80</span></div>
             {ranked[0] && (
               <div className="verdict-why">
-                <Icon name="trending_up" />가장 큰 요인 <b>{SUB_LABEL[ranked[0].name] ?? ranked[0].name} {ranked[0].value.toFixed(1)}</b>
-                {ranked[1] && <span className="muted"> · 그다음 {SUB_LABEL[ranked[1].name] ?? ranked[1].name} {ranked[1].value.toFixed(1)}</span>}
+                <Icon name="trending_up" />가장 큰 요인 <b>{SUB_LABEL[ranked[0].name] ?? ranked[0].name} +{contribution(ranked[0], risk.weights).toFixed(1)}</b>
+                {ranked[1] && <span className="muted"> · 그다음 {SUB_LABEL[ranked[1].name] ?? ranked[1].name} +{contribution(ranked[1], risk.weights).toFixed(1)}</span>}
                 <LinkButton inline iconEnd="arrow_downward" className="vw-more" onClick={() => scrollToId('sec-risk')}>상세</LinkButton>
               </div>
             )}
@@ -395,10 +410,17 @@ function SummaryRow({ risk, features, unit, code, codeAll, coupled, coupledAll, 
   );
 }
 
-/** 위험도 요소를 기여(점수 × 가중치) 큰 순서로. 측정 불가는 맨 아래 */
+/** 정렬용 신뢰도 = 화면에 보이는 두 자리. 0.9999 와 0.9975 처럼 둘 다 1.00 으로 보이면 같은 값으로 보고 보조 기준(이름)을 쓴다 */
+const confRank = (n: Impacted) => Math.round(n.confidence * 100);
+const byName = (a: RowModel, b: RowModel) => a.name.localeCompare(b.name) || a.n.nodeKey.localeCompare(b.n.nodeKey);
+
+/** 위험도 요소 하나가 총점에 더한 몫 (점수 × 가중치). 측정 불가는 계산에서 빠진다 */
+const contribution = (s: RiskScore['subScores'][number], weights: Record<string, number>) => (s.measurable ? s.value * (weights[s.name] ?? 0) : 0);
+
+/** 위험도 요소를 기여 큰 순서로. 측정 불가는 맨 아래, 같은 기여는 점수 순 */
 function rankSubScores(risk: RiskScore) {
   return [...risk.subScores].sort((a, b) =>
-    (b.measurable ? 1 : 0) - (a.measurable ? 1 : 0) || b.value * (risk.weights[b.name] ?? 0) - a.value * (risk.weights[a.name] ?? 0));
+    (b.measurable ? 1 : 0) - (a.measurable ? 1 : 0) || contribution(b, risk.weights) - contribution(a, risk.weights) || b.value - a.value);
 }
 
 function FeatureList({ unit, features, more, onMore, selectedKey, onSelect, inline, evidence }: {
@@ -450,10 +472,11 @@ function FeatureList({ unit, features, more, onMore, selectedKey, onSelect, inli
  * 상세 목록 (E-5 · 1) : 신뢰도 · 대상 · 위치 · 닿는 기능 · 테스트 5 열, 종류는 행 왼쪽 띠.
  * 50 행씩 더 보기, 500 행을 넘게 펼치면 보이는 행만 그린다. 768 미만은 접이식 카드.
  */
-function DetailList({ rows, limit, setLimit, sort, setSort, mobile, selectedKey, onSelect, inline, evidence }: {
+function DetailList({ rows, limit, setLimit, sort, setSort, mobile, selectedKey, onSelect, inline, pathSteps, evidence }: {
   rows: RowModel[]; limit: number; setLimit: (n: number) => void;
   sort: { key: 'conf' | 'name' | 'loc'; desc: boolean }; setSort: (s: { key: 'conf' | 'name' | 'loc'; desc: boolean }) => void;
-  mobile: boolean; selectedKey?: string; onSelect: (key: string) => void; inline: boolean; evidence: (n: Impacted) => ReactNode;
+  mobile: boolean; selectedKey?: string; onSelect: (key: string) => void; inline: boolean;
+  pathSteps: Map<string, number[]>; evidence: (n: Impacted) => ReactNode;
 }) {
   if (rows.length === 0) return <p className="muted empty">조건에 맞는 대상이 없습니다.</p>;
   const shown = Math.min(limit, rows.length);
@@ -479,7 +502,7 @@ function DetailList({ rows, limit, setLimit, sort, setSort, mobile, selectedKey,
               <Fragment key={r.n.nodeKey}>
                 <ListCard selected={active} onSelect={() => onSelect(r.n.nodeKey)} nodeKey={r.n.nodeKey}
                           title={<NameCell name={r.name} type={r.n.nodeType} title={`${r.name}\n${r.path}`} />}
-                          meta={<><KindTag kind={r.n.kind}>{KIND_SHORT[r.n.kind]}</KindTag><ConfDot value={r.n.confidence} /></>}
+                          meta={<>{pathSteps.has(r.n.nodeKey) && <PathStepTag steps={pathSteps.get(r.n.nodeKey)!} />}<KindTag kind={r.n.kind}>{KIND_SHORT[r.n.kind]}</KindTag><ConfDot value={r.n.confidence} /></>}
                           sub={<>{r.n.nodeType} · {r.loc || '위치 없음'}<br />닿는 기능 {featText(r.feats)} · 테스트 {r.test === 'gap' ? '공백 !' : r.test === 'ok' ? '✓' : '—'}</>} />
                 {active && <ListCardDetail>{evidence(r.n)}</ListCardDetail>}
               </Fragment>
@@ -503,7 +526,7 @@ function DetailList({ rows, limit, setLimit, sort, setSort, mobile, selectedKey,
     return (
       <Fragment key={r.n.nodeKey}>
         <Row selected={active} onOpen={() => onSelect(r.n.nodeKey)} className={`kb-${r.n.kind}`} nodeKey={r.n.nodeKey}>
-          <td className="c-conf"><ConfDot value={r.n.confidence} /></td>
+          <td className="c-conf"><ConfDot value={r.n.confidence} />{pathSteps.has(r.n.nodeKey) && <PathStepTag steps={pathSteps.get(r.n.nodeKey)!} />}</td>
           <td className="c-name"><NameCell name={r.name} type={r.n.nodeType} title={`${r.name}${r.path ? `\n${r.path}` : ''}`} /></td>
           <td className="c-loc" title={r.path || undefined}>{r.loc || '—'}</td>
           <td className="c-feat" title={r.feats.join('\n') || undefined}>{featText(r.feats)}</td>
@@ -578,12 +601,13 @@ function RiskPanel({ risk, analysisId }: { risk: RiskScore; analysisId?: number 
   return (
     <Panel id="sec-risk">
       <h3>
-        <Icon name="speed" />위험도 상세 <span className="muted hint">기여 큰 순서</span>
+        <Icon name="speed" />위험도 상세 <span className="muted hint">총점에 더한 몫(점수 × 가중치)이 큰 순서{tuning ? ' · 조정 중에는 순서 고정' : ''}</span>
         <LinkButton inline className="tune-toggle" icon={tuning ? 'close' : 'tune'} onClick={() => setTuning(!tuning)}>{tuning ? '닫기' : '가중치 조정'}</LinkButton>
       </h3>
       {ranked.map((sub, i) => (
         <ScoreRow key={sub.name} label={SUB_LABEL[sub.name] ?? sub.name} value={sub.value} measurable={sub.measurable} note={sub.note}
                   lead={i === 0 && sub.measurable}
+                  contribution={sub.measurable ? contribution(sub, tuning ? normalized : risk.weights) : undefined}
                   weight={tuning ? normalized[sub.name] : undefined}
                   slider={tuning && (
                     <Slider className="weight-slider" min={0} max={0.5} step={0.01} value={weights[sub.name] ?? 0}

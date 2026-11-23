@@ -55,6 +55,14 @@ export function GapTag({ gaps }: { gaps: number }) {
 }
 
 /**
+ * 고른 대상의 증거 경로 위 단계 표시 : 테두리만 있는 회색 꼬리표 (선택 = 파란 바탕과 겹치지 않게 색을 쓰지 않음).
+ * 단계 번호는 증거 경로의 순서 (1 = 변경 지점). 같은 노드가 두 번 지나가면 4·5 처럼.
+ */
+export function PathStepTag({ steps }: { steps: number[] }) {
+  return <span className="path-step" title={`고른 대상의 증거 경로 ${steps.join(' · ')}번째 단계`}>경로 {steps.join('·')}</span>;
+}
+
+/**
  * 누를 수 있는 칩 (시안 5 · Chip · 아이콘 + 글자) : 연회색 알약, 올리면 회색. plain = 바탕 없는 글자 칩 (예 : 사용 방법)
  */
 export function Chip({ icon, children, onClick, plain, className }: {

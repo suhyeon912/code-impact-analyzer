@@ -375,7 +375,7 @@ function SummaryRow({ risk, features, unit, code, codeAll, coupled, coupledAll, 
   return (
     <div className="cards summary">
       <StatCard variant="verdict" label="위험도" icon="speed" tone={risk ? `risk risk-${risk.level}` : ''}
-                info={<InfoTip text={RISK_HELP} className="tip-l" />}
+                info={<><InfoTip text={RISK_HELP} className="tip-l" />{risk && <LinkButton inline iconEnd="arrow_downward" className="vw-more" onClick={() => scrollToId('sec-risk')}>상세</LinkButton>}</>}
                 value={risk ? <>{risk.total.toFixed(1)}<span className="verdict-level">{risk.level}</span><span className="verdict-of">이 변경 전체 · 100 중</span></> : '-'}>
         {risk && (
           <>
@@ -390,7 +390,6 @@ function SummaryRow({ risk, features, unit, code, codeAll, coupled, coupledAll, 
               <div className="verdict-why">
                 <Icon name="trending_up" />가장 큰 요인 <b>{SUB_LABEL[ranked[0].name] ?? ranked[0].name} +{contribution(ranked[0], risk.weights).toFixed(1)}</b>
                 {ranked[1] && <span className="muted"> · 그다음 {SUB_LABEL[ranked[1].name] ?? ranked[1].name} +{contribution(ranked[1], risk.weights).toFixed(1)}</span>}
-                <LinkButton inline iconEnd="arrow_downward" className="vw-more" onClick={() => scrollToId('sec-risk')}>상세</LinkButton>
               </div>
             )}
           </>
@@ -408,6 +407,12 @@ function SummaryRow({ risk, features, unit, code, codeAll, coupled, coupledAll, 
                 onClick={tests && onNavigate ? () => onNavigate('tests') : undefined} />
     </div>
   );
+}
+
+/** 위치 글 (파일:줄) : 파일 이름은 진하게, 줄 번호는 흐리게 */
+function LocText({ loc }: { loc: string }) {
+  const m = /^(.*?)(:\d+)$/.exec(loc);
+  return m ? <><span className="loc-file">{m[1]}</span><span className="loc-line">{m[2]}</span></> : <span className="loc-file">{loc}</span>;
 }
 
 /** 정렬용 신뢰도 = 화면에 보이는 두 자리. 0.9999 와 0.9975 처럼 둘 다 1.00 으로 보이면 같은 값으로 보고 보조 기준(이름)을 쓴다 */
@@ -528,7 +533,7 @@ function DetailList({ rows, limit, setLimit, sort, setSort, mobile, selectedKey,
         <Row selected={active} onOpen={() => onSelect(r.n.nodeKey)} className={`kb-${r.n.kind}`} nodeKey={r.n.nodeKey}>
           <td className="c-conf"><ConfDot value={r.n.confidence} />{pathSteps.has(r.n.nodeKey) && <PathStepTag steps={pathSteps.get(r.n.nodeKey)!} />}</td>
           <td className="c-name"><NameCell name={r.name} type={r.n.nodeType} title={`${r.name}${r.path ? `\n${r.path}` : ''}`} /></td>
-          <td className="c-loc" title={r.path || undefined}>{r.loc || '—'}</td>
+          <td className="c-loc" title={r.path || undefined}>{r.loc ? <LocText loc={r.loc} /> : '—'}</td>
           <td className="c-feat" title={r.feats.join('\n') || undefined}>{featText(r.feats)}</td>
           {testCell(r.test)}
         </Row>

@@ -382,13 +382,13 @@ button .icon, .btn .icon, label.btn .icon { margin-right: 4px; }
 .btn, .main-tabs button, .tabs button, .link { display: inline-flex; align-items: center; gap: 2px; }
 .main-tabs button .icon { font-size: 18px; }
 .sub-tabs button .icon { font-size: 18px; }
-h3 > .icon { font-size: 20px; color: var(--graphite); margin-right: -2px; }
+h3 > .icon { font-size: 18px; color: var(--graphite); margin-right: -2px; }
 .card-label { display: flex; align-items: center; gap: 6px; }
 .card-label .icon { font-size: 18px; }
 .card.warn .card-label .icon { color: var(--coupled); }
-.kind-tag .icon { font-size: 14px; vertical-align: -2px; margin-right: 3px; }
+.kind-tag .icon { font-size: 16px; vertical-align: -2px; margin-right: 3px; }
 .gap-tag::before { content: none; }
-.gap-tag .icon, .gap-ok .icon { font-size: 15px; vertical-align: -3px; margin-right: 3px; }
+.gap-tag .icon, .gap-ok .icon { font-size: 16px; vertical-align: -3px; margin-right: 3px; }
 .gap-ok .icon { color: var(--primary); }
 .banner { display: flex; align-items: flex-start; gap: 8px; }
 details.warnings { display: block; }
@@ -513,7 +513,7 @@ select {
 .source select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important; }
 /* 알약 : 높이 22 고정, 아이콘 14 상자 → 상하 정확히 4px */
 .kind-tag { height: 22px; padding: 0 12px; line-height: 14px; box-sizing: border-box; vertical-align: middle; }
-.kind-tag .icon { width: 14px; height: 14px; display: flex; align-items: center; justify-content: center; }
+.kind-tag .icon { width: 16px; height: 16px; display: flex; align-items: center; justify-content: center; }
 /* 링크 버튼 : 평소 밑줄 없음, 오버 시 아이콘 포함 전체 너비에 같은 높이 선 */
 .link { text-decoration: none; }
 .link:hover:not(:disabled) { box-shadow: inset 0 -1.5px 0 currentColor; }
@@ -547,7 +547,7 @@ select:disabled, input:disabled + select:disabled { background-color: var(--clou
 .home-sep { width: 1px; height: 28px; background: var(--fog); flex-shrink: 0; }
 .home-go { margin-left: auto; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0;
   border: 0; border-radius: 50%; background: var(--primary); color: var(--paper); cursor: var(--cur-pointer); }
-.home-go .icon { font-size: 20px; }
+.home-go .icon { font-size: 18px; }
 .home-go:hover:not(:disabled) { background: #0b3a99; }
 .home-go:disabled { background: var(--steel); cursor: var(--cur-default); }
 .home-status { margin: -16px 0 0; font-size: 13px; }
@@ -671,7 +671,7 @@ select:disabled, input:disabled + select:disabled { background-color: var(--clou
   border-radius: 20px; box-shadow: 0 16px 48px rgba(26, 26, 26, 0.18); }
 .guide .btn.icon-btn.guide-x { position: absolute; top: 16px; right: 16px; }
 .guide h2 { display: flex; gap: 8px; margin: 0 0 6px; font-size: 20px; color: var(--ink); }
-.guide h2 .icon { font-size: 20px; color: var(--primary); }
+.guide h2 .icon { font-size: 18px; color: var(--primary); }
 .guide-lead { margin: 0 0 18px; font-size: 14px; color: var(--graphite); }
 .guide-steps { margin: 0; padding: 0; list-style: none; counter-reset: step; }
 .guide-steps li { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 4px 14px; padding: 16px 0; border-top: 1px solid var(--fog); counter-increment: step; }
@@ -745,7 +745,7 @@ tr.row-link:hover { background: var(--cloud); }
 /* 16. 글자 기호 대신 Lucide 아이콘 · 그린 점 (✓ ● ○ ✕ ▾ ▴ ★ 을 쓰지 않는다). diff 만 고정폭 글꼴 */
 .run-step { display: inline-flex; gap: 4px; }
 .run-step .icon { font-size: 16px; }
-th.sortable .sort-icon { font-size: 14px; margin-left: 2px; }
+th.sortable .sort-icon { font-size: 16px; margin-left: 2px; }
 .star-icon { font-size: 1.1em; margin-right: 3px; }
 .legend .star-icon { color: var(--ink); }
 .sym-dot { display: inline-block; width: 6px; height: 6px; margin: 0 6px 0 1px; border-radius: 50%; background: currentColor; vertical-align: .15em; }
@@ -776,7 +776,7 @@ th.sortable .sort-icon { font-size: 14px; margin-left: 2px; }
 .pnav { display: flex; align-items: center; gap: 2px; height: 48px; padding: 0 4px; border: 1px solid var(--fog); border-radius: 9999px; background: var(--paper); box-shadow: 0 2px 10px rgba(26, 26, 26, 0.08); }
 .pi { display: inline-flex; align-items: center; justify-content: center; gap: 10px; height: 40px; min-width: 40px; padding: 0; border: 0; border-radius: 9999px; background: transparent;
   color: var(--charcoal); font: inherit; font-size: 14px; font-weight: 700; text-decoration: none; white-space: nowrap; cursor: var(--cur-pointer); }
-.pi .icon { margin-right: 0; font-size: 20px; color: var(--graphite); } /* 이름이 숨은 동그란 단추에서 아이콘이 정가운데에 오게 오른쪽 여백(button .icon 공통 4px) 대신 gap 으로 띄운다 */
+.pi .icon { margin-right: 0; font-size: 18px; color: var(--graphite); } /* 이름이 숨은 동그란 단추에서 아이콘이 정가운데에 오게 오른쪽 여백(button .icon 공통 4px) 대신 gap 으로 띄운다 */
 .pi:hover:not(:disabled) { background: #f0f0f0; color: var(--ink); }
 .pi:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .pi.on, .pi.on:hover { background: var(--primary-tint); color: var(--primary); } /* 지금 화면 = 연한 파랑 (홈 검정과 겹치지 않게) */
@@ -826,7 +826,7 @@ th.sortable .sort-icon { font-size: 14px; margin-left: 2px; }
 
 /* ── 19. 의존 그래프 (캔버스 검토 C-1 ~ C-7) ─────────────────────────
  * 필터 칸 220 | 그래프 | 상세 320 (끌어서 280–480). 그래프가 560 보다 좁아지면 상세는 겹쳐 연다. */
-.gx { position: relative; display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 12px; height: calc(100vh - 150px); min-height: 520px; }
+.gx { position: relative; display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 16px; height: calc(100vh - 150px); min-height: 520px; }
 .gx.rail-closed { grid-template-columns: 48px minmax(0, 1fr); }
 .gx.has-ins { grid-template-columns: 220px minmax(0, 1fr) var(--ins-w); }
 .gx.rail-closed.has-ins { grid-template-columns: 48px minmax(0, 1fr) var(--ins-w); }
@@ -880,7 +880,7 @@ th.sortable .sort-icon { font-size: 14px; margin-left: 2px; }
 .gx-legend-box span { display: flex; align-items: center; gap: 8px; }
 .gx-legend-box i { display: inline-block; width: 22px; flex: none; border-top: 2px solid var(--graphite); }
 .gx-legend-box i.dashed { border-top: 2px dashed var(--coupled); }
-.gx-legend-box .icon { width: 22px; text-align: center; font-size: 16px; }
+.gx-legend-box .icon { width: 16px; margin: 0 3px; font-size: 16px; } /* 범례 선(22px)과 같은 칸 폭 */
 .gx-legend-box .gx-no { position: static; width: 18px; height: 18px; margin: 0 2px; }
 .gx-strip { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 0; background: var(--paper); border: 1px solid var(--fog); border-radius: 24px; }
 .gx-strip .btn.icon-btn { position: relative; }
@@ -934,7 +934,7 @@ th.sortable .sort-icon { font-size: 14px; margin-left: 2px; }
 .gx-hint .icon { font-size: 16px; }
 .gx-minimap { border: 1px solid var(--fog); border-radius: 12px; overflow: hidden; }
 .gx-empty { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; font-size: 13px; color: var(--graphite); }
-.gx-empty .icon { font-size: 20px; color: #8a8a8a; }
+.gx-empty .icon { font-size: 18px; color: #8a8a8a; }
 .gx-empty b { font-size: 14px; color: var(--ink); }
 
 /* 상세 */
@@ -962,7 +962,7 @@ th.sortable .sort-icon { font-size: 14px; margin-left: 2px; }
 .gx-met div + div { border-left: 1px solid var(--fog); }
 .gx-met b { font-size: 18px; color: var(--ink); font-variant-numeric: tabular-nums; }
 .gx-why { display: flex; gap: 6px; align-items: flex-start; margin: 0; font-size: 11.5px; line-height: 1.5; color: var(--graphite); }
-.gx-why .icon { font-size: 15px; margin-top: 1px; }
+.gx-why .icon { font-size: 16px; margin-top: 1px; }
 .gx-why b { color: var(--ink); }
 .gx-ibody { flex: 1; min-height: 0; overflow: auto; padding: 14px 20px; display: flex; flex-direction: column; gap: 18px; }
 .gx-ibody h4 { display: flex; align-items: baseline; gap: 6px; margin: 0 0 8px; font-size: 13px; }
@@ -977,7 +977,7 @@ th.sortable .sort-icon { font-size: 14px; margin-left: 2px; }
 .gx-rel { font-size: 11px; line-height: 20px; color: var(--graphite); } /* 첫 줄 높이 = 번호 동그라미(20) : 번호 · 관계 · 신뢰도가 같은 가운데 */
 .gx-rel.co { color: var(--coupled); font-weight: 700; }
 .gx-dir { display: inline-flex; align-items: center; height: 20px; vertical-align: top; margin-right: 3px; }
-.gx-dir .icon { font-size: 14px; color: var(--charcoal); }
+.gx-dir .icon { font-size: 16px; color: var(--charcoal); }
 .gx-rel.co .gx-dir .icon { color: var(--coupled); }
 .gx-sn { font-size: 13px; font-weight: 700; color: var(--ink); overflow-wrap: break-word; }
 .gx-step.me .gx-sn { color: var(--primary); }
@@ -987,7 +987,7 @@ th.sortable .sort-icon { font-size: 14px; margin-left: 2px; }
 .gx-unfold { display: inline-flex; align-items: center; gap: 2px; height: 24px; margin-left: -8px; padding: 0 6px 0 8px; border: 0; border-radius: 8px; background: var(--cloud); font: inherit; font-size: 12px; font-weight: 700; color: var(--primary); cursor: var(--cur-pointer); }
 .gx-unfold .icon { font-size: 16px; }
 .gx-legend { margin: 8px 0 0; font-size: 11px; line-height: 1.6; color: var(--graphite); }
-.gx-legend .icon { font-size: 14px; }
+.gx-legend .icon { font-size: 16px; }
 .gx-rh + .gx-refs, .gx-refs { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
 .gx-ibody .gx-rh { margin: 8px 0 4px; justify-content: flex-start; gap: 6px; font-size: 12px; color: var(--graphite); }
 .gx-ibody .gx-rh .icon { font-size: 16px; }
@@ -1039,7 +1039,7 @@ html:has(.rm-dim:not(.out)) { background-color: #b6b6b6; } /* 흰 화면 위 덮
 .dlg-dim { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(26, 26, 26, 0.4); animation: fade-in 0.15s ease-out both; }
 .dlg { width: 100%; max-width: 520px; padding: 24px; border-radius: 32px; background: var(--paper); box-shadow: 0 16px 48px rgba(26, 26, 26, 0.24); text-align: left; }
 .dlg h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 18px; color: var(--ink); }
-.dlg h2 > .icon { font-size: 20px; color: var(--primary); top: 0; margin: 0; }
+.dlg h2 > .icon { font-size: 18px; color: var(--primary); top: 0; margin: 0; }
 .dlg-lead { margin: 0 0 18px; font-size: 13px; line-height: 1.6; color: var(--graphite); }
 /* ── 공통 글자 입력칸 (components/TextField.tsx) : 새 분석 화면 · 등록 대화상자가 같이 씀 ── */
 .tf { display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 700; color: var(--ink); }
@@ -1060,7 +1060,7 @@ html:has(.rm-dim:not(.out)) { background-color: #b6b6b6; } /* 흰 화면 위 덮
 .dlg-switch { margin: -6px 0 14px -4px; }
 .dlg-folders { list-style: none; margin: 0; padding: 4px; max-height: 232px; overflow-y: auto; border: 1px solid var(--steel); border-radius: 12px; }
 .dlg-folder { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center; gap: 10px; width: 100%; height: 44px; padding: 0 12px; border: 0; border-radius: 8px; background: none; font: inherit; text-align: left; cursor: var(--cur-pointer); color: var(--ink); }
-.dlg-folder > .icon { font-size: 20px; top: 0; margin: 0; color: var(--graphite); }
+.dlg-folder > .icon { font-size: 18px; top: 0; margin: 0; color: var(--graphite); }
 .dlg-folder:hover:not(:disabled) { background: var(--cloud, #f4f4f4); }
 .dlg-folder:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
 .dlg-folder.on, .dlg-folder.on:hover { background: var(--primary-tint); }
@@ -1085,7 +1085,7 @@ html:has(.rm-dim:not(.out)) { background-color: #b6b6b6; } /* 흰 화면 위 덮
 .sf, .gx-fo, .gx-legend-box span, .gx-hint, .gx-chip { align-items: center !important; }
 :is(.sf, .gx-fo, .gx-legend-box span, .gx-hint, .gx-chip) > .icon.icon { top: 0 !important; margin-top: 0 !important; margin-bottom: 0 !important; }
 /* (글자가 줄 가운데보다 떠 그려지던 1px 보정은 글꼴 높이값을 맞춰 지움 : 맨 위 @font-face) */
-.gx-step.fold .gx-no .icon { margin: 0; font-size: 14px; color: var(--paper); }
+.gx-step.fold .gx-no .icon { margin: 0; font-size: 16px; color: var(--paper); }
 
 /* ── 22. 커서 : 상황별 자체 커서 (기본 · 누를 수 있음 · 글자 입력 · 화면 끌기 · 끄는 중 · 폭 조절 · 못 누름) ──
  * 잉크 화살표 + 흰 테두리가 기본, 누를 수 있는 곳은 같은 화살표를 파랑(강조색)으로. 그림이 안 읽히면 뒤의 기본 커서로 */
@@ -1126,7 +1126,7 @@ html { cursor: var(--cur-default); }
   flex-wrap: nowrap !important; transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease; }
 .rm-it.l { left: auto; right: -22px; flex-direction: row-reverse; }
 .rm-it { align-items: center !important; }
-.rm-it > .icon.icon.icon { top: 0 !important; margin: 0 !important; font-size: 20px; color: var(--graphite); transition: color 0.15s ease; }
+.rm-it > .icon.icon.icon { top: 0 !important; margin: 0 !important; font-size: 18px; color: var(--graphite); transition: color 0.15s ease; }
 .rm-lb { display: inline-block; max-width: 0; margin: 0; opacity: 0; overflow: clip;
   transition: max-width 0.24s cubic-bezier(0.2, 0.8, 0.2, 1), margin 0.24s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.12s ease; }
 .rm-it:is(:hover, :focus-visible):not(:disabled) { box-shadow: 0 6px 18px rgba(26, 26, 26, 0.2); z-index: 1; }
@@ -1173,7 +1173,7 @@ html { cursor: var(--cur-default); }
 /* ── 카드 정보 줄이기 : 보조 설명은 말풍선 · 근거는 접어 두기 ── */
 button.card { position: relative; }
 .info-tip { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; color: var(--graphite); vertical-align: middle; cursor: var(--cur-default); }
-.info-tip .icon { font-size: 15px; }
+.info-tip .icon { font-size: 16px; }
 .info-tip:hover, .info-tip:focus-visible { color: var(--primary); outline: none; }
 .info-tip[data-tip]::after { width: max-content; max-width: 260px; white-space: normal; font-weight: 400; line-height: 1.5; text-align: left; }
 .info-tip.tip-l[data-tip]::after { left: -8px; transform: translate(0, -4px); }
@@ -1197,8 +1197,8 @@ details.fold[open] > summary { margin-bottom: 8px; }
 .app.report-wide .phd { max-width: 1600px; }
 
 /* 요약 줄 : 판정 카드 + 숫자 카드 5 */
-.cards.summary { display: grid; grid-template-columns: minmax(360px, 1.7fr) repeat(5, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
-.cards.summary .card { padding: 16px 18px; }
+.cards.summary { display: grid; grid-template-columns: minmax(360px, 1.7fr) repeat(5, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
+.cards.summary .card { padding: 20px; }
 .cards.summary .card-value { font-size: 28px; }
 .card-value small { font-size: 13px; font-weight: 400; color: var(--graphite); margin-left: 6px; }
 .card.verdict { cursor: default; }
@@ -1229,7 +1229,7 @@ details.fold[open] > summary { margin-bottom: 8px; }
 /* 본문 두 칸 : 1280 이상에서만 오른쪽 증거 경로 칸 (따라옴) */
 .report .report-body { grid-template-columns: minmax(0, 1fr) 420px; gap: 16px; }
 @media (max-width: 1279.98px) { .report .report-body { grid-template-columns: minmax(0, 1fr); } }
-.report .report-main { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.report .report-main { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .report .report-main > .panel, .report .report-main > .view-filter { margin: 0; }
 .report .inline-evidence { display: table-row; }
 .report li.inline-evidence, .report div.inline-evidence { display: block; }
@@ -1259,7 +1259,7 @@ details.fold[open] > summary { margin-bottom: 8px; }
 .chip-tabs { display: flex; gap: 4px; flex-wrap: wrap; }
 .chip-tabs .ct { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border: 0; border-radius: 9999px; background: transparent; font: inherit; font-size: 13px; font-weight: 700; color: var(--charcoal); cursor: var(--cur-pointer); }
 .chip-tabs .ct:hover { background: var(--cloud); }
-.chip-tabs .ct.on { background: var(--ink); color: var(--paper); }
+.chip-tabs .ct.on { background: var(--primary-tint); color: var(--primary); } /* 지금 고른 것 = 파랑 (상단 알약 · 페이지 탭 · 우클릭 메뉴와 같은 규칙) */
 .chip-tabs .ct b { font-weight: 400; opacity: .85; }
 .chip-tabs .kind-tag { padding: 1px 8px; font-size: 11px; }
 @media (max-width: 767.98px) { .chip-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .dl-legend { margin-left: 0; } }
@@ -1369,3 +1369,29 @@ th .th-in { display: inline-flex; align-items: center; vertical-align: middle; }
 /* 체크리스트 : 좁은 화면에서 글이 두 줄이 되면 체크 상자를 첫 줄 가운데에 */
 .checklist label { align-items: flex-start; --row-lh: 1lh; }
 .checklist label > input[type=checkbox] { margin-top: calc((var(--row-lh) - 18px) / 2); }
+
+/* ── 디자인 정리 (최신 UI 기준) ─────────────────────────────────────────── */
+/* 요약 숫자 카드 : 이름은 위, 숫자는 아래에 붙여 판정 카드와 같은 높이에서 빈 곳이 가운데 한 곳으로 모이게 */
+.cards.summary .card:not(.verdict) { display: flex; flex-direction: column; align-items: stretch; }
+.cards.summary .card:not(.verdict) .card-value { margin: auto 0 0; padding-top: 12px; }
+/* 판정 카드 : 「상세」 를 이름 줄 오른쪽으로 올려 근거 줄이 한 줄로 끝나게 (카드 높이가 줄어 옆 카드 빈 곳도 준다) */
+.card.verdict .card-label .vw-more { margin-left: auto; font-size: 12px; }
+.card.verdict .verdict-why { flex-wrap: nowrap; min-width: 0; white-space: nowrap; }
+.card.verdict .verdict-why > :not(.muted) { flex: none; }
+.card.verdict .verdict-why > .muted { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* 증거 경로 막대 : 채움 = 그 단계의 신뢰도, 빗금 = 앞 단계에서 이 단계로 오며 줄어든 만큼. 가장 큰 감소는 빗금을 진하게 */
+.step-bar { height: 6px; color: var(--code); }
+.step.coupling .step-bar { color: var(--coupled); }
+.step-bar i { background: currentColor; }
+.step-bar b.lost { position: absolute; top: 0; bottom: 0; background: repeating-linear-gradient(135deg, currentColor 0 1.5px, transparent 1.5px 4px); opacity: .35; }
+.step-bar b.lost.drop { opacity: .9; }
+
+/* 상세 목록 : 고른 행은 연한 파랑 바탕 + 위아래 선 (왼쪽 종류 띠는 그대로) */
+table.list tr.selected > td { box-shadow: inset 0 1px var(--primary-soft), inset 0 -1px var(--primary-soft); }
+tr.kb-CODE_IMPACT.selected > td:first-child { box-shadow: inset 3px 0 var(--code), inset 0 1px var(--primary-soft), inset 0 -1px var(--primary-soft); }
+tr.kb-DATA_COUPLED.selected > td:first-child { box-shadow: inset 3px 0 var(--coupled), inset 0 1px var(--primary-soft), inset 0 -1px var(--primary-soft); }
+tr.kb-DATA_FOOTPRINT.selected > td:first-child { box-shadow: inset 3px 0 var(--footprint), inset 0 1px var(--primary-soft), inset 0 -1px var(--primary-soft); }
+/* 위치 : 파일 이름은 진하게, 줄 번호는 흐리게 */
+.loc-file { color: var(--charcoal); }
+.loc-line { color: var(--graphite); opacity: .8; }

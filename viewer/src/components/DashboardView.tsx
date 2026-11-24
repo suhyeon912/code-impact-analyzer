@@ -36,6 +36,7 @@ export function DashboardView({ serverUp, onOpen, onNew }: { serverUp: boolean; 
   }
 
   const p = data.period;
+  const oneProject = data.projects.length <= 1;
   const serious = (p.byLevel.HIGH ?? 0) + (p.byLevel.CRITICAL ?? 0);
   return (
     <div className="dashboard">
@@ -81,11 +82,12 @@ export function DashboardView({ serverUp, onOpen, onNew }: { serverUp: boolean; 
 
       <Panel>
         <h3><Icon name="schedule" />최근 분석</h3>
-        <Table head={<><th>#</th><th>프로젝트</th><th>비교</th><th>Risk</th><th>변경 / 영향</th><th>일시</th><th className="actions-cell" /></>}>
+        <Table cols={oneProject ? ['xs', 'l', 'm', 'm', 'm', 'grow'] : ['xs', 'l', 'l', 'm', 'm', 'm', 'grow']}
+               head={<><th>#</th>{!oneProject && <th>프로젝트</th>}<th>비교</th><th>Risk</th><th>변경 / 영향</th><th>일시</th><th className="actions-cell" /></>}>
             {data.recent.map((a) => (
               <Row key={a.id}>
                 <td>{a.id}</td>
-                <td className="name">{a.projectName}</td>
+                {!oneProject && <td className="name">{a.projectName}</td>}
                 <td><CompareRange a={a} /></td>
                 <td>{a.riskLevel ? <RiskChip level={a.riskLevel} total={a.riskTotal} /> : <StatusChip status={a.status}>{a.status}</StatusChip>}</td>
                 <td>{a.changedFiles} / {a.impactedNodes}</td>

@@ -1420,3 +1420,26 @@ tr.kb-DATA_FOOTPRINT.selected > td:first-child { box-shadow: inset 3px 0 var(--f
 /* 판정 근거 둘째 요인 : 한 줄일 때만 앞에 구분점 (가로 배치에서는 아랫줄로) */
 .verdict-why .vw-next::before { content: '· '; }
 @media (min-width: 1024px) { .card.verdict > .verdict-why > .vw-next::before { content: none; } }
+
+/* ───────── 화면 다듬기 (E-7) ───────── */
+/* A. 표 열 폭 종류 (공통 Table cols) */
+table.list col.cw-xs { width: 64px; }
+table.list col.cw-s { width: 96px; }
+table.list col.cw-m { width: 140px; }
+table.list col.cw-l { width: 220px; }
+table.list th.num { text-align: right; }
+/* 좁은 화면 : 고정 폭 대신 내용에 맞춰 (표가 화면을 넘지 않게) */
+@media (max-width: 767.98px) { table.list:has(col.cw-grow) { table-layout: auto; } table.list col[class^="cw-"] { width: auto; } }
+/* 1. 변경사항 : 요약 한 줄 · 영향 경로 링크는 행 오른쪽 끝 · 반복 심볼 묶음 */
+.changes-sum p { margin: 0; }
+.changes-sum p + p { margin-top: 6px; }
+.changes-sum .cs-stats { margin-left: 16px; }
+.changes-sum .cs-stats::before { content: ''; display: inline-block; width: 1px; height: 12px; margin-right: 16px; background: var(--fog); vertical-align: middle; }
+ul.symbols li > .sym-link { margin-left: auto; flex: none; }
+.sym-group .sym-names { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 2. 새 분석 : 저장소 정보 한 줄 · 넓은 선택 상자도 ⌄ 는 값 바로 옆 */
+.repo-line { margin: 12px 0 0; }
+.repo-line .mono { font-variant-numeric: tabular-nums; }
+.dd-box.grow .dd-trigger { width: auto; }
+/* 6. 그래프 상세 : 글은 단어 단위로 줄바꿈 */
+.gx-ins { word-break: keep-all; overflow-wrap: break-word; }

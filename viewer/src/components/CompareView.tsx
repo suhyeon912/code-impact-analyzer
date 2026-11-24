@@ -160,7 +160,11 @@ export function CompareView({ serverUp, onFinished, openRegister }: { serverUp: 
           {project && <Button variant="ghost" icon="folder_delete" onClick={() => setConfirmRemove(true)} disabled={busy}>등록 해제</Button>}
         </div>
         {showRegister && <RegisterForm onDone={(p) => { setShowRegister(false); reload(p.id); }} />}
-        {refs && (
+        {refs && refs.repositories.length === 1 && (() => {
+          const r = refs.repositories[0];
+          return <p className="repo-line"><b>{r.name}</b> · 브랜치 {r.currentBranch} · HEAD <span className="mono">{shortSha(r.headSha)}</span> · {r.clean ? <span className="muted">변경 없음</span> : <StatusChip status="DIRTY">수정 중</StatusChip>}</p>;
+        })()}
+        {refs && refs.repositories.length > 1 && (
           <Table className="repos" head={<><th>Git 저장소</th><th>현재 브랜치</th><th>HEAD</th><th>작업 트리</th></>}>
               {refs.repositories.map((r) => (
                 <Row key={r.path}>

@@ -7,10 +7,20 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
  *  - className : 표 변형 ('compact' 촘촘 · 'repos' 저장소 표)
  * 좁은 화면에서는 표만 가로로 밀린다 (페이지는 그대로).
  */
-export function Table({ head, children, className, colgroup }: { head?: ReactNode; children: ReactNode; className?: string; colgroup?: ReactNode }) {
+/**
+ * 열 폭 종류 (E-7 · A) : 숫자 · 짧은 꼬리표 열은 내용에 맞는 고정 폭, 이름 열(grow)이 남는 폭을 모두 차지.
+ *  xs 64 (번호) · s 96 (숫자 · 짧은 꼬리표) · m 140 (등급 칩 · 일시) · l 220 (비교 범위 · 파일) · grow (나머지)
+ */
+export type ColWidth = 'xs' | 's' | 'm' | 'l' | 'grow';
+
+export function Table({ head, children, className, colgroup, cols }: {
+  head?: ReactNode; children: ReactNode; className?: string; colgroup?: ReactNode;
+  /** 열마다 폭 종류. 없으면 열을 같은 폭으로 나눈다 */
+  cols?: ColWidth[];
+}) {
   return (
     <table className={`list${className ? ` ${className}` : ''}`}>
-      {colgroup}
+      {colgroup ?? (cols && <colgroup>{cols.map((c, i) => <col key={i} className={`cw-${c}`} />)}</colgroup>)}
       {head && <thead><tr>{head}</tr></thead>}
       <tbody>{children}</tbody>
     </table>

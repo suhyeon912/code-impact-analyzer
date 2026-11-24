@@ -53,6 +53,8 @@ export function HistoryView({ serverUp, current, onOpen, onChanged }: {
     }
   };
   const pages = Math.max(1, Math.ceil(total / PAGE));
+  // 프로젝트가 하나뿐이거나 하나로 거른 때는 모든 행이 같은 이름이라 열을 뺀다
+  const oneProject = projects.length <= 1 || filter.projectId != null;
 
   return (
     <Panel className="history">
@@ -67,12 +69,13 @@ export function HistoryView({ serverUp, current, onOpen, onChanged }: {
       </div>
       {error && <Banner tone="warn">{error}</Banner>}
       {!loaded ? <Loading /> : rows.length === 0 ? <p className="muted">조건에 맞는 분석이 없습니다.</p> : (
-        <Table head={<><th>#</th><th>프로젝트</th><th>비교</th><th>Risk</th><th>변경 / 영향</th><th>일시</th><th className="actions-cell" /></>}>
+        <Table cols={oneProject ? ['xs', 'l', 'm', 'm', 'm', 'grow'] : ['xs', 'l', 'l', 'm', 'm', 'm', 'grow']}
+               head={<><th>#</th>{!oneProject && <th>프로젝트</th>}<th>비교</th><th>Risk</th><th>변경 / 영향</th><th>일시</th><th className="actions-cell" /></>}>
             {rows.map((a) => (
               // 고정 강조 대신 행 전체를 누르면 결과가 열린다 (오버 시에만 바탕). 지금 연 분석은 # 옆 점으로만 표시
               <Row key={a.id} onOpen={a.status.startsWith('COMPLETED') ? () => onOpen(a.id) : undefined}>
                 <td>{a.id}{current === `api:${a.id}` && <span className="open-dot" title="지금 연 분석" aria-label="지금 연 분석" />}</td>
-                <td className="name">{a.projectName}</td>
+                {!oneProject && <td className="name">{a.projectName}</td>}
                 <td><CompareRange a={a} /></td>
                 <td>{a.riskLevel
                   ? <RiskChip level={a.riskLevel} total={a.riskTotal} />

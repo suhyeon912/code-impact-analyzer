@@ -1,5 +1,5 @@
 import { LineDelta, DiffText } from './ReportParts';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { refLabel, shortSha } from '../model';
 import { ApiError, fileDiff, type FileDiffResult } from '../api';
 import { Panel } from './Surface';
@@ -40,11 +40,13 @@ export function ChangesView({ out, analysisId, onFocus }: {
 
   return (
     <div>
-      <Panel>
-        {c.repositories.map((r) => (
-          <p key={r.name}><strong>{r.name}</strong> <span className="muted">{withSha(r.baseRef, r.baseSha)} → {withSha(r.compareRef, r.compareSha)} · 공통 조상 기준 비교</span></p>
+      {/* 요약 : 저장소가 하나면 한 줄 (범위 · 파일 · 줄 · 심볼) */}
+      <Panel className="changes-sum">
+        {c.repositories.map((r, i) => (
+          <p key={r.name}><strong>{r.name}</strong> <span className="muted">{withSha(r.baseRef, r.baseSha)} → {withSha(r.compareRef, r.compareSha)} · 공통 조상 기준</span>
+            {c.repositories.length === 1 && i === 0 && <span className="cs-stats">변경 파일 {c.files.length}건 · <LineDelta add={added} del={deleted} /> · 변경 심볼 {c.symbols.length}개</span>}</p>
         ))}
-        <p>변경 파일 {c.files.length}건 · <LineDelta add={added} del={deleted} /> · 변경 심볼 {c.symbols.length}개</p>
+        {c.repositories.length > 1 && <p>변경 파일 {c.files.length}건 · <LineDelta add={added} del={deleted} /> · 변경 심볼 {c.symbols.length}개</p>}
       </Panel>
       {c.files.map((f) => {
         const symbols = c.symbols.filter((s) => s.filePath === f.path);
@@ -59,19 +61,7 @@ export function ChangesView({ out, analysisId, onFocus }: {
             {symbols.length === 0 ? (
               <p className="muted empty">변경 심볼 없음 — 선언 밖(import·package·공백) 변경은 영향 분석에서 제외합니다.</p>
             ) : (
-              <ul className="symbols">
-                {symbols.map((s) => {
-                  const canFocus = !!onFocus && !!s.nodeKey && impacted.has(s.nodeKey);
-                  return (
-                    <li key={s.nodeKey ?? s.name}>
-                      <span className="sym-name"><i className="sym-dot" aria-hidden="true" />{s.name}</span>
-                      <TypeTag>{s.nodeType}</TypeTag>
-                      <span className="muted">{REASON_LABEL[s.reason] ?? s.reason} · {s.changedLines}줄</span>
-                      {canFocus && <LinkButton inline className="sym-link" icon="account_tree" onClick={() => onFocus!(s.nodeKey!)}>영향 경로</LinkButton>}
-                    </li>
-                  );
-                })}
-              </ul>
+              <SymbolList symbols={symbols} canFocus={(s) => !!onFocus && !!s.nodeKey && impacted.has(s.nodeKey)} onFocus={onFocus} />
             )}
             <DiffToggle file={f} analysisId={analysisId} />
           </section>
@@ -79,6 +69,47 @@ export function ChangesView({ out, analysisId, onFocus }: {
       })}
     </div>
   );
+}
+
+type Sym = AnalysisOutput['changes'] extends infer C ? C extends { symbols: (infer S)[] } ? S : never : never;
+
+/** 같은 이유 · 유형 · 줄 수의 심볼이 GROUP_FROM 개 이상이면 (getter · setter 등) 한 줄로 묶고 펼칠 수 있게 */
+const GROUP_FROM = 3;
+
+function SymbolList({ symbols, canFocus, onFocus }: { symbols: Sym[]; canFocus: (s: Sym) => boolean; onFocus?: (nodeKey: string) => void }) {
+  const [open, setOpen] = useState<Record<string, boolean>>({});
+  const reason = (s: Sym) => `${REASON_LABEL[s.reason] ?? s.reason} · ${s.changedLines}줄`;
+  const row = (s: Sym) => (
+    <li key={s.nodeKey ?? s.name}>
+      <span className="sym-name"><i className="sym-dot" aria-hidden="true" />{s.name}</span>
+      <TypeTag>{s.nodeType}</TypeTag>
+      <span className="muted">{reason(s)}</span>
+      {canFocus(s) && <LinkButton inline className="sym-link" icon="account_tree" onClick={() => onFocus!(s.nodeKey!)}>영향 경로</LinkButton>}
+    </li>
+  );
+  // 영향 경로가 있는 심볼은 늘 따로 (누를 곳이 묶음 안에 숨지 않게)
+  const key = (s: Sym) => `${s.nodeType}|${s.reason}|${s.changedLines}`;
+  const sizes = new Map<string, number>();
+  symbols.forEach((s) => { if (!canFocus(s)) sizes.set(key(s), (sizes.get(key(s)) ?? 0) + 1); });
+  const items: ReactNode[] = [];
+  const done = new Set<string>();
+  for (const s of symbols) {
+    const k = key(s);
+    if (canFocus(s) || (sizes.get(k) ?? 0) < GROUP_FROM) { items.push(row(s)); continue; }
+    if (done.has(k)) continue;
+    done.add(k);
+    const group = symbols.filter((x) => !canFocus(x) && key(x) === k);
+    if (open[k]) { items.push(...group.map(row)); continue; }
+    items.push(
+      <li key={`g${k}`} className="sym-group">
+        <span className="sym-name"><i className="sym-dot" aria-hidden="true" />{group.length}개 심볼</span>
+        <TypeTag>{s.nodeType}</TypeTag>
+        <span className="muted sym-names" title={group.map((x) => x.name).join('\n')}>{reason(s)} · {group.map((x) => x.name).join(', ')}</span>
+        <LinkButton inline className="sym-link" iconEnd="expand_more" onClick={() => setOpen({ ...open, [k]: true })}>펼치기</LinkButton>
+      </li>,
+    );
+  }
+  return <ul className="symbols">{items}</ul>;
 }
 
 function DiffToggle({ file, analysisId }: { file: ChangedFile; analysisId?: number }) {

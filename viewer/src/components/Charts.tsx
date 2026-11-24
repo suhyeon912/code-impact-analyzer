@@ -149,9 +149,3 @@ export function ConfDot({ value }: { value: number }) {
   return <span className={`conf-dot cd-${b.key}`} title={`신뢰도 ${b.label} (${b.range})`}><i aria-hidden="true" />{value.toFixed(2)}</span>;
 }
 
-/** 신뢰도 범례 한 줄 */
-export function ConfLegend() {
-  return (
-    <span className="conf-legend">신뢰도{CONF_BANDS.map((b) => <span key={b.key} className={`conf-dot cd-${b.key}`}><i aria-hidden="true" />{b.label} {b.range}</span>)}</span>
-  );
-}

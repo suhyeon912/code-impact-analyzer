@@ -1175,7 +1175,7 @@ button.card { position: relative; }
 .info-tip { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; color: var(--graphite); vertical-align: middle; cursor: var(--cur-default); }
 .info-tip .icon { font-size: 16px; }
 .info-tip:hover, .info-tip:focus-visible { color: var(--primary); outline: none; }
-.info-tip[data-tip]::after { width: max-content; max-width: 260px; white-space: normal; font-weight: 400; line-height: 1.5; text-align: left; }
+.info-tip[data-tip]::after { width: max-content; max-width: 280px; white-space: pre-line; font-weight: 400; line-height: 1.5; text-align: left; }
 .info-tip.tip-l[data-tip]::after { left: -8px; transform: translate(0, -4px); }
 .info-tip.tip-l[data-tip]:hover::after, .info-tip.tip-l[data-tip]:focus-visible::after { transform: translate(0, 0); }
 .gx-met span { display: inline-flex; align-items: center; gap: 2px; }
@@ -1197,7 +1197,8 @@ details.fold[open] > summary { margin-bottom: 8px; }
 .app.report-wide .phd { max-width: 1600px; }
 
 /* 요약 줄 : 판정 카드 + 숫자 카드 5 */
-.cards.summary { display: grid; grid-template-columns: minmax(360px, 1.7fr) repeat(5, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
+.cards.summary { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
+.cards.summary .card.verdict { grid-column: 1 / -1; }
 .cards.summary .card { padding: 20px; }
 .cards.summary .card-value { font-size: 28px; }
 .card-value small { font-size: 13px; font-weight: 400; color: var(--graphite); margin-left: 6px; }
@@ -1213,16 +1214,12 @@ details.fold[open] > summary { margin-bottom: 8px; }
 .card.risk-MEDIUM .verdict-scale i.on { color: var(--risk-MEDIUM); }
 .card.risk-HIGH .verdict-scale i.on, .card.risk-CRITICAL .verdict-scale i.on { color: var(--risk-HIGH); }
 .verdict-scale .pin { position: absolute; top: -5px; width: 3px; height: 18px; margin-left: -1px; border-radius: 2px; background: var(--ink); }
-.verdict-ticks { display: flex; font-size: 10px; color: var(--graphite); }
+.verdict-ticks { display: flex; font-size: 11px; color: var(--graphite); }
 .verdict-ticks span { flex-basis: 0; white-space: nowrap; }
 .verdict-why { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 10px; font-size: 12px; color: var(--charcoal); }
 .verdict-why b { color: var(--ink); }
 .verdict-why .icon { font-size: 16px; color: var(--graphite); }
 .verdict-why .vw-more { margin-left: auto; }
-@media (max-width: 1279.98px) {
-  .cards.summary { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-  .cards.summary .card.verdict { grid-column: 1 / -1; }
-}
 @media (max-width: 1023.98px) { .cards.summary { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 767.98px) { .cards.summary { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
@@ -1249,12 +1246,9 @@ details.fold[open] > summary { margin-bottom: 8px; }
 .cd-low i { border: 1.5px solid var(--graphite); }
 .cd-mid, .cd-low { color: var(--charcoal); }
 .feature-head .conf-dot { margin-left: auto; }
-.conf-legend { display: inline-flex; align-items: center; gap: 12px; font-size: 11px; color: var(--graphite); }
-.conf-legend .conf-dot { font-weight: 400; color: var(--graphite); gap: 4px; }
 
 /* 상세 목록 */
 .dl-tabs { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
-.dl-legend { display: inline-flex; gap: 12px; margin-left: auto; font-size: 11px; color: var(--graphite); flex-wrap: wrap; }
 .dl-unattached { margin: 0 0 6px; }
 .chip-tabs { display: flex; gap: 4px; flex-wrap: wrap; }
 .chip-tabs .ct { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border: 0; border-radius: 9999px; background: transparent; font: inherit; font-size: 13px; font-weight: 700; color: var(--charcoal); cursor: var(--cur-pointer); }
@@ -1262,7 +1256,7 @@ details.fold[open] > summary { margin-bottom: 8px; }
 .chip-tabs .ct.on { background: var(--primary-tint); color: var(--primary); } /* 지금 고른 것 = 파랑 (상단 알약 · 페이지 탭 · 우클릭 메뉴와 같은 규칙) */
 .chip-tabs .ct b { font-weight: 400; opacity: .85; }
 .chip-tabs .kind-tag { padding: 1px 8px; font-size: 11px; }
-@media (max-width: 767.98px) { .chip-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .dl-legend { margin-left: 0; } }
+@media (max-width: 767.98px) { .chip-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } }
 table.list.detail { table-layout: fixed; }
 table.list.detail col.w-conf { width: 132px; }
 table.list.detail col.w-loc { width: 200px; }
@@ -1350,7 +1344,6 @@ tr.flash > td:not(:first-child), li.feature.flash { animation: flash-node 1.2s e
 /* 고른 대상의 증거 경로 위 행 : 테두리만 있는 회색 꼬리표 (선택 = 파란 바탕과 구분) */
 .path-step { display: inline-flex; align-items: center; height: 18px; padding: 0 6px; margin-left: 6px; border: 1px solid var(--steel); border-radius: 9999px;
   font-size: 11px; font-weight: 700; line-height: 1; color: var(--charcoal); background: transparent; white-space: nowrap; vertical-align: middle; font-variant-numeric: tabular-nums; }
-.dl-legend .path-step { margin-left: 0; margin-right: 4px; }
 .feature-head .path-step { margin-left: 0; }
 /* 위험도 상세 : 좁은 화면은 이름 · 점수 칸을 줄여 기여 칸(×가중치 +몫)이 들어가게 */
 @media (max-width: 767.98px) {
@@ -1362,7 +1355,6 @@ tr.flash > td:not(:first-child), li.feature.flash { animation: flash-node 1.2s e
 /* ── 같은 줄 가운데 정렬 (검토) : 아이콘 · 점 · 꼬리표가 글 사이에 섞인 줄은 인라인 배치 대신 가운데 맞춤 줄로 ── */
 .gap-tag, .gap-ok { display: inline-flex; align-items: center; }
 .gap-tag .icon.icon, .gap-ok .icon.icon { vertical-align: 0; }
-.dl-legend > span { display: inline-flex; align-items: center; }
 th .th-in { display: inline-flex; align-items: center; vertical-align: middle; }
 .gx-legend > span { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; vertical-align: top; } /* 아이콘과 설명이 다른 줄로 갈라지지 않게 한 묶음 */
 .compare label.check .hint { margin-top: 0; } /* 비교 화면 안내글 공통 규칙(위 12px)이 체크 줄 안 안내글까지 내려 붙던 것 */
@@ -1395,3 +1387,36 @@ tr.kb-DATA_FOOTPRINT.selected > td:first-child { box-shadow: inset 3px 0 var(--f
 /* 위치 : 파일 이름은 진하게, 줄 번호는 흐리게 */
 .loc-file { color: var(--charcoal); }
 .loc-line { color: var(--graphite); opacity: .8; }
+
+/* ───────── 영향 보고 다듬기 2 ───────── */
+/* 판정 카드 = 한 줄 전체 (모든 폭). 1024 이상은 가로 배치 (점수 · 등급 → 눈금 → 가장 큰 요인). 숫자 카드 5 개는 그 아래 낮게 */
+@media (min-width: 1024px) {
+  .cards.summary .card.verdict { display: grid; grid-template-columns: auto minmax(260px, 1.3fr) minmax(0, 1fr); grid-template-areas: "label scale why" "value ticks why"; column-gap: 40px; align-items: center; }
+  .card.verdict > .card-label { grid-area: label; }
+  .card.verdict > .card-value { grid-area: value; }
+  .card.verdict > .verdict-scale { grid-area: scale; align-self: end; margin: 0 0 4px; }
+  .card.verdict > .verdict-ticks { grid-area: ticks; align-self: start; }
+  .card.verdict > .verdict-why { grid-area: why; margin: 0; flex-wrap: wrap; white-space: normal; row-gap: 4px; padding-left: 24px; border-left: 1px solid var(--fog); align-self: stretch; align-content: center; }
+  .card.verdict > .verdict-why > .muted { flex-basis: 100%; padding-left: 22px; overflow: visible; white-space: normal; }
+  .card.verdict .verdict-of { margin-left: 4px; }
+}
+/* 기능 카드 : 신뢰도 · 공백은 늘 첫 줄 오른쪽, 결합 꼬리표는 이름 앞 */
+.feature-head { flex-wrap: nowrap; }
+.feature-name { flex: 1 1 120px; min-width: 0; }
+.feature-name > .kind-tag { margin-right: 8px; }
+.feature-meta { display: inline-flex; align-items: center; gap: 12px; margin-left: auto; flex: none; white-space: nowrap; }
+.feature-meta .conf-dot { margin-left: 0; }
+@media (max-width: 767.98px) { .feature-head { flex-wrap: wrap; } .feature-name { overflow-wrap: normal; word-break: keep-all; } }
+/* 기능이 2 건 이하면 넓은 화면에서도 2 칸 (오른쪽 빈 칸 없이) */
+@media (min-width: 1600px) { .features.grid:not(:has(> li:nth-child(3))) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* 종류 탭 : 꼬리표 대신 색 점 + 글자 (고른 탭만 파랑) */
+.kind-dot { display: inline-flex; align-items: center; gap: 6px; }
+.kind-dot > i { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.kd-CHANGED > i { background: var(--changed); }
+.kd-CODE_IMPACT > i { background: var(--code); }
+.kd-DATA_COUPLED > i { background: var(--coupled); }
+.kd-DATA_FOOTPRINT > i { background: var(--footprint); }
+.evidence-sub .info-tip { margin-left: 2px; }
+/* 판정 근거 둘째 요인 : 한 줄일 때만 앞에 구분점 (가로 배치에서는 아랫줄로) */
+.verdict-why .vw-next::before { content: '· '; }
+@media (min-width: 1024px) { .card.verdict > .verdict-why > .vw-next::before { content: none; } }

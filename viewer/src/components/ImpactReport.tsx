@@ -1,6 +1,6 @@
 import { ScoreRow, TuneBox } from './ReportParts';
 import { SortTh, Table, Row, VirtualTable } from './Table';
-import { CONF_HELP, ConfDot, ConfLegend } from './Charts';
+import { CONF_HELP, ConfDot } from './Charts';
 import { Fragment, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { combineRisk, displayName, limitCoupled, location, riskLevel } from '../model';
 import { ApiError, recalculateRisk } from '../api';
@@ -9,7 +9,7 @@ import { Icon } from './Icon';
 import { ChipTabs, LoadMore } from './Nav';
 import { Panel, StatCard, ListCards, ListCard, ListCardDetail, SelectionBar } from './Surface';
 import { Banner, Disclosure, InfoTip } from './Feedback';
-import { KindTag, RiskChip, GapTag, NameCell, PathStepTag } from './Tags';
+import { KindTag, KindDot, RiskChip, GapTag, NameCell, PathStepTag } from './Tags';
 import { PanelNote } from './GraphPanel';
 import { Slider } from './Choice';
 import { Button, LinkButton } from './Button';
@@ -328,8 +328,7 @@ export function ImpactReport({ out, nodes, analysisId, viewKey, selectedKey, onS
             <div className="dl-tabs">
               <ChipTabs label="영향 종류" value={kindTab} onChange={(v) => { setKindTab(v); setLimit(PAGE); }}
                         tabs={[{ value: 'ALL' as KindTab, label: '전체', count: pass.counts.ALL },
-                               ...TABLE_KINDS.map((k) => ({ value: k as KindTab, label: <KindTag kind={k} />, count: pass.counts[k] }))]} />
-              <span className="dl-legend"><ConfLegend /><span>왼쪽 띠 = 종류</span>{pathSteps.size > 0 && <span><span className="path-step">경로 n</span> = 고른 대상의 증거 경로 단계</span>}</span>
+                               ...TABLE_KINDS.map((k) => ({ value: k as KindTab, label: <KindDot kind={k} />, count: pass.counts[k] }))]} />
             </div>
             {selHidden && (
               <PanelNote icon="filter_alt_off">고른 대상 <b>{displayName(selected!.nodeKey, selected!.name, nodes)}</b> 이 지금 필터에서 숨겨져 있습니다. <LinkButton inline onClick={() => setPinned(selKey!)}>잠시 표시</LinkButton></PanelNote>
@@ -337,9 +336,9 @@ export function ImpactReport({ out, nodes, analysisId, viewKey, selectedKey, onS
             {selOtherTab && (
               <PanelNote icon="tab">고른 대상은 <b>{KIND_SHORT[selected!.kind]}</b> 탭에 있습니다. <LinkButton inline onClick={() => setKindTab(selected!.kind as KindTab)}>그 탭에서 보기</LinkButton></PanelNote>
             )}
-            {unattached > 0 && <p className="muted hint dl-unattached">기능에 연결되지 않은 영향 {unattached}건 — 「닿는 기능」 이 — 인 행 (배치 · 내부 유틸 · 테스트 코드 등)</p>}
+            {unattached > 0 && bp === 'mobile' && <p className="muted hint dl-unattached">기능에 연결되지 않은 영향 {unattached}건 — 「닿는 기능」 이 — 인 행 (배치 · 내부 유틸 · 테스트 코드 등)</p>}
             <DetailList rows={pass.list} limit={limit} setLimit={setLimit} sort={sort} setSort={setSort}
-                        mobile={bp === 'mobile'} selectedKey={selKey} onSelect={pick} inline={!wide} pathSteps={pathSteps}
+                        mobile={bp === 'mobile'} selectedKey={selKey} onSelect={pick} inline={!wide} pathSteps={pathSteps} unattached={unattached}
                         evidence={(n) => evidence(n, true)} />
           </Panel>
 
@@ -389,7 +388,7 @@ function SummaryRow({ risk, features, unit, code, codeAll, coupled, coupledAll, 
             {ranked[0] && (
               <div className="verdict-why">
                 <Icon name="trending_up" />가장 큰 요인 <b>{SUB_LABEL[ranked[0].name] ?? ranked[0].name} +{contribution(ranked[0], risk.weights).toFixed(1)}</b>
-                {ranked[1] && <span className="muted"> · 그다음 {SUB_LABEL[ranked[1].name] ?? ranked[1].name} +{contribution(ranked[1], risk.weights).toFixed(1)}</span>}
+                {ranked[1] && <span className="muted vw-next">그다음 {SUB_LABEL[ranked[1].name] ?? ranked[1].name} +{contribution(ranked[1], risk.weights).toFixed(1)}</span>}
               </div>
             )}
           </>
@@ -408,6 +407,11 @@ function SummaryRow({ risk, features, unit, code, codeAll, coupled, coupledAll, 
     </div>
   );
 }
+
+/** 상세 목록 신뢰도 열 ⓘ : 신뢰도 뜻 + 표 읽는 법 (예전 범례 줄을 여기로 모음) */
+const LIST_CONF_HELP = `${CONF_HELP}
+
+행 왼쪽 띠 = 영향 종류 (탭의 색 점과 같은 색) · 「경로 n」 = 고른 대상의 증거 경로에서 n 번째 단계`;
 
 /** 위치 글 (파일:줄) : 파일 이름은 진하게, 줄 번호는 흐리게 */
 function LocText({ loc }: { loc: string }) {
@@ -451,9 +455,8 @@ function FeatureList({ unit, features, more, onMore, selectedKey, onSelect, inli
             return (
               <Fragment key={f.node.nodeKey}>
                 <ListCard selected={active} onSelect={() => onSelect(f.node.nodeKey)} nodeKey={f.node.nodeKey}
-                          title={f.name}
+                          title={<>{f.node.kind === 'DATA_COUPLED' && <KindTag kind="DATA_COUPLED"><Icon name="link" />결합</KindTag>}{f.name}</>}
                           meta={<>
-                            {f.node.kind === 'DATA_COUPLED' && <KindTag kind="DATA_COUPLED"><Icon name="link" />결합</KindTag>}
                             <ConfDot value={f.node.confidence} />
                             <GapTag gaps={f.gaps} />
                           </>}
@@ -477,11 +480,11 @@ function FeatureList({ unit, features, more, onMore, selectedKey, onSelect, inli
  * 상세 목록 (E-5 · 1) : 신뢰도 · 대상 · 위치 · 닿는 기능 · 테스트 5 열, 종류는 행 왼쪽 띠.
  * 50 행씩 더 보기, 500 행을 넘게 펼치면 보이는 행만 그린다. 768 미만은 접이식 카드.
  */
-function DetailList({ rows, limit, setLimit, sort, setSort, mobile, selectedKey, onSelect, inline, pathSteps, evidence }: {
+function DetailList({ rows, limit, setLimit, sort, setSort, mobile, selectedKey, onSelect, inline, pathSteps, unattached, evidence }: {
   rows: RowModel[]; limit: number; setLimit: (n: number) => void;
   sort: { key: 'conf' | 'name' | 'loc'; desc: boolean }; setSort: (s: { key: 'conf' | 'name' | 'loc'; desc: boolean }) => void;
   mobile: boolean; selectedKey?: string; onSelect: (key: string) => void; inline: boolean;
-  pathSteps: Map<string, number[]>; evidence: (n: Impacted) => ReactNode;
+  pathSteps: Map<string, number[]>; unattached: number; evidence: (n: Impacted) => ReactNode;
 }) {
   if (rows.length === 0) return <p className="muted empty">조건에 맞는 대상이 없습니다.</p>;
   const shown = Math.min(limit, rows.length);
@@ -520,10 +523,10 @@ function DetailList({ rows, limit, setLimit, sort, setSort, mobile, selectedKey,
   }
 
   const headCells = <>
-    {head('conf', '신뢰도', ['높은 순', '낮은 순'], <InfoTip text={CONF_HELP} />)}
+    {head('conf', '신뢰도', ['높은 순', '낮은 순'], <InfoTip text={LIST_CONF_HELP} className="tip-l" />)}
     {head('name', '대상', ['유형 → 이름 순', '역순'])}
     {head('loc', '위치', ['파일 → 줄 순', '역순'])}
-    <th className="c-feat">닿는 기능</th>
+    <th className="c-feat"><span className="th-in">닿는 기능{unattached > 0 && <InfoTip text={`기능에 연결되지 않은 영향 ${unattached}건 — 이 칸이 「—」 인 행 (배치 · 내부 유틸 · 테스트 코드 등)`} />}</span></th>
     <th className="c-test">테스트</th>
   </>;
   const rowEl = (r: RowModel) => {

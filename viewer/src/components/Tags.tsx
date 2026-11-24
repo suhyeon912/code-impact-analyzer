@@ -14,6 +14,11 @@ export function KindTag({ kind, children, className }: { kind: Kind; children?: 
   return <span className={`kind-tag kind-${kind}${className ? ` ${className}` : ''}`}>{children ?? KIND_LABEL[kind]}</span>;
 }
 
+/** 영향 종류 (가벼운 표시) : 색 점 + 글자. 탭처럼 여러 개가 나란할 때 꼬리표 대신 (점 색 = 표의 왼쪽 띠 · 그래프 테두리) */
+export function KindDot({ kind, children }: { kind: Kind; children?: ReactNode }) {
+  return <span className={`kind-dot kd-${kind}`}><i aria-hidden="true" />{children ?? KIND_LABEL[kind]}</span>;
+}
+
 /** Risk 등급 · 점수 : 연한 등급 색 바탕 + 진한 글자, CRITICAL 만 진한 바탕 */
 export function RiskChip({ level, total }: { level: string; total?: number | null }) {
   return <span className={`risk-chip risk-${level}`}>{level}{total != null && ` ${total.toFixed(1)}`}</span>;

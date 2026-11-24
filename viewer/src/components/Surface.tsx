@@ -68,7 +68,7 @@ export function ListCard({ title, meta, sub, selected, onSelect, nodeKey }: {
     <li className={`feature${selected ? ' selected' : ''}`} data-node={nodeKey} onClick={onSelect} tabIndex={onSelect ? 0 : undefined}
         aria-selected={onSelect ? !!selected : undefined}
         onKeyDown={onSelect ? (e) => { if (e.key === 'Enter') onSelect(); } : undefined}>
-      <div className="feature-head"><span className="feature-name">{title}</span>{meta}</div>
+      <div className="feature-head"><span className="feature-name">{title}</span>{meta && <span className="feature-meta">{meta}</span>}</div>
       {sub && selected && <div className="muted feature-sub">{sub}</div>}
     </li>
   );

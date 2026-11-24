@@ -26,6 +26,11 @@ export function relationLabel(relation: string, index = 0) {
   return RELATION_LABEL[relation] ?? relation;
 }
 
+/** 이보다 작은 비율(= 10% 넘게 줄어듦)일 때만 「가장 큰 감소」 를 붙인다. ×0.95 같은 작은 감소는 강조하지 않는다 */
+const DROP_MARK = 0.9;
+
+export const PATH_HELP = '막대 = 그 단계까지 남은 신뢰도 (끝 = 1.00) · 빗금 = 앞 단계에서 줄어든 만큼 · 눈금 0.5 · 0.8 = 신뢰도 등급 경계. 10% 넘게 줄어든 단계 중 가장 큰 것에 「가장 큰 감소」 표시';
+
 const pct = (c: number) => Math.max(0, Math.min(1, c)) * 100;
 
 const coupledStep = (relation: string, i: number) => isCouplingRelation(relation) || (relation === 'CHANGED' && i > 0);
@@ -46,13 +51,14 @@ export function EvidencePath({ target, nodes, compact, onStep, canSelect, footer
 }) {
   const steps = target.evidencePath;
   const last = steps.length - 1;
-  // 가장 큰 감소 : 앞 단계 대비 비율이 가장 작은 단계 (1 미만일 때만)
+  // 가장 큰 감소 : 앞 단계 대비 비율이 가장 작은 단계. 눈에 띄게 꺾일 때(DROP_MARK 미만)만 글자로 표시
   let drop = -1, ratio = 1;
   steps.forEach((s, i) => {
     if (i === 0 || steps[i - 1].confidence <= 0) return;
     const r = s.confidence / steps[i - 1].confidence;
     if (r < ratio - 1e-6) { ratio = r; drop = i; }
   });
+  if (ratio >= DROP_MARK) drop = -1;
   const [open, setOpen] = useState(false);
   const keep = new Set([0, last, drop, drop - 1].filter((i) => i >= 0));
   const folding = compact && !open && steps.length > 5;
@@ -111,7 +117,7 @@ export function EvidencePath({ target, nodes, compact, onStep, canSelect, footer
         <ConfDot value={target.confidence} />
         <InfoTip text={CONF_HELP} />
       </div>
-      <p className="muted evidence-sub">변경에서 {steps.length - 1}단계 · 막대 = 그 단계의 신뢰도 · 빗금 = 줄어든 만큼 (끝 = 1.00, 눈금 0.5 · 0.8 = 등급 경계){onStep ? ' · 단계를 누르면 그 대상으로' : ''}</p>
+      <p className="muted evidence-sub">변경에서 {steps.length - 1}단계{onStep ? ' · 단계를 누르면 그 대상으로' : ''}<InfoTip text={PATH_HELP} className="tip-l" /></p>
       <ol className="steps">{rows}</ol>
       {footer}
     </div>

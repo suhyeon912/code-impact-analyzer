@@ -72,9 +72,9 @@ export function HistoryView({ serverUp, current, onOpen, onChanged }: {
         <Table cols={oneProject ? ['xs', 'l', 'm', 'm', 'm', 'grow'] : ['xs', 'l', 'l', 'm', 'm', 'm', 'grow']}
                head={<><th>#</th>{!oneProject && <th>프로젝트</th>}<th>비교</th><th>Risk</th><th>변경 / 영향</th><th>일시</th><th className="actions-cell" /></>}>
             {rows.map((a) => (
-              // 고정 강조 대신 행 전체를 누르면 결과가 열린다 (오버 시에만 바탕). 지금 연 분석은 # 옆 점으로만 표시
+              // 고정 강조 대신 행 전체를 누르면 결과가 열린다 (오버 시에만 바탕). 지금 연 분석은 # 옆 「보는 중」 글자로 표시 (E-8 · 9 : 점만으로는 뜻을 알 수 없음)
               <Row key={a.id} onOpen={a.status.startsWith('COMPLETED') ? () => onOpen(a.id) : undefined}>
-                <td>{a.id}{current === `api:${a.id}` && <span className="open-dot" title="지금 연 분석" aria-label="지금 연 분석" />}</td>
+                <td>{a.id}{current === `api:${a.id}` && <span className="open-tag" title="지금 결과 화면에 열려 있는 분석">보는 중</span>}</td>
                 {!oneProject && <td className="name">{a.projectName}</td>}
                 <td><CompareRange a={a} /></td>
                 <td>{a.riskLevel

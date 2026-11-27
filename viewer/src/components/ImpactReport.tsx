@@ -81,7 +81,8 @@ export function ImpactReport({ out, nodes, analysisId, viewKey, selectedKey, onS
   const bp = useBreakpoint();
   // 성능 측정 기준점 : 이 분석의 보고가 처음 그려짐
   useEffect(() => { performance.mark('cia:report:ready'); }, []);
-  const wide = bp === 'wide';
+  // E-9 : 본문이 1024 로 고정이라 오른쪽 증거 경로 칸을 두지 않는다 (근거는 늘 고른 행 바로 아래)
+  const wide = false;
   const store = (k: string) => `cia.view.${viewKey}.report.${k}`;
   const [queryIn, setQuery] = useSessionState(store('q'), '');
   const query = useDeferredValue(queryIn);   // 입력은 바로 보이고 표 그리기만 뒤로 (E-4 · 결론 1)

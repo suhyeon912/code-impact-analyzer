@@ -37,6 +37,8 @@ export function DashboardView({ serverUp, onOpen, onNew }: { serverUp: boolean; 
 
   const p = data.period;
   const oneProject = data.projects.length <= 1;
+  // 최근 분석이 모두 Risk 추이에 이미 있으면 (분석이 적을 때) 같은 목록을 두 번 보여 주지 않는다 (E-8 · 4). 추이 행을 누르면 결과가 열린다
+  const recentShown = data.recent.length > 0 && data.recent.every((a) => data.trend.some((t) => t.id === a.id));
   const serious = (p.byLevel.HIGH ?? 0) + (p.byLevel.CRITICAL ?? 0);
   return (
     <div className="dashboard">
@@ -76,11 +78,11 @@ export function DashboardView({ serverUp, onOpen, onNew }: { serverUp: boolean; 
       </div>
 
       <Panel>
-        <h3><Icon name="linear_scale" />Risk 추이 <span className="muted hint">완료된 분석 최근 {data.trend.length}건 · 위가 최신</span></h3>
+        <h3><Icon name="linear_scale" />Risk 추이 <span className="muted hint">완료된 분석 최근 {data.trend.length}건 · 위가 최신 · 행을 누르면 결과</span></h3>
         <TrendChart items={data.trend} onOpen={onOpen} />
       </Panel>
 
-      <Panel>
+      {!recentShown && <Panel>
         <h3><Icon name="schedule" />최근 분석</h3>
         <Table cols={oneProject ? ['xs', 'l', 'm', 'm', 'm', 'grow'] : ['xs', 'l', 'l', 'm', 'm', 'm', 'grow']}
                head={<><th>#</th>{!oneProject && <th>프로젝트</th>}<th>비교</th><th>Risk</th><th>변경 / 영향</th><th>일시</th><th className="actions-cell" /></>}>
@@ -96,7 +98,7 @@ export function DashboardView({ serverUp, onOpen, onNew }: { serverUp: boolean; 
               </Row>
             ))}
           </Table>
-      </Panel>
+      </Panel>}
     </div>
   );
 }

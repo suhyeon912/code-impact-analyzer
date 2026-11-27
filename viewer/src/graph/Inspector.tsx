@@ -123,7 +123,7 @@ export function Inspector({
                           name={<UnfoldButton onClick={() => setUnfold(true)}>{x.fold[0].no}–{x.fold[x.fold.length - 1].no}번 · {x.fold.length}단계 펼치기</UnfoldButton>} />
               )))}
             </ol>
-            <p className="gx-legend"><span><Icon name="south" />호출을 따라 (앞 노드가 부름)</span> · <span><Icon name="north" />부르는 쪽으로 (앞 노드를 부름)</span> · 그래프 화살표 = 영향이 번지는 쪽</p>
+            <p className="gx-legend"><span><Icon name="south" />호출을 따라 (앞 노드가 부름)</span><span><Icon name="north" />부르는 쪽으로 (앞 노드를 부름)</span><span>그래프 화살표 = 영향이 번지는 쪽</span></p>
           </section>
         )}
         {(callers.length > 0 || callees.length > 0) && (

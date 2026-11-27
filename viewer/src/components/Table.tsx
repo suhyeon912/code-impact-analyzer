@@ -13,13 +13,18 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
  */
 export type ColWidth = 'xs' | 's' | 'm' | 'l' | 'grow';
 
-export function Table({ head, children, className, colgroup, cols }: {
+export function Table({ head, children, className, colgroup, cols, stack }: {
   head?: ReactNode; children: ReactNode; className?: string; colgroup?: ReactNode;
   /** 열마다 폭 종류. 없으면 열을 같은 폭으로 나눈다 */
   cols?: ColWidth[];
+  /**
+   * 휴대폰 폭(768 미만)에서 한 행을 두 줄로 쌓는다 (E-8 · 2) : 1줄 = 꼬리표 · 숫자, 2줄 = 이름(td.name, 줄바꿈 허용).
+   * 표 머리를 숨기므로 숫자 칸에는 data-label 로 이름을 붙인다 (예 : 커버 노드 3)
+   */
+  stack?: boolean;
 }) {
   return (
-    <table className={`list${className ? ` ${className}` : ''}`}>
+    <table className={`list${stack ? ' stack' : ''}${className ? ` ${className}` : ''}`}>
       {colgroup ?? (cols && <colgroup>{cols.map((c, i) => <col key={i} className={`cw-${c}`} />)}</colgroup>)}
       {head && <thead><tr>{head}</tr></thead>}
       <tbody>{children}</tbody>

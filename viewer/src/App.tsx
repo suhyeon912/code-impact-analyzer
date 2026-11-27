@@ -158,8 +158,9 @@ export function App() {
   const openAnalysis = (id: number, t: AnalysisTab = 'report') => go({ view: 'analysis', source: `api:${id}`, tab: t });
   const finished = (id: number) => { refresh(id); openAnalysis(id); };
 
-  const wide = route.view === 'analysis' && tab === 'graph';
-  const reportWide = route.view === 'analysis' && tab === 'report';
+  // E-9 : 모든 화면 본문 가운데 1024 (영향 보고 · 의존 그래프도). 넓은 배치(report-wide · 그래프 화면 폭)는 쓰지 않는다
+  const wide = false;
+  const reportWide = false;
   // 결과 화면이 공유하는 주소 상태 (선택 노드 · 공통 필터)
   const analysisRoute = route.view === 'analysis' ? { ...route, source } : { view: 'analysis' as const, source, tab };
   const filters = { min: analysisRoute.min ?? FILTER_DEFAULTS.min, cpl: analysisRoute.cpl ?? FILTER_DEFAULTS.cpl };

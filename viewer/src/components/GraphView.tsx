@@ -16,7 +16,6 @@ import {
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import type { AnalysisOutput, GraphNode, Impacted, Kind } from '../types';
-import { BREAKPOINTS } from '../viewState';
 
 /** 데이터 결합 선 · 라벨 색 : styles.css 의 --coupled (색 역할 2) */
 const COUPLED = '#c4501c';
@@ -28,12 +27,13 @@ const LANE_W = 104;
 const MAX_READABLE = 150;
 /** 노드 글자를 읽을 수 있는 최소 배율. 맞춤도 이 아래로 내려가지 않는다 */
 const READABLE_ZOOM = 0.7;
+/** 판 위쪽 칩 줄(경로 강조 · 안내) 아래부터 노드를 둔다 (E-8 · 3) : 칩 12 + 30 + 여백 */
+const TOP_SAFE = 60;
 /** 이 배율 아래에서는 글자 없는 막대로 그린다 */
 const LOD_ZOOM = 0.5;
 /** 한 계층에 이보다 많으면 접는다 (상위 FOLD_KEEP 개 + 묶음 노드) */
 const FOLD_OVER = 8, FOLD_KEEP = 6;
 /** 그래프 판 최소 폭. 상세를 열면 이보다 좁아질 때는 상세를 겹쳐 연다 */
-const GRAPH_MIN = 560;
 const INS_W = { min: 280, max: 480, def: 320 };
 const DEFAULTS = { minConf: 0.15, topN: 0 };
 const ALL_KINDS: Record<Kind, boolean> = { CHANGED: true, CODE_IMPACT: true, DATA_COUPLED: true, DATA_FOOTPRINT: true };
@@ -81,11 +81,11 @@ export function GraphView({ out, nodes, focus, onFocus, selected, onSelect, onNa
   const [hover, setHover] = useState<string | null>(null);
   const [stepHover, setStepHover] = useState<string | null>(null);
   const [kfocus, setKfocus] = useState<string | null>(null);
-  const [railOpen, setRailOpen] = useState(() => window.innerWidth >= BREAKPOINTS.wide);
+  // E-9 가 : 본문 1024 라 필터 칸은 처음에 접어 둔다 (아이콘 줄). 펼치면 220
+  const [railOpen, setRailOpen] = useState(false);
   const [insW, setInsW] = useState(() => {
     try { const v = Number(localStorage.getItem('cia.inspectorWidth')); return v >= INS_W.min && v <= INS_W.max ? v : INS_W.def; } catch { return INS_W.def; }
   });
-  const [wrapW, setWrapW] = useState(1400);
   const [lod, setLod] = useState(false);
   const [big, setBig] = useState(false);
   const [trail, setTrail] = useState<string[]>([]);
@@ -352,12 +352,12 @@ export function GraphView({ out, nodes, focus, onFocus, selected, onSelect, onNa
     const b = inst.getNodesBounds(inst.getNodes());
     if (!b.width || !b.height) return;
     // 왼쪽 계층 이름 칸(LANE_W)을 뺀 자리에 맞춘다. 글자를 읽을 수 없을 만큼 작아지면 읽을 수 있는 배율로 왼쪽 위부터
-    const W = el.clientWidth - LANE_W - 32, H = el.clientHeight - 56;
+    const W = el.clientWidth - LANE_W - 32, H = el.clientHeight - TOP_SAFE - 16;
     const z = Math.min(1.1, W / b.width, H / b.height);
     const tooSmall = z < READABLE_ZOOM;
     setBig(tooSmall);
-    if (tooSmall) inst.setViewport({ x: LANE_W + 16 - b.x * READABLE_ZOOM, y: 40 - b.y * READABLE_ZOOM, zoom: READABLE_ZOOM });
-    else inst.setViewport({ x: LANE_W + 16 + (W - b.width * z) / 2 - b.x * z, y: 40 + (H - b.height * z) / 2 - b.y * z, zoom: z });
+    if (tooSmall) inst.setViewport({ x: LANE_W + 16 - b.x * READABLE_ZOOM, y: TOP_SAFE - b.y * READABLE_ZOOM, zoom: READABLE_ZOOM });
+    else inst.setViewport({ x: LANE_W + 16 + (W - b.width * z) / 2 - b.x * z, y: TOP_SAFE + (H - b.height * z) / 2 - b.y * z, zoom: z });
   }, []);
 
   /** 노드가 판 밖(또는 계층 이름 칸 아래)에 있으면 배율은 그대로 두고 옆으로만 옮긴다 */
@@ -368,10 +368,14 @@ export function GraphView({ out, nodes, focus, onFocus, selected, onSelect, onNa
     if (!p) return;
     const { x, y, zoom } = inst.getViewport();
     const sx = p.x * zoom + x, sy = p.y * zoom + y, w = NODE_W * zoom, h = NODE_H * zoom;
-    const W = el.clientWidth, H = el.clientHeight;
-    if (sx >= LANE_W && sx + w <= W - 8 && sy >= 8 && sy + h <= H - 8) return;
-    inst.setCenter(p.x + NODE_W / 2, p.y + NODE_H / 2, { zoom, duration: 200 });
-  }, [layout]);
+    const W = el.clientWidth - (selected ? insW : 0), H = el.clientHeight; // 상세가 겹쳐 열리면 그 아래는 가려진 자리
+    if (sx >= LANE_W && sx + w <= W - 8 && sy >= TOP_SAFE && sy + h <= H - 8) return;
+    // 가려진 방향으로만 옮긴다 (가로가 문제면 가로만) : 보이는 자리(겹친 상세 칸 왼쪽)의 가운데 · 위아래는 칩 줄 아래부터
+    const okX = sx >= LANE_W && sx + w <= W - 8, okY = sy >= TOP_SAFE && sy + h <= H - 8;
+    const nx = okX ? x : x + ((LANE_W + W) / 2 - (sx + w / 2));
+    const ny = okY ? y : y + (sy < TOP_SAFE ? TOP_SAFE - sy : H - 8 - h - sy);
+    inst.setViewport({ x: nx, y: ny, zoom }, { duration: 200 });
+  }, [layout, selected, insW]);
 
   // 패널을 열고 닫아 판 폭이 바뀌어도 위치 · 배율은 그대로. 고른 노드가 가려질 때만 옮긴다
   useEffect(() => { const t = setTimeout(() => reveal(selected), 60); return () => clearTimeout(t); }, [selected, railOpen, insW, reveal]);
@@ -379,16 +383,8 @@ export function GraphView({ out, nodes, focus, onFocus, selected, onSelect, onNa
   // 주소에서 다른 노드로 바뀌면 (뒤로 가기 포함) 다시 강조
   useEffect(() => { setHighlight(true); }, [selected]);
 
-  // 판 폭 → 상세를 밀어 열지, 겹쳐 열지
-  useEffect(() => {
-    const el = wrap.current;
-    if (!el) return;
-    const ro = new ResizeObserver(() => setWrapW(el.clientWidth));
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-  const railW = railOpen ? 220 : 48;
-  const overlay = !!selected && wrapW - railW - insW - 24 < GRAPH_MIN;
+  // E-9 가 : 상세는 늘 그래프 위에 겹쳐 연다 (본문 1024 에서 판을 거의 다 쓰도록). 노드를 고를 때만 열린다
+  const overlay = !!selected;
 
   /* ── 4. 고르기 · 뒤로 ── */
   const select = useCallback((key: string | null, push = false) => {
@@ -598,7 +594,7 @@ export function GraphView({ out, nodes, focus, onFocus, selected, onSelect, onNa
             key={focus ?? ''}
             nodes={flowNodes} edges={flowEdges} nodeTypes={nodeTypes}
             minZoom={0.2} onlyRenderVisibleElements
-            onInit={(inst) => { rf.current = inst; setTimeout(fit, 50); }}
+            onInit={(inst) => { rf.current = inst; setTimeout(() => { fit(); reveal(selected); }, 50); }} /* 맞춘 뒤 고른 노드가 겹친 상세 밑이면 보이는 자리로 */
             nodesConnectable={false} nodesDraggable={false} proOptions={{ hideAttribution: true }} zoomOnDoubleClick={false}
             onNodeClick={(_, node) => {
               if (node.id.startsWith('group:')) { setExpanded((s) => new Set(s).add(node.id.slice(6) as Layer)); return; }

@@ -118,16 +118,14 @@ export function UnfoldButton({ children, onClick }: { children: ReactNode; onCli
 }
 
 /**
- * 파일 위치 : 끝 폴더 + 파일 · 줄. 좁으면 폴더 쪽만 줄여 파일 이름 · 줄 번호는 늘 보인다 (전체 경로는 말풍선 · 복사)
+ * 파일 위치 : 파일 이름 · 줄만 (E-8 · 6). 폴더는 앞뒤가 함께 잘려 읽히지 않으므로 빼고, 전체 경로는 말풍선 · 복사로
  */
 export function FileLocation({ path, lines }: { path: string; lines?: string }) {
   const full = `${path}${lines ?? ''}`;
-  const parts = path.split('/');
-  const dir = parts.length > 1 ? `${parts.length > 2 ? '…/' : ''}${parts[parts.length - 2]}/` : '';
-  const file = `${parts[parts.length - 1] ?? ''}${lines ?? ''}`;
+  const file = `${path.split('/').pop() ?? ''}${lines ?? ''}`;
   return (
     <div className="gx-loc">
-      <Icon name="description" /><span className="gx-locp" title={full}><span className="d">{dir}</span><span className="f">{file}</span></span>
+      <Icon name="description" /><span className="gx-locp" title={full}><span className="f">{file}</span></span>
       <IconButton icon="content_copy" label="경로 복사" onClick={() => navigator.clipboard?.writeText(full)} />
     </div>
   );

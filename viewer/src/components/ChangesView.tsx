@@ -50,6 +50,18 @@ export function ChangesView({ out, analysisId, onFocus }: {
       </Panel>
       {c.files.map((f) => {
         const symbols = c.symbols.filter((s) => s.filePath === f.path);
+        // 변경 심볼이 없는 파일 (선언 밖 변경만) 은 제목 한 줄 + diff 로 줄인다 (E-8 · 7). 전체 경로는 제목 말풍선
+        if (symbols.length === 0) return (
+          <section key={f.path} className="panel file-empty">
+            <h3 title={f.path}>
+              {f.path.substring(f.path.lastIndexOf('/') + 1)}
+              <LineDelta add={f.addedLines.length} del={f.deletedLines.length} />
+              <TypeTag>{f.changeType}</TypeTag>
+              <span className="muted fe-note" title="import · package · 공백처럼 선언 밖 변경은 영향 분석에서 제외합니다">선언 밖 변경만 · 영향 분석 제외</span>
+            </h3>
+            <DiffToggle file={f} analysisId={analysisId} />
+          </section>
+        );
         return (
           <section key={f.path} className="panel">
             <h3>
@@ -58,11 +70,7 @@ export function ChangesView({ out, analysisId, onFocus }: {
               <TypeTag>{f.changeType}</TypeTag>
             </h3>
             <p className="muted path">{f.path}</p>
-            {symbols.length === 0 ? (
-              <p className="muted empty">변경 심볼 없음 — 선언 밖(import·package·공백) 변경은 영향 분석에서 제외합니다.</p>
-            ) : (
-              <SymbolList symbols={symbols} canFocus={(s) => !!onFocus && !!s.nodeKey && impacted.has(s.nodeKey)} onFocus={onFocus} />
-            )}
+            <SymbolList symbols={symbols} canFocus={(s) => !!onFocus && !!s.nodeKey && impacted.has(s.nodeKey)} onFocus={onFocus} />
             <DiffToggle file={f} analysisId={analysisId} />
           </section>
         );

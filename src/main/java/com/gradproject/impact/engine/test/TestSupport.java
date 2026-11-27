@@ -175,7 +175,7 @@ public final class TestSupport {
             if (!"SCREEN".equals(node.nodeType()) && !"API".equals(node.nodeType())) continue;
             add(scenarios, seen,
                     node.name() + " 에서 데이터 정합성 확인",
-                    "코드 연결은 없지만 같은 테이블을 공유한다",
+                    "코드 연결 없이 같은 테이블 공유",
                     List.of(node.name()), "RULE");
         }
 

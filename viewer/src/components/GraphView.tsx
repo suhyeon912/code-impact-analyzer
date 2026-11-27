@@ -241,17 +241,21 @@ export function GraphView({ out, nodes, focus, onFocus, selected, onSelect, onNa
       neighbors.set(e.target, [...(neighbors.get(e.target) ?? []), e.source]);
     }
     const column = new Map<string, number>();
-    const order = (list: string[] | undefined) => {
+    const leftWidth = Math.max(1, ...[...left.values()].map((l) => l.length));
+    // 왼쪽 묶음은 오른쪽부터 채운다 : 변경 체인이 결합 체인 바로 옆에 와서 변경 → 테이블 → 결합 경로가 좁은 폭에 들어온다
+    // (본문 1024 에서 상세를 겹쳐 열어도 경로 전체를 읽을 수 있는 배율로 볼 수 있게)
+    const order = (list: string[] | undefined, mirror: boolean) => {
       if (!list) return [];
       const score = (k: string) => {
         if (k.startsWith('group:')) return Number.MAX_SAFE_INTEGER;
         const placed = (neighbors.get(k) ?? []).map((n) => column.get(n)).filter((c): c is number => c !== undefined);
-        return placed.length ? placed.reduce((a, b) => a + b, 0) / placed.length : Number.MAX_SAFE_INTEGER - 1;
+        if (!placed.length) return impacted.get(k)?.kind === 'CHANGED' ? Number.MAX_SAFE_INTEGER - 2 : Number.MAX_SAFE_INTEGER - 1;
+        const avg = placed.reduce((a, b) => a + b, 0) / placed.length;
+        return mirror ? leftWidth - 1 - avg : avg;
       };
       return [...list].sort((a, b) => score(a) - score(b) || a.localeCompare(b));
     };
 
-    const leftWidth = Math.max(1, ...[...left.values()].map((l) => l.length));
     const rightX = leftWidth * COL_W + SIDE_GAP;
     const placed: { id: string; x: number; y: number; layer: Layer }[] = [];
     const rows: { layer: Layer; y: number; count: number; total: number }[] = [];
@@ -259,9 +263,13 @@ export function GraphView({ out, nodes, focus, onFocus, selected, onSelect, onNa
     for (const layer of LAYERS) {
       if (!left.has(layer) && !right.has(layer)) continue;
       const y = row * ROW_H;
-      const put = (list: string[], x0: number) => list.forEach((key, col) => { column.set(key, x0 / COL_W + col); placed.push({ id: key, x: x0 + col * COL_W, y, layer }); });
-      put(order(left.get(layer)), 0);
-      put(order(right.get(layer)), rightX);
+      const put = (list: string[], x0: number, mirror: boolean) => list.forEach((key, i) => {
+        const col = x0 / COL_W + (mirror ? leftWidth - 1 - i : i);
+        column.set(key, col);
+        placed.push({ id: key, x: x0 + (mirror ? leftWidth - 1 - i : i) * COL_W, y, layer });
+      });
+      put(order(left.get(layer), true), 0, true);
+      put(order(right.get(layer), false), rightX, false);
       const count = (byLayer.get(layer) ?? []).length;
       rows.push({ layer, y, count, total: totals.layer[layer] ?? count });
       row++;
@@ -349,16 +357,24 @@ export function GraphView({ out, nodes, focus, onFocus, selected, onSelect, onNa
   const fit = useCallback(() => {
     const inst = rf.current, el = canvas.current;
     if (!inst || !el) return;
-    const b = inst.getNodesBounds(inst.getNodes());
+    const all = inst.getNodes();
+    const b = inst.getNodesBounds(all);
     if (!b.width || !b.height) return;
-    // 왼쪽 계층 이름 칸(LANE_W)을 뺀 자리에 맞춘다. 글자를 읽을 수 없을 만큼 작아지면 읽을 수 있는 배율로 왼쪽 위부터
-    const W = el.clientWidth - LANE_W - 32, H = el.clientHeight - TOP_SAFE - 16;
+    // 왼쪽 계층 이름 칸(LANE_W)과 겹쳐 열린 상세 칸을 뺀 자리에 맞춘다
+    const W = el.clientWidth - LANE_W - 32 - (selected ? insW : 0), H = el.clientHeight - TOP_SAFE - 16;
     const z = Math.min(1.1, W / b.width, H / b.height);
     const tooSmall = z < READABLE_ZOOM;
     setBig(tooSmall);
-    if (tooSmall) inst.setViewport({ x: LANE_W + 16 - b.x * READABLE_ZOOM, y: TOP_SAFE - b.y * READABLE_ZOOM, zoom: READABLE_ZOOM });
-    else inst.setViewport({ x: LANE_W + 16 + (W - b.width * z) / 2 - b.x * z, y: TOP_SAFE + (H - b.height * z) / 2 - b.y * z, zoom: z });
-  }, []);
+    if (!tooSmall) { inst.setViewport({ x: LANE_W + 16 + (W - b.width * z) / 2 - b.x * z, y: TOP_SAFE + (H - b.height * z) / 2 - b.y * z, zoom: z }); return; }
+    // 전체를 넣으면 글자를 읽을 수 없다 : 고른 노드가 있으면 그 경로(변경 → 고른 노드)를 읽을 수 있는 배율로 가운데에, 없으면 왼쪽 위부터
+    const path = selected ? all.filter((n) => n.id === selected || stepNo.has(n.id)) : [];
+    if (!path.length) { inst.setViewport({ x: LANE_W + 16 - b.x * READABLE_ZOOM, y: TOP_SAFE - b.y * READABLE_ZOOM, zoom: READABLE_ZOOM }); return; }
+    const pb = inst.getNodesBounds(path);
+    const pz = Math.max(READABLE_ZOOM, Math.min(1.1, W / pb.width, H / pb.height));
+    // 경로가 판보다 넓으면 변경 쪽(왼쪽)부터, 높으면 위부터 보인다
+    const ox = Math.max(0, (W - pb.width * pz) / 2), oy = Math.max(0, (H - pb.height * pz) / 2);
+    inst.setViewport({ x: LANE_W + 16 + ox - pb.x * pz, y: TOP_SAFE + oy - pb.y * pz, zoom: pz });
+  }, [selected, insW, stepNo]);
 
   /** 노드가 판 밖(또는 계층 이름 칸 아래)에 있으면 배율은 그대로 두고 옆으로만 옮긴다 */
   const reveal = useCallback((key: string | null | undefined) => {

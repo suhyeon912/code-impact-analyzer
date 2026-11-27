@@ -52,7 +52,7 @@ import java.util.stream.Stream;
  */
 public final class AccuracyExperiment {
 
-    static final List<String> CONDITIONS = List.of("B0", "B1", "B2", "T");
+    static final List<String> CONDITIONS = List.of("B0", "B1", "B2", "T", "TC");
     /** 민감도 분석의 변형 하나. group 별로 표를 따로 낸다. 나머지 파라미터는 기본값. */
     record Variant(String group, String label, PropagationConfig config) {
     }
@@ -207,11 +207,14 @@ public final class AccuracyExperiment {
         ImpactResult b2 = seeds.isEmpty() ? null
                 : new ImpactPropagator(index, PropagationConfig.defaults().withoutDataCoupling()).analyze(seeds);
         ImpactResult t = seeds.isEmpty() ? null
+                : new ImpactPropagator(index, PropagationConfig.defaults().withColumnCoupling(false)).analyze(seeds);
+        ImpactResult tc = seeds.isEmpty() ? null
                 : new ImpactPropagator(index, PropagationConfig.defaults()).analyze(seeds);
         Set<String> b2Files = predictedFiles(b2, s.seed());
         Set<String> tFiles = predictedFiles(t, s.seed());
         row.scores.put("B2", Metrics.Score.of(b2Files, truth));
         row.scores.put("T", Metrics.Score.of(tFiles, truth));
+        row.scores.put("TC", Metrics.Score.of(predictedFiles(tc, s.seed()), truth));
 
         if (t != null) {
             for (String f : truth) {
@@ -278,32 +281,36 @@ public final class AccuracyExperiment {
             sb.append(line(c, Metrics.Summary.of(scores)));
         }
 
-        Metrics.Wilcoxon w = Metrics.wilcoxon(f1s.get("B2"), f1s.get("T"));
-        long better = 0, worse = 0;
-        for (int i = 0; i < rows.size(); i++) {
-            double d = f1s.get("T").get(i) - f1s.get("B2").get(i);
-            if (d > 1e-12) better++;
-            else if (d < -1e-12) worse++;
-        }
-        sb.append(String.format(Locale.ROOT,
-                "%nWilcoxon signed-rank (커밋별 F1, B2 vs T): 차이 있는 쌍 %d (T 우세 %d / B2 우세 %d / 같음 %d), "
-                        + "W+ %.1f, W- %.1f, z = %.3f, p = %.4f%n",
-                w.n(), better, worse, rows.size() - better - worse, w.wPlus(), w.wMinus(), w.z(), w.p()));
-        // RQ1 은 Recall 상승폭과 Precision 손실을 함께 묻는다. 두 지표도 같은 검정으로 본다 (정의되는 커밋만).
-        for (String metric : List.of("Recall", "Precision")) {
-            List<Double> x = new ArrayList<>(), y = new ArrayList<>();
-            for (Row r : rows) {
-                Metrics.Score b = r.scores.get("B2"), t = r.scores.get("T");
-                double vb = metric.equals("Recall") ? b.recall() : b.precision();
-                double vt = metric.equals("Recall") ? t.recall() : t.precision();
-                if (Double.isNaN(vb) || Double.isNaN(vt)) continue;
-                x.add(vb);
-                y.add(vt);
+        // B2 vs T 는 13주차 결과 재현, T vs TC · B2 vs TC 는 컬럼 수준 결합의 효과
+        for (String[] pair : new String[][]{{"B2", "T"}, {"T", "TC"}, {"B2", "TC"}}) {
+            String a = pair[0], b = pair[1];
+            Metrics.Wilcoxon w = Metrics.wilcoxon(f1s.get(a), f1s.get(b));
+            long better = 0, worse = 0;
+            for (int i = 0; i < rows.size(); i++) {
+                double d = f1s.get(b).get(i) - f1s.get(a).get(i);
+                if (d > 1e-12) better++;
+                else if (d < -1e-12) worse++;
             }
-            Metrics.Wilcoxon wm = Metrics.wilcoxon(x, y);
             sb.append(String.format(Locale.ROOT,
-                    "Wilcoxon (커밋별 %s, B2 vs T): 대상 %d, 차이 있는 쌍 %d, 평균 B2 %.3f → T %.3f, z = %.3f, p = %.4f%n",
-                    metric, x.size(), wm.n(), Metrics.mean(x), Metrics.mean(y), wm.z(), wm.p()));
+                    "%nWilcoxon signed-rank (커밋별 F1, %s vs %s): 차이 있는 쌍 %d (%s 우세 %d / %s 우세 %d / 같음 %d), "
+                            + "W+ %.1f, W- %.1f, z = %.3f, p = %.4f%n",
+                    a, b, w.n(), b, better, a, worse, rows.size() - better - worse, w.wPlus(), w.wMinus(), w.z(), w.p()));
+            // RQ1 은 Recall 상승폭과 Precision 손실을 함께 묻는다. 두 지표도 같은 검정으로 본다 (정의되는 커밋만).
+            for (String metric : List.of("Recall", "Precision")) {
+                List<Double> x = new ArrayList<>(), y = new ArrayList<>();
+                for (Row r : rows) {
+                    Metrics.Score sa = r.scores.get(a), sb2 = r.scores.get(b);
+                    double va = metric.equals("Recall") ? sa.recall() : sa.precision();
+                    double vb = metric.equals("Recall") ? sb2.recall() : sb2.precision();
+                    if (Double.isNaN(va) || Double.isNaN(vb)) continue;
+                    x.add(va);
+                    y.add(vb);
+                }
+                Metrics.Wilcoxon wm = Metrics.wilcoxon(x, y);
+                sb.append(String.format(Locale.ROOT,
+                        "Wilcoxon (커밋별 %s, %s vs %s): 대상 %d, 차이 있는 쌍 %d, 평균 %s %.3f → %s %.3f, z = %.3f, p = %.4f%n",
+                        metric, a, b, x.size(), wm.n(), a, Metrics.mean(x), b, Metrics.mean(y), wm.z(), wm.p()));
+            }
         }
         long tOnlyCommits = rows.stream().filter(r -> !r.tOnly.isEmpty()).count();
         int tOnlyFiles = rows.stream().mapToInt(r -> r.tOnly.size()).sum();
@@ -314,7 +321,7 @@ public final class AccuracyExperiment {
             for (Map.Entry<Variant, List<Metrics.Score>> e : sweep.entrySet()) {
                 if (!e.getKey().group().equals(group)) {
                     group = e.getKey().group();
-                    sb.append("\n민감도 — ").append(group).append(" (조건 T)\n");
+                    sb.append("\n민감도 — ").append(group).append(" (조건 TC, 컬럼 수준 결합)\n");
                     sb.append("값    micro-P  micro-R  micro-F1  macro-P(n)      macro-R  macro-F1  예측중앙값  FP중앙값  FN중앙값\n");
                 }
                 sb.append(line(e.getKey().label(), Metrics.Summary.of(e.getValue())));

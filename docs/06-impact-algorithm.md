@@ -240,6 +240,25 @@ function analyzeImpact(seeds):
     return impact
 ```
 
+## 6.6.1 컬럼 수준 데이터 결합 (15주차)
+
+13주차 실험(12.5.1)에서 테이블 단위 결합은 Recall 을 올렸지만 Precision 이 0.290 → 0.100 으로 떨어졌다.
+같은 테이블을 쓰기만 하면 결합했기 때문이다. 변경이 `STATUS` 만 바꿔도 `NAME` 만 읽는 SQL 까지 영향 대상이 됐다.
+
+그래서 Phase C 를 컬럼 단위로 좁혔다.
+
+| 단계 | 규칙 |
+|---|---|
+| 추출 | SQL 마다 테이블별로 건드리는 컬럼(`columns`)과 값이 바뀌는 컬럼(`writeColumns`)을 뽑아 READS · WRITES 엣지 증거에 둔다 |
+| 바뀐 컬럼 | UPDATE 는 SET 컬럼. INSERT · DELETE · MERGE 는 행 전체가 바뀌므로 전체(`*`) |
+| 결합 조건 | 변경의 발자국 안 SQL 이 바꾼 컬럼을, 같은 테이블을 쓰는 다른 SQL 이 하나라도 쓰면 결합한다 |
+| 모를 때 | `SELECT *`, 정규식 fallback, 별칭을 풀 수 없는 컬럼은 놓치지 않는 쪽으로 본다 (결합) |
+
+별칭 없는 컬럼은 테이블이 하나면 그 테이블, 여럿이면 모든 테이블의 컬럼으로 본다.
+WHERE 절의 키 컬럼도 "쓰는 컬럼" 에 들어간다. 키 값이 바뀌면 조회 결과가 달라지기 때문이다.
+
+`columnCoupling` 을 끄면 이전의 테이블 단위 결합(실험 조건 T)과 같다. 결과 통계의 `columnFiltered` 는 같은 테이블을 쓰지만 컬럼이 달라 뺀 SQL 수다.
+
 ## 6.7 순환 의존성과 중복 경로
 
 | 문제 | 처리 |
@@ -283,6 +302,8 @@ UI 는 이 경로를 그대로 렌더링한다. 개발자가 "왜 이게 영향 
 | `dataCouplingFactor` (κ) | 0.60 | Phase C 시작 감쇠 |
 | `maxImpactNodes` | 2000 | 안전 상한 |
 | `enableDataCoupling` | true | Phase C 활성화 (비교 실험용 스위치) |
+| `maxCoupledSql` | 300 | Phase C 재전파 대상 SQL 상한 (안전 밸브) |
+| `columnCoupling` | true | 컬럼 수준 데이터 결합 (6.6.1). 끄면 테이블 단위 |
 
 `enableDataCoupling` 은 논문의 비교 실험에서 대조군을 만들기 위해 반드시 필요하다.
 끄면 순수 코드 기반 CIA 가 되고, 켜면 본 시스템의 제안 방식이 된다.

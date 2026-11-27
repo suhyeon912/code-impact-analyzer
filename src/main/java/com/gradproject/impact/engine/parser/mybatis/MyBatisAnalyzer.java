@@ -226,9 +226,15 @@ public final class MyBatisAnalyzer {
             // 쓰기 대상 테이블만 WRITES 다. 서브쿼리에 등장한 테이블은 읽기일 뿐이다.
             boolean isWrite = writeStatement && extracted.writeTables().contains(table);
             RelationType relation = isWrite ? RelationType.WRITES : RelationType.READS;
-            graph.addEdge(GraphModel.Edge.of(sqlKey, tableKey, relation, confidence)
+            GraphModel.Edge edge = GraphModel.Edge.of(sqlKey, tableKey, relation, confidence)
                     .evidence("file", relPath)
-                    .evidence("method", extracted.method().name().toLowerCase(Locale.ROOT)));
+                    .evidence("method", extracted.method().name().toLowerCase(Locale.ROOT));
+            // 컬럼 수준 데이터 결합에 쓴다. 없으면 컬럼을 모르는 것이므로 테이블 단위로 결합한다
+            Set<String> columns = extracted.columns().get(table);
+            if (columns != null) edge.evidence("columns", List.copyOf(columns));
+            Set<String> written = extracted.writeColumns().get(table);
+            if (isWrite && written != null) edge.evidence("writeColumns", List.copyOf(written));
+            graph.addEdge(edge);
             if (isWrite) stats.writesEdges++;
             else stats.readsEdges++;
         }

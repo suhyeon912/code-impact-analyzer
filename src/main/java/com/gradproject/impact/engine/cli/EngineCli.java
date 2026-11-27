@@ -192,7 +192,7 @@ public final class EngineCli {
         out.printf ("  변경 심볼(seed)   %d%n", s.seeds);
         out.printf ("  코드 영향         %d   (역방향 · 재테스트 대상)%n", s.codeImpact);
         out.printf ("  데이터 발자국     %d   (쓰기 테이블 %d)%n", s.dataFootprint, s.writtenTables);
-        out.printf ("  ★ 데이터 결합     %d   (연결된 SQL %d)%n", s.dataCoupled, s.coupledSqlStatements);
+        out.printf ("  ★ 데이터 결합     %d   (연결된 SQL %d, 컬럼이 달라 제외 %d)%n", s.dataCoupled, s.coupledSqlStatements, s.columnFiltered);
         out.printf ("  최대 깊이 %d / %d ms%s%n", s.maxDepth, s.elapsedMs, s.truncated ? "  [절단됨]" : "");
 
         printKind(out, impact, ImpactResult.Kind.CODE_IMPACT, "영향받는 코드");

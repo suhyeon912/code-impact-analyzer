@@ -39,6 +39,8 @@ public record ImpactResult(List<Impacted> nodes, Stats stats) {
         public int dataCoupled;
         public int writtenTables;
         public int coupledSqlStatements;
+        /** 같은 테이블을 쓰지만 변경된 컬럼을 읽지 않아 결합에서 뺀 SQL 수 (컬럼 수준 결합). */
+        public int columnFiltered;
         public int maxDepth;
         public boolean truncated;
         public long elapsedMs;

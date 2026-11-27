@@ -187,11 +187,18 @@ public final class ImpactPropagator {
     private Reverse dataCoupled(Forward footprint, Set<String> alreadyImpacted, Set<String> seeds) {
         Map<String, Double> coupledSql = new LinkedHashMap<>();
 
+        Set<String> columnFiltered = new LinkedHashSet<>();
         for (String table : footprint.writtenTables()) {
             double tableConfidence = footprint.confidence().getOrDefault(table, 1.0);
+            Set<String> changedColumns = config.columnCoupling() ? changedColumns(table, footprint) : null;
             for (GraphModel.Edge access : index.tableAccess(table)) {
                 String sql = access.source();
                 if (footprint.confidence().containsKey(sql)) continue;   // 변경 자신의 SQL 은 제외
+                // 컬럼 수준 결합 : 변경이 값을 바꾼 컬럼을 이 SQL 이 쓰지 않으면 영향이 없다
+                if (changedColumns != null && !touches(access, changedColumns)) {
+                    columnFiltered.add(sql);
+                    continue;
+                }
                 double candidate = config.dataCouplingFactor() * tableConfidence * access.confidence();
                 if (candidate > coupledSql.getOrDefault(sql, 0.0)) {
                     coupledSql.put(sql, candidate);
@@ -199,6 +206,8 @@ public final class ImpactPropagator {
                 }
             }
         }
+        columnFiltered.removeAll(coupledSql.keySet());
+        stats.columnFiltered = columnFiltered.size();
         stats.coupledSqlStatements = coupledSql.size();
         if (coupledSql.isEmpty()) return Reverse.empty();
 
@@ -229,6 +238,39 @@ public final class ImpactPropagator {
             }
         }
         return new Reverse(merged, depth, parent);
+    }
+
+    /**
+     * 이번 변경(발자국 안의 SQL)이 이 테이블에서 값을 바꾸는 컬럼.
+     * null 이면 전체로 본다 (INSERT · DELETE, 또는 컬럼을 모르는 SQL).
+     */
+    private Set<String> changedColumns(String table, Forward footprint) {
+        Set<String> out = new LinkedHashSet<>();
+        for (GraphModel.Edge edge : index.tableAccess(table)) {
+            if (edge.relation() != RelationType.WRITES) continue;
+            if (!footprint.confidence().containsKey(edge.source())) continue;
+            Set<String> written = columnsOf(edge, "writeColumns");
+            if (written == null || written.contains("*")) return null;
+            out.addAll(written);
+        }
+        return out.isEmpty() ? null : out;
+    }
+
+    /** 이 접근(SQL → 테이블)이 바뀐 컬럼 중 하나라도 읽거나 쓰는지. 컬럼을 모르면 그렇다고 본다. */
+    private static boolean touches(GraphModel.Edge access, Set<String> changedColumns) {
+        Set<String> used = columnsOf(access, "columns");
+        if (used == null || used.isEmpty() || used.contains("*")) return true;
+        for (String c : used) if (changedColumns.contains(c)) return true;
+        return false;
+    }
+
+    /** 엣지 증거의 컬럼 목록. DB 를 거치면 List 가 아닌 다른 Collection 일 수 있다. */
+    private static Set<String> columnsOf(GraphModel.Edge edge, String key) {
+        Object v = edge.evidence() == null ? null : edge.evidence().get(key);
+        if (!(v instanceof java.util.Collection<?> c)) return null;
+        Set<String> out = new LinkedHashSet<>();
+        for (Object o : c) if (o != null) out.add(o.toString());
+        return out;
     }
 
     // ── 결과 조립 ─────────────────────────────────────────────────────

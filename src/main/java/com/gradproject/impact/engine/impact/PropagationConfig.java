@@ -12,13 +12,16 @@ package com.gradproject.impact.engine.impact;
  *                            실제 걸러내기는 confidence 임계값과 fan-in 페널티가 한다.
  *                            낮게 잡으면 신뢰도가 동률일 때 임의로 잘려 나가는데,
  *                            하필 가장 가치 있는 교차 서비스 대상이 사라진다 (실측 확인).
+ * @param columnCoupling      컬럼 수준 데이터 결합. 켜면 변경이 쓴 컬럼을 실제로 읽는 SQL 만 결합한다.
+ *                            컬럼을 모르는 SQL(정규식 fallback 등)과 INSERT · DELETE 는 테이블 단위로 결합한다
  */
 public record PropagationConfig(double confidenceThreshold,
                                 int fanInThreshold,
                                 double dataCouplingFactor,
                                 int maxImpactNodes,
                                 boolean enableDataCoupling,
-                                int maxCoupledSql) {
+                                int maxCoupledSql,
+                                boolean columnCoupling) {
 
     /**
      * Phase C 의 시작 신뢰도 상한이 κ × 1.0 이므로 τ ≥ κ 이면 데이터 결합 결과가 통째로 0 이 된다.
@@ -34,19 +37,32 @@ public record PropagationConfig(double confidenceThreshold,
         }
     }
 
+    /** 컬럼 수준 결합을 켠 기본 설정으로 만든다. */
+    public PropagationConfig(double confidenceThreshold, int fanInThreshold, double dataCouplingFactor,
+                             int maxImpactNodes, boolean enableDataCoupling, int maxCoupledSql) {
+        this(confidenceThreshold, fanInThreshold, dataCouplingFactor, maxImpactNodes,
+                enableDataCoupling, maxCoupledSql, true);
+    }
+
     public static PropagationConfig defaults() {
-        return new PropagationConfig(0.15, 30, 0.60, 2000, true, 300);
+        return new PropagationConfig(0.15, 30, 0.60, 2000, true, 300, true);
     }
 
     /** 코드 호출만 사용하는 대조군(B2). 문서 12-evaluation.md 12.5 E1. */
     public PropagationConfig withoutDataCoupling() {
         return new PropagationConfig(confidenceThreshold, fanInThreshold, dataCouplingFactor,
-                maxImpactNodes, false, maxCoupledSql);
+                maxImpactNodes, false, maxCoupledSql, columnCoupling);
     }
 
     public PropagationConfig withThreshold(double threshold) {
         return new PropagationConfig(threshold, fanInThreshold, dataCouplingFactor,
-                maxImpactNodes, enableDataCoupling, maxCoupledSql);
+                maxImpactNodes, enableDataCoupling, maxCoupledSql, columnCoupling);
+    }
+
+    /** 테이블 단위 결합(이전 방식, 조건 T)과 컬럼 단위 결합(조건 TC)을 비교할 때 쓴다. */
+    public PropagationConfig withColumnCoupling(boolean on) {
+        return new PropagationConfig(confidenceThreshold, fanInThreshold, dataCouplingFactor,
+                maxImpactNodes, enableDataCoupling, maxCoupledSql, on);
     }
 
     /**
